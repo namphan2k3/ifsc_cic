@@ -1,16 +1,25 @@
 import "server-only";
 import { loadServerEnv } from "@/lib/env";
 import type { ProductRepository } from "@/features/products/repository";
-import { MockProductRepository } from "@/features/products/mock.repo";
+import {
+  MockProductRepository,
+  resetMockProductsStoreForTest,
+} from "@/features/products/mock.repo";
 import { DbProductRepository } from "@/features/products/db.repo";
 import type { AdminUserRepository } from "@/features/admin-users/repository";
 import { MockAdminUserRepository } from "@/features/admin-users/mock.repo";
 import { DbAdminUserRepository } from "@/features/admin-users/db.repo";
 import type { CustomerRepository } from "@/features/customers/repository";
-import { MockCustomerRepository } from "@/features/customers/mock.repo";
+import {
+  MockCustomerRepository,
+  resetMockCustomersStoreForTest,
+} from "@/features/customers/mock.repo";
 import { DbCustomerRepository } from "@/features/customers/db.repo";
 import type { CustomerContactRepository } from "@/features/customer-contacts/repository";
-import { MockCustomerContactRepository } from "@/features/customer-contacts/mock.repo";
+import {
+  MockCustomerContactRepository,
+  resetMockContactsStoreForTest,
+} from "@/features/customer-contacts/mock.repo";
 import { DbCustomerContactRepository } from "@/features/customer-contacts/db.repo";
 import type { CatalogRepository } from "@/features/catalogs/repository";
 import { MockCatalogRepository } from "@/features/catalogs/mock.repo";
@@ -72,4 +81,7 @@ export function resetRepositoriesForTest(): void {
   cachedCustomerRepo = null;
   cachedCustomerContactRepo = null;
   cachedCatalogRepo = null;
+  resetMockProductsStoreForTest();
+  resetMockCustomersStoreForTest();
+  resetMockContactsStoreForTest();
 }

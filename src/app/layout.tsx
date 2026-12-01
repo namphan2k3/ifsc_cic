@@ -22,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={inter.variable}>
+    <html lang="vi" className={`${inter.variable} ${inter.className}`}>
       <body className="min-h-screen bg-slate-50 font-sans tabular-nums text-slate-900 antialiased">
         {children}
         <ToastProvider />

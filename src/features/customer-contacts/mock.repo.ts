@@ -1,7 +1,13 @@
 import "server-only";
+import crypto from "node:crypto";
 import { z } from "zod";
 import rawContacts from "@/mocks/data/customer-contacts.json";
-import { CustomerContactSchema, type CustomerContact } from "./schema";
+import {
+  CustomerContactSchema,
+  type CustomerContact,
+  type ParsedCreatePortalAccountInput,
+  type UpdatePortalAccountInput,
+} from "./schema";
 import type { ContactAuthRecord, CustomerContactRepository } from "./repository";
 
 const StoredMockContactSchema = CustomerContactSchema.extend({
@@ -16,7 +22,22 @@ const StoredMockContactSchema = CustomerContactSchema.extend({
 
 type StoredMockContact = z.infer<typeof StoredMockContactSchema>;
 
-const initialRecords = z.array(StoredMockContactSchema).parse(rawContacts);
+const globalForContacts = globalThis as unknown as {
+  __cicLicenseContactsStore?: StoredMockContact[];
+};
+
+function getContactsStore(): StoredMockContact[] {
+  if (!globalForContacts.__cicLicenseContactsStore) {
+    globalForContacts.__cicLicenseContactsStore = z
+      .array(StoredMockContactSchema)
+      .parse(rawContacts);
+  }
+  return globalForContacts.__cicLicenseContactsStore;
+}
+
+export function resetMockContactsStoreForTest(): void {
+  globalForContacts.__cicLicenseContactsStore = undefined;
+}
 
 function toPublicContact(record: StoredMockContact): CustomerContact {
   const {
@@ -46,22 +67,108 @@ function toAuthRecord(record: StoredMockContact): ContactAuthRecord {
 }
 
 export class MockCustomerContactRepository implements CustomerContactRepository {
-  private items: StoredMockContact[] = initialRecords.map((r) => ({ ...r }));
+  async findAll(): Promise<CustomerContact[]> {
+    return getContactsStore().map(toPublicContact);
+  }
 
   async findByCustomerId(customerId: string): Promise<CustomerContact[]> {
-    return this.items
+    return getContactsStore()
       .filter((item) => item.customerId === customerId)
       .map(toPublicContact);
   }
 
   async findById(id: string): Promise<CustomerContact | null> {
-    const found = this.items.find((item) => item.id === id);
+    const found = getContactsStore().find((item) => item.id === id);
     return found ? toPublicContact(found) : null;
+  }
+
+  async findByCustomerAndEmail(
+    customerId: string,
+    email: string,
+  ): Promise<CustomerContact | null> {
+    const norm = email.trim().toLowerCase();
+    const found = getContactsStore().find(
+      (item) => item.customerId === customerId && item.email.toLowerCase() === norm,
+    );
+    return found ? toPublicContact(found) : null;
+  }
+
+  async create(
+    input: ParsedCreatePortalAccountInput,
+    passwordHash: string | null,
+  ): Promise<CustomerContact> {
+    const now = new Date().toISOString();
+    const record: StoredMockContact = StoredMockContactSchema.parse({
+      id: crypto.randomUUID(),
+      customerId: input.customerId,
+      fullName: input.fullName,
+      position: input.position ?? null,
+      email: input.email.trim().toLowerCase(),
+      phone: input.phone ?? null,
+      canLogin: input.canLogin,
+      isActive: input.isActive,
+      username: input.username ?? null,
+      dataOrigin: "manual",
+      erpContactId: null,
+      lastLoginAt: null,
+      note: input.note ?? null,
+      createdAt: now,
+      updatedAt: now,
+      passwordHash,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+      otpCodeHash: null,
+      otpExpiresAt: null,
+      otpAttempts: 0,
+      otpCooldownUntil: null,
+    });
+    getContactsStore().unshift(record);
+    return toPublicContact(record);
+  }
+
+  async update(
+    id: string,
+    input: UpdatePortalAccountInput,
+    newPasswordHash?: string,
+  ): Promise<CustomerContact> {
+    const store = getContactsStore();
+    const index = store.findIndex((item) => item.id === id);
+    const current = index === -1 ? undefined : store[index];
+    if (!current) {
+      throw new Error("Không tìm thấy tài khoản Cổng Khách hàng cần cập nhật.");
+    }
+
+    const updated: StoredMockContact = StoredMockContactSchema.parse({
+      ...current,
+      fullName: input.fullName ?? current.fullName,
+      position: input.position !== undefined ? input.position : current.position,
+      email: input.email ? input.email.trim().toLowerCase() : current.email,
+      phone: input.phone !== undefined ? input.phone : current.phone,
+      username: input.username !== undefined ? input.username : current.username,
+      canLogin: input.canLogin ?? current.canLogin,
+      isActive: input.isActive ?? current.isActive,
+      note: input.note !== undefined ? input.note : current.note,
+      passwordHash: newPasswordHash !== undefined ? newPasswordHash : current.passwordHash,
+      updatedAt: new Date().toISOString(),
+    });
+    store[index] = updated;
+    return toPublicContact(updated);
+  }
+
+  async syncPasswordHashByEmail(email: string, passwordHash: string): Promise<void> {
+    const norm = email.trim().toLowerCase();
+    const now = new Date().toISOString();
+    for (const item of getContactsStore()) {
+      if (item.email.toLowerCase() === norm) {
+        item.passwordHash = passwordHash;
+        item.updatedAt = now;
+      }
+    }
   }
 
   async findLoginCandidatesByIdentifier(identifier: string): Promise<ContactAuthRecord[]> {
     const norm = identifier.trim().toLowerCase();
-    return this.items
+    return getContactsStore()
       .filter(
         (item) =>
           item.canLogin &&
@@ -74,13 +181,13 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
 
   async findLoginCandidatesByEmail(email: string): Promise<ContactAuthRecord[]> {
     const norm = email.trim().toLowerCase();
-    return this.items
+    return getContactsStore()
       .filter((item) => item.canLogin && item.isActive && item.email.toLowerCase() === norm)
       .map(toAuthRecord);
   }
 
   async findByResetTokenHash(tokenHash: string): Promise<ContactAuthRecord | null> {
-    const found = this.items.find(
+    const found = getContactsStore().find(
       (item) => item.canLogin && item.isActive && item.resetTokenHash === tokenHash,
     );
     return found ? toAuthRecord(found) : null;
@@ -93,7 +200,7 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
     cooldownUntilIso: string,
   ): Promise<void> {
     const norm = email.trim().toLowerCase();
-    for (const item of this.items) {
+    for (const item of getContactsStore()) {
       if (item.canLogin && item.isActive && item.email.toLowerCase() === norm) {
         item.otpCodeHash = otpCodeHash;
         item.otpExpiresAt = expiresAtIso;
@@ -106,7 +213,7 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
   async incrementOtpAttemptsByEmail(email: string): Promise<number> {
     const norm = email.trim().toLowerCase();
     let maxAttempts = 0;
-    for (const item of this.items) {
+    for (const item of getContactsStore()) {
       if (item.canLogin && item.isActive && item.email.toLowerCase() === norm) {
         item.otpAttempts += 1;
         if (item.otpAttempts > maxAttempts) maxAttempts = item.otpAttempts;
@@ -121,7 +228,7 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
 
   async clearOtpByEmail(email: string): Promise<void> {
     const norm = email.trim().toLowerCase();
-    for (const item of this.items) {
+    for (const item of getContactsStore()) {
       if (item.email.toLowerCase() === norm) {
         item.otpCodeHash = null;
         item.otpExpiresAt = null;
@@ -135,7 +242,7 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
     tokenHash: string,
     expiresAtIso: string,
   ): Promise<void> {
-    const found = this.items.find((item) => item.id === contactId);
+    const found = getContactsStore().find((item) => item.id === contactId);
     if (found) {
       found.resetTokenHash = tokenHash;
       found.resetTokenExpiresAt = expiresAtIso;
@@ -146,17 +253,16 @@ export class MockCustomerContactRepository implements CustomerContactRepository 
     contactId: string,
     newPasswordHash: string,
   ): Promise<void> {
-    const found = this.items.find((item) => item.id === contactId);
+    const found = getContactsStore().find((item) => item.id === contactId);
     if (found) {
-      found.passwordHash = newPasswordHash;
       found.resetTokenHash = null;
       found.resetTokenExpiresAt = null;
-      found.updatedAt = new Date().toISOString();
+      await this.syncPasswordHashByEmail(found.email, newPasswordHash);
     }
   }
 
   async touchLastLogin(contactId: string): Promise<void> {
-    const found = this.items.find((item) => item.id === contactId);
+    const found = getContactsStore().find((item) => item.id === contactId);
     if (found) {
       found.lastLoginAt = new Date().toISOString();
     }

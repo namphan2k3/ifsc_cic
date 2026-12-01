@@ -14,12 +14,15 @@ import {
 } from "@/lib/auth/password";
 import type { Customer } from "@/features/customers/schema";
 import {
+  CreatePortalAccountInputSchema,
   PortalForgotPasswordSchema,
   PortalOtpRequestSchema,
   PortalOtpVerifySchema,
   PortalPasswordLoginSchema,
   PortalResetPasswordSchema,
+  UpdatePortalAccountInputSchema,
   type CustomerContact,
+  type PortalAccountListItem,
 } from "./schema";
 
 export interface PortalCompanyOption {
@@ -52,6 +55,151 @@ function buildOtpSaltedHash(email: string, otpCode: string): string {
 export const customerContactsService = {
   async listContactsByCustomerId(customerId: string): Promise<CustomerContact[]> {
     return getCustomerContactRepository().findByCustomerId(customerId);
+  },
+
+  async listPortalAccounts(): Promise<PortalAccountListItem[]> {
+    const [contacts, customers] = await Promise.all([
+      getCustomerContactRepository().findAll(),
+      getCustomerRepository().findAll(),
+    ]);
+
+    const customerMap = new Map(customers.map((c) => [c.id, c]));
+    const emailCounts = new Map<string, number>();
+    for (const c of contacts) {
+      const key = c.email.toLowerCase();
+      emailCounts.set(key, (emailCounts.get(key) ?? 0) + 1);
+    }
+
+    return contacts.map((contact) => {
+      const cust = customerMap.get(contact.customerId);
+      return {
+        contact,
+        companyName: cust?.companyName ?? "Đơn vị không xác định",
+        taxCode: cust?.taxCode ?? "—",
+        linkedCompanyCount: emailCounts.get(contact.email.toLowerCase()) ?? 1,
+      };
+    });
+  },
+
+  async createPortalAccount(rawInput: unknown): Promise<PortalAccountListItem> {
+    const parsed = CreatePortalAccountInputSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(
+        parsed.error.issues[0]?.message ?? "Thông tin tài khoản Portal không hợp lệ.",
+      );
+    }
+
+    const customer = await getCustomerRepository().findById(parsed.data.customerId);
+    if (!customer) {
+      throw new Error("Không tìm thấy đơn vị khách hàng được chọn.");
+    }
+
+    const contactRepo = getCustomerContactRepository();
+    const duplicate = await contactRepo.findByCustomerAndEmail(
+      parsed.data.customerId,
+      parsed.data.email,
+    );
+    if (duplicate) {
+      throw new Error(
+        `Email "${parsed.data.email}" đã tồn tại trên đơn vị "${customer.companyName}".`,
+      );
+    }
+
+    const passwordHash = parsed.data.initialPassword
+      ? await hashPassword(parsed.data.initialPassword)
+      : null;
+
+    const created = await contactRepo.create(parsed.data, passwordHash);
+    if (passwordHash) {
+      await contactRepo.syncPasswordHashByEmail(created.email, passwordHash);
+    }
+
+    const allContacts = await contactRepo.findAll();
+    const linkedCompanyCount = allContacts.filter(
+      (c) => c.email.toLowerCase() === created.email.toLowerCase(),
+    ).length;
+
+    return {
+      contact: created,
+      companyName: customer.companyName,
+      taxCode: customer.taxCode,
+      linkedCompanyCount,
+    };
+  },
+
+  async updatePortalAccount(
+    id: string,
+    rawInput: unknown,
+  ): Promise<PortalAccountListItem> {
+    const parsed = UpdatePortalAccountInputSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(
+        parsed.error.issues[0]?.message ?? "Dữ liệu cập nhật tài khoản Portal không hợp lệ.",
+      );
+    }
+
+    const contactRepo = getCustomerContactRepository();
+    const current = await contactRepo.findById(id);
+    if (!current) {
+      throw new Error("Không tìm thấy tài khoản Cổng Khách hàng cần cập nhật.");
+    }
+
+    if (parsed.data.email && parsed.data.email !== current.email.toLowerCase()) {
+      const duplicate = await contactRepo.findByCustomerAndEmail(
+        current.customerId,
+        parsed.data.email,
+      );
+      if (duplicate && duplicate.id !== id) {
+        throw new Error(`Email "${parsed.data.email}" đã tồn tại trên đơn vị này.`);
+      }
+    }
+
+    const newHash = parsed.data.newPassword
+      ? await hashPassword(parsed.data.newPassword)
+      : undefined;
+
+    const updated = await contactRepo.update(id, parsed.data, newHash);
+    if (newHash) {
+      await contactRepo.syncPasswordHashByEmail(updated.email, newHash);
+    }
+
+    const [customer, allContacts] = await Promise.all([
+      getCustomerRepository().findById(updated.customerId),
+      contactRepo.findAll(),
+    ]);
+    const linkedCompanyCount = allContacts.filter(
+      (c) => c.email.toLowerCase() === updated.email.toLowerCase(),
+    ).length;
+
+    return {
+      contact: updated,
+      companyName: customer?.companyName ?? "Đơn vị không xác định",
+      taxCode: customer?.taxCode ?? "—",
+      linkedCompanyCount,
+    };
+  },
+
+  async sendActivationLink(id: string): Promise<{ message: string; devResetToken?: string }> {
+    const contactRepo = getCustomerContactRepository();
+    const current = await contactRepo.findById(id);
+    if (!current) {
+      throw new Error("Không tìm thấy tài khoản Cổng Khách hàng.");
+    }
+    if (!current.isActive || !current.canLogin) {
+      throw new Error("Tài khoản đang bị khóa hoặc chưa bật quyền đăng nhập Portal.");
+    }
+
+    const rawToken = generateOpaqueToken(24);
+    const tokenHash = sha256Hex(rawToken);
+    const expiresAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    await contactRepo.saveResetToken(current.id, tokenHash, expiresAtIso);
+
+    const env = loadServerEnv();
+    const message = `Đã gửi liên kết kích hoạt & đặt mật khẩu (hiệu lực 24 giờ) tới ${current.email}.`;
+    if (env.NODE_ENV !== "production" || env.ALLOW_PREVIEW_MOCK === "true") {
+      return { message, devResetToken: rawToken };
+    }
+    return { message };
   },
 
   async authenticateByPassword(rawInput: unknown): Promise<PortalLoginResult> {

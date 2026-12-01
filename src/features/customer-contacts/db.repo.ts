@@ -1,5 +1,10 @@
 import "server-only";
-import { CustomerContactSchema, type CustomerContact } from "./schema";
+import {
+  CustomerContactSchema,
+  type CustomerContact,
+  type ParsedCreatePortalAccountInput,
+  type UpdatePortalAccountInput,
+} from "./schema";
 import type { ContactAuthRecord, CustomerContactRepository } from "./repository";
 
 export interface CustomerContactDbRow {
@@ -52,11 +57,41 @@ export function toCustomerContact(row: CustomerContactDbRow): CustomerContact {
 }
 
 export class DbCustomerContactRepository implements CustomerContactRepository {
+  async findAll(): Promise<CustomerContact[]> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
   async findByCustomerId(_customerId: string): Promise<CustomerContact[]> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 
   async findById(_id: string): Promise<CustomerContact | null> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async findByCustomerAndEmail(
+    _customerId: string,
+    _email: string,
+  ): Promise<CustomerContact | null> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async create(
+    _input: ParsedCreatePortalAccountInput,
+    _passwordHash: string | null,
+  ): Promise<CustomerContact> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async update(
+    _id: string,
+    _input: UpdatePortalAccountInput,
+    _newPasswordHash?: string,
+  ): Promise<CustomerContact> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async syncPasswordHashByEmail(_email: string, _passwordHash: string): Promise<void> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 

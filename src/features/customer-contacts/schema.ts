@@ -47,7 +47,67 @@ export const PortalResetPasswordSchema = z.object({
   newPassword: z.string().min(8, "Mật khẩu mới tối thiểu 8 ký tự."),
 });
 
+const OptionalTrimmedText = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+  z.string().trim().nullable().optional(),
+);
+
+export const CreatePortalAccountInputSchema = z.object({
+  customerId: z.string().uuid("Vui lòng chọn đơn vị khách hàng hợp lệ."),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Họ tên đầu mối IT tối thiểu 2 ký tự.")
+    .max(160),
+  position: OptionalTrimmedText,
+  email: z.string().trim().toLowerCase().email("Địa chỉ email đăng nhập không hợp lệ."),
+  phone: OptionalTrimmedText,
+  username: OptionalTrimmedText,
+  canLogin: z.boolean().default(true),
+  isActive: z.boolean().default(true),
+  initialPassword: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+    z.string().min(8, "Mật khẩu ban đầu tối thiểu 8 ký tự.").optional(),
+  ),
+  note: OptionalTrimmedText,
+});
+
+export const UpdatePortalAccountInputSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Họ tên đầu mối IT tối thiểu 2 ký tự.")
+    .max(160)
+    .optional(),
+  position: OptionalTrimmedText,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Địa chỉ email đăng nhập không hợp lệ.")
+    .optional(),
+  phone: OptionalTrimmedText,
+  username: OptionalTrimmedText,
+  canLogin: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+  newPassword: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+    z.string().min(8, "Mật khẩu mới tối thiểu 8 ký tự.").optional(),
+  ),
+  note: OptionalTrimmedText,
+});
+
 export type CustomerContact = z.infer<typeof CustomerContactSchema>;
 export type PortalPasswordLoginInput = z.infer<typeof PortalPasswordLoginSchema>;
 export type PortalOtpRequestInput = z.infer<typeof PortalOtpRequestSchema>;
 export type PortalOtpVerifyInput = z.infer<typeof PortalOtpVerifySchema>;
+export type CreatePortalAccountInput = z.input<typeof CreatePortalAccountInputSchema>;
+export type ParsedCreatePortalAccountInput = z.infer<typeof CreatePortalAccountInputSchema>;
+export type UpdatePortalAccountInput = z.infer<typeof UpdatePortalAccountInputSchema>;
+
+export interface PortalAccountListItem {
+  contact: CustomerContact;
+  companyName: string;
+  taxCode: string;
+  linkedCompanyCount: number;
+}
