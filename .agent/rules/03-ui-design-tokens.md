@@ -16,7 +16,8 @@
   4. *Danger / Delete*: `bg-rose-600 hover:bg-rose-700 text-white font-bold`
 - **Typography, Tối giản Badge/Icon & Quy tắc Tooltip Chống Ngợp Chữ**:
   - **Duy nhất 01 font `Inter` (`font-sans`) đồng bộ 100% toàn hệ thống** kể cả tiêu đề, bảng và mọi chữ số / mã số (`tabular-nums`). **CẤM dùng `font-mono` (`Fira Code`) hoặc `Outfit`**.
-  - Dùng Logo CIC chính thức (`/images/cic-logo.png`). Hạn chế tối đa badge màu và icon trang trí trong bảng, pill lọc, tab và tiêu đề trang (không dùng dòng Eyebrow cam IN HOA phía trên tiêu đề).
+  - Dùng Logo CIC chính thức (`/images/cic-logo.png`). Không dùng dòng Eyebrow cam IN HOA phía trên tiêu đề; hạn chế lạm dụng badge màu trong bảng/tab.
+  - **Quy chuẩn dùng Icon (`lucide-react` đơn sắc)**: Cho phép và khuyến khích dùng icon nét mảnh (`14px–16px`, `strokeWidth={1.75}`) ở Sidebar, ô tìm kiếm, nút hành động, liên kết Download Hub và thao tác bảng để dễ quét thị giác (không làm giao diện toàn chữ). Chỉ dùng màu đơn sắc (`slate-400/500`, `brand-600` khi active, `rose-600` khi xóa/khóa); **CẤM** emoji sặc sỡ hoặc hộp icon màu cầu vồng kiểu template AI.
   - **Cấm bày "1 đống chữ" giải thích trên màn hình**: Tuyệt đối không viết các dòng chú thích dài dưới tiêu đề hoặc dưới từng ô `<input>`. Khi cần giải thích quy tắc nghiệp vụ / quyền hạn, **bắt buộc gom vào icon `ⓘ` (`<InfoTooltip />`)** ngay cạnh nhãn trường.
 
 ## 3. Quy chuẩn Bảng `.cic-grid-*`, Slide-Over 360° & Ô Nhập Liệu

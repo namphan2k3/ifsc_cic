@@ -101,3 +101,96 @@ erDiagram
 13. **`cic_license.email_logs` (Lịch sử & Hàng đợi Email – `/admin/email-logs`)**:
     - `id`, `customer_id`, `template_id`, `alert_rule_id`, `recipient_to`, `recipient_cc`, `subject`, `body_html`, `trigger_type`, `trigger_milestone_days`, `status` (`pending` \| `sent` \| `failed`), `retry_count`, `error_message`, `sent_at`, `created_at`.
 14. **`cic_license.admin_users`, `cic_license.audit_logs`, `cic_license.integration_sync_logs`, `cic_license.system_settings`**: Quản lý tài khoản nội bộ, nhật ký thao tác kiểm toán, nhật ký đồng bộ tích hợp và cấu hình hệ thống mã hóa AES-256-GCM.
+
+---
+
+## 4. Hợp Đồng Ánh Xạ Tên Trường Bắt Buộc (`SQL snake_case` ↔ `TypeScript camelCase` ↔ `UI`)
+
+> [!IMPORTANT]
+> Mọi thực thể trong `src/features/<entity>/` (`schema.ts`, `mock.repo.ts`, `db.repo.ts`, `src/mocks/data/*.json`) và giao diện Form/Bảng **BẮT BUỘC khớp chính xác 100%** với bảng ánh xạ dưới đây. Tuyệt đối không tự đặt tên trường khác tên cột trong `supabase/migrations/0001_init_cic_license_schema.sql`.
+
+### 4.1. `cic_license.license_catalogs` (`/admin/catalogs`)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `UUID PK` | — |
+| `catalog_type` | `catalogType` | `vendor` \| `software_category` \| `license_type` \| `duration_preset` \| `delivery_method` | Nhóm danh mục (5 Tab) |
+| `code` | `code` | `TEXT NOT NULL`, `UNIQUE (catalog_type, code)` | Mã danh mục |
+| `name` | `name` | `TEXT NOT NULL` | Tên hiển thị |
+| `meta_json` | `metaJson` | `JSONB` (VD: `{ "note": "...", "months": 12 }`) | Ghi chú / Thông số phụ |
+| `sort_order` | `sortOrder` | `INTEGER DEFAULT 0` | Thứ tự sắp xếp |
+| `is_active` | `isActive` | `BOOLEAN DEFAULT TRUE` | Trạng thái (`Hoạt động` / `Tạm ẩn`) |
+| `created_at` / `updated_at` | `createdAt` / `updatedAt` | `TIMESTAMPTZ` | Thời gian tạo / cập nhật |
+
+### 4.2. `cic_license.products` (`/admin/products`)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `UUID PK` | — |
+| `code` | `code` | `TEXT UNIQUE NOT NULL` | Mã sản phẩm (SKU) |
+| `name` | `name` | `TEXT NOT NULL` | Tên phần mềm đầy đủ |
+| `vendor_name` | `vendorName` | `TEXT NOT NULL` (khớp `license_catalogs.vendor`) | Hãng phần mềm |
+| `category_name` | `categoryName` | `TEXT NULL` (khớp `license_catalogs.software_category`) | Loại phần mềm |
+| `version` | `version` | `TEXT NULL` | Phiên bản mặc định |
+| `license_model` | `licenseModel` | `standalone` \| `network` \| `named_user` \| `dongle` \| `file_license` | Kiểu License |
+| `delivery_method` | `deliveryMethod` | `TEXT NULL` (khớp `license_catalogs.delivery_method`) | Hình thức chuyển giao |
+| `expiry_mode` | `expiryMode` | `vendor_api` \| `fixed_months` \| `perpetual` | Cơ chế kiểm tra hạn |
+| `default_duration_months` | `defaultDurationMonths` | `INTEGER > 0 NULL` | Thời hạn mặc định (tháng) |
+| `unit_label` | `unitLabel` | `TEXT DEFAULT 'Bộ'` | Đơn vị tính |
+| `installer_url` | `installerUrl` | `TEXT NULL` (bắt buộc `https://`) | Link tải bộ cài chính hãng |
+| `guide_url` | `guideUrl` | `TEXT NULL` (bắt buộc `https://`) | Link hướng dẫn kích hoạt |
+| `deactivation_note` | `deactivationNote` | `TEXT NULL` | Lưu ý hủy kích hoạt khi đổi máy |
+| `status` | `status` | `active` \| `inactive` | Trạng thái |
+| `data_origin` | `dataOrigin` | `manual` \| `excel_import` \| `erp_sync` | Nguồn dữ liệu (ERP Seam) |
+| `erp_product_id` | `erpProductId` | `TEXT UNIQUE NULL` | Mã sản phẩm bên CIC ERP |
+| `note` | `note` | `TEXT NULL` | Ghi chú nội bộ |
+
+### 4.3. `cic_license.customers` (`/admin/customers`)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `UUID PK` | — |
+| `tax_code` | `taxCode` | `TEXT UNIQUE NOT NULL` (chuẩn hóa 10/13 số, không khoảng trắng) | Mã số thuế / ĐVQHNS |
+| `entity_type` | `entityType` | `enterprise` \| `state_agency` \| `individual` | Phân loại đơn vị |
+| `company_name` | `companyName` | `TEXT NOT NULL` | Tên pháp nhân đầy đủ (in NĐ30) |
+| `short_name` | `shortName` | `TEXT NULL` | Tên viết tắt |
+| `company_role` | `companyRole` | `customer` \| `reseller` \| `both` | Vai trò (Khách hàng / Đại lý) |
+| `province` | `province` | `TEXT NULL` | Tỉnh / Thành phố |
+| `address` | `address` | `TEXT NULL` | Địa chỉ trụ sở |
+| `representative_name` | `representativeName` | `TEXT NULL` | Họ tên đại diện ký Biên bản |
+| `representative_title` | `representativeTitle` | `TEXT NULL` | Chức vụ đại diện |
+| `phone` / `email` / `website` | `phone` / `email` / `website` | `TEXT NULL` | Điện thoại / Email / Website |
+| `lead_unit` | `leadUnit` | `TEXT NULL` | Đơn vị CIC phụ trách (DCS, KT...) |
+| `sale_owner_name` / `sale_owner_email` | `saleOwnerName` / `saleOwnerEmail` | `TEXT NULL` | Sale phụ trách & Email nhận cảnh báo |
+| `data_origin` / `erp_company_id` / `erp_synced_at` | `dataOrigin` / `erpCompanyId` / `erpSyncedAt` | ERP Seam (`UNIQUE NULL`) | Khớp nối chờ CIC ERP |
+| `note` | `note` | `TEXT NULL` | Ghi chú |
+
+### 4.4. `cic_license.customer_contacts` (`/admin/portal-accounts`)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `UUID PK` | — |
+| `customer_id` | `customerId` | `UUID FK → customers(id)` | Đơn vị quản lý |
+| `full_name` / `position` | `fullName` / `position` | `TEXT` | Họ tên đầu mối IT / Chức vụ |
+| `email` / `phone` | `email` / `phone` | `TEXT NOT NULL`, `UNIQUE (customer_id, lower(email))` | Email đăng nhập / SĐT |
+| `can_login` / `is_active` | `canLogin` / `isActive` | `BOOLEAN` | Quyền vào Portal / Trạng thái khóa |
+| `username` | `username` | `TEXT UNIQUE NULL` | Tên đăng nhập phụ |
+| `password_hash` / `reset_token_*` / `otp_*` | *(Chỉ xử lý tầng server, cấm trả về UI)* | `scrypt` & `SHA-256` | Mật khẩu / OTP 6 số / Khôi phục |
+| `last_login_at` | `lastLoginAt` | `TIMESTAMPTZ NULL` | Đăng nhập gần nhất |
+| `data_origin` / `erp_contact_id` | `dataOrigin` / `erpContactId` | ERP Seam | Khớp nối chờ CIC ERP |
+
+### 4.5. `cic_license.contracts` & `cic_license.contract_items` (`/admin/contracts`)
+| Bảng & Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `contracts.id` | `id` | `UUID PK` | — |
+| `contracts.contract_code` | `contractCode` | `TEXT UNIQUE NOT NULL` | Số Hợp đồng / Đợt cấp |
+| `contracts.customer_id` | `customerId` | `UUID FK → customers(id)` | Khách hàng nhận bản quyền |
+| `contracts.buyer_customer_id` | `buyerCustomerId` | `UUID FK NULL → customers(id)` | Đại lý đứng tên mua (nếu có) |
+| `contracts.signed_date` | `signedDate` | `DATE NULL` (`YYYY-MM-DD`) | Ngày ký hợp đồng |
+| `contracts.contract_status` | `contractStatus` | `draft` \| `active` \| `completed` \| `cancelled` | Trạng thái HĐ |
+| `contracts.lead_unit` | `leadUnit` | `TEXT NULL` | Đơn vị CIC thực hiện |
+| `contracts.sale_owner_name` / `sale_owner_email` | `saleOwnerName` / `saleOwnerEmail` | `TEXT NULL` | Sale phụ trách & Email cảnh báo hạn |
+| `contracts.data_origin` / `erp_contract_id` / `erp_synced_at` / `erp_raw_snapshot` | `dataOrigin` / `erpContractId` / `erpSyncedAt` / `erpRawSnapshot` | ERP Seam (`UNIQUE NULL` + `JSONB`) | Khớp nối chờ CIC ERP |
+| `contract_items.id` / `contract_id` / `product_id` | `id` / `contractId` / `productId` | `UUID FK` | Dòng sản phẩm thuộc HĐ |
+| `contract_items.product_name_snapshot` | `productNameSnapshot` | `TEXT NOT NULL` | Tên sản phẩm chốt tại thời điểm ký |
+| `contract_items.vendor_supplier` / `delivery_method` / `version` | `vendorSupplier` / `deliveryMethod` / `version` | `TEXT NULL` | Nhà cung cấp / Hình thức / Phiên bản |
+| `contract_items.license_duration_label` / `warranty_info` | `licenseDurationLabel` / `warrantyInfo` | `TEXT NULL` | Thời hạn / Bảo hành |
+| `contract_items.quantity` | `quantity` | `INTEGER > 0` | Số lượng Key mua (đối chiếu tiến độ cấp) |
+
+> **Lưu ý khi rà soát trước Phase 2:** Đã đối chiếu toàn bộ cột giữa `0001_init_cic_license_schema.sql` và code Phase 1 — phát hiện `src/features/products/schema.ts` cần bổ sung 3 trường sẵn có trong SQL (`categoryName`, `deliveryMethod`, `dataOrigin`) ngay đầu Phase 2 để đồng bộ 100% trước khi code `db.repo.ts`.

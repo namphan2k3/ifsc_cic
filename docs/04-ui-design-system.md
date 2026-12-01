@@ -139,8 +139,9 @@ Tài liệu này trích xuất chính xác 100% hệ thống **Design Tokens, Ty
 - **Bảng Dữ liệu `.cic-grid-table` (Kết hợp quy tắc Không Cuộn Ngang `<= 960px` của `robot-web`):**
   - Header bảng (`thead th`): Sticky, nền `#f1f5f9` (`slate-100`), viền đáy `#e2e8f0`, `padding: 8px 10px`, chữ **`11px` in hoa đậm (`font-bold uppercase tracking-[0.03em] text-slate-600`)**, icon sắp xếp chỉ hiện khi hover hoặc đang active màu cam `#ea580c`.
   - Dòng & Ô dữ liệu (`tbody td`): `padding: 8px 10px`, `font-size: 12px`, viền ngang mảnh `border-b border-slate-100`, hover dòng `hover:bg-slate-50/90`.
-  - **Cách trình bày ô thông tin chuẩn `CIC ERP`:**
-    - Ô Tên thực thể (Khách hàng / Sản phẩm): Avatar chữ cái đầu vuông bo góc (`w-8 h-8 rounded bg-slate-100 border border-slate-200 text-xs font-bold text-slate-500`) + Tên đậm `12px font-semibold hover:text-orange-600` ở dòng trên + Badge phân loại nhỏ ở dòng dưới (`px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded`).
+- **Quy chuẩn Icon đơn sắc (`lucide-react`):** Được phép và khuyến khích dùng icon nét mảnh (`14px–16px`, `strokeWidth={1.75}`) tại Sidebar, ô tìm kiếm, nút CTA, nút thao tác bảng (*Sửa / Xem / Tải bộ cài / Gửi lại link / Khóa / Tra cứu MST*) để người dùng quét nhanh bằng mắt thay vì toàn chữ. Chỉ dùng tông đơn sắc trung tính (`text-slate-400`/`text-slate-500`, `text-brand-600` khi active/hover, `text-rose-600` khi hủy/khóa) — **cấm** emoji màu mè hoặc hộp icon nền gradient sặc sỡ kiểu AI.
+- **Định dạng ô thông tin:**
+  - Ô Tên thực thể (Khách hàng / Sản phẩm): Avatar chữ cái đầu vuông bo góc (`w-8 h-8 rounded bg-slate-100 border border-slate-200 text-xs font-bold text-slate-500`) + Tên đậm `12px font-semibold hover:text-orange-600` ở dòng trên + dòng phụ `text-[11px] text-slate-500` ở dòng dưới.
     - Ô Mã định danh (`Mã Key`, `MST`, `Mã MAC`, `Số HĐ`): Dùng cùng font `Inter` (`font-sans text-xs font-medium text-slate-700 tabular-nums`), **không dùng `font-mono`**.
 
 ---

@@ -62,7 +62,7 @@ File này được tự động nạp vào ngữ cảnh ở **mọi phiên làm 
   - Dùng Logo CIC chính thức (`/images/cic-logo.png`), không tự chế hộp chữ "CIC".
   - Cấm đặt dòng Eyebrow cam IN HOA rườm rà trên đầu tiêu đề trang; tiêu đề trang trình bày gọn 1 dòng `22px–24px font-bold text-slate-900`.
   - **CẤM viết các câu giải thích dài dòng ("1 đống chữ")** dưới tiêu đề trang, dưới tiêu đề Ngăn trượt, trong hộp hướng dẫn đầu form hay dưới các ô nhập liệu. Mọi chú thích nghiệp vụ, giải thích quyền hạn hoặc hướng dẫn chi tiết **BẮT BUỘC ẩn gọn vào icon `ⓘ` (`<InfoTooltip />`)** đặt cạnh nhãn trường/tiêu đề cột, chỉ hiển thị khi người dùng di chuột vào.
-  - Hạn chế tối đa icon và badge màu trong bảng dữ liệu, tab chuyển đổi và bộ lọc pill (dùng chữ thuần phân cấp `slate-900` / `slate-500`, tối đa 1 nhãn trạng thái mảnh dịu khi thực sự cần).
+  - **Quy chuẩn sử dụng Icon (Dùng đúng chỗ, cấm sặc sỡ kiểu AI)**: Khuyến khích dùng icon nét mảnh `lucide-react` (`14px–16px`, `strokeWidth={1.75}`) cho Sidebar, thanh tìm kiếm, nút CTA/thao tác bảng (Xem, Sửa, Tải bộ cài, Khóa, Gửi email, Tra cứu MST) để giao diện trực quan, không bị toàn chữ đơn điệu. Icon chỉ dùng màu đơn sắc trung tính (`text-slate-400`/`text-slate-500`, `text-brand-600` khi active/hover, `text-rose-600` cho xóa/khóa); **CẤM** dùng emoji màu mè hoặc hộp nền gradient/sặc sỡ nhiều màu quanh icon. Hạn chế lạm dụng badge màu trong bảng (chữ thuần phân cấp `slate-900` / `slate-500`, tối đa 1 nhãn trạng thái dịu khi thực sự cần).
 - **5 Quy chuẩn Component bắt buộc**:
   1. **Cấm `window.confirm()`, `window.alert()`, `window.prompt()`**: Bắt buộc dùng `<ConfirmDialog />` và Floating Toast dùng chung (Toast tự tắt sau ~3 giây, không ép bấm đóng).
   2. **Bảng dữ liệu `.cic-grid-table` Không Cuộn Ngang trên Desktop**: Xếp tầng thông tin 2 dòng trong 1 ô (*Stacked Metadata*), cột thao tác tinh gọn `<= 130px`, header sticky `#f1f5f9` chữ `11px uppercase`.
@@ -97,4 +97,5 @@ npm run ci:gate
 2. `npm run typecheck` (`tsc --noEmit` — 0 lỗi kiểu dữ liệu).
 3. `npm run lint` (`next lint --max-warnings=0` — 0 lỗi/cảnh báo ESLint).
 4. `npm test` (`vitest run` — 100% unit tests & guardrail tests xanh).
+- **Kiểm thử tương tác thực tế bắt buộc (Interactive E2E qua Chrome DevTools MCP)**: Trước khi báo hoàn thành bất kỳ màn hình mới nào trong giai đoạn dev, **CẤM chỉ mở trang chụp ảnh tĩnh**. Bắt buộc thao tác trực tiếp toàn bộ luồng trên trình duyệt: bấm qua mọi Tab/Menu, thử ô tìm kiếm & bộ lọc, mở Ngăn trượt Thêm/Sửa, thử **cả ca hợp lệ lẫn ca báo lỗi (trùng mã / thiếu trường)**, thử mọi nút thao tác & `<ConfirmDialog />`, xác nhận Toast hiển thị đúng và **0 lỗi Console / 0 lỗi HTTP 500** trên cả Desktop và Mobile.
 - Cập nhật tiến độ vào `docs/07-task-board.md` và viết Git commit message hoàn toàn bằng **tiếng Anh** theo chuẩn Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`).

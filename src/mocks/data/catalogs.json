@@ -1,0 +1,233 @@
+[
+  {
+    "id": "c1000000-0000-4000-8000-000000000001",
+    "catalogType": "vendor",
+    "code": "GSTARCAD",
+    "name": "Gstarsoft (GstarCAD / enjiCAD)",
+    "metaJson": { "note": "Hỗ trợ đối chiếu hạn trực tiếp qua OpenAPI hãng" },
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000002",
+    "catalogType": "vendor",
+    "code": "AUTODESK",
+    "name": "Autodesk Inc.",
+    "metaJson": { "note": "Bản quyền thuê bao 1–3 năm theo tài khoản email" },
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000003",
+    "catalogType": "vendor",
+    "code": "CSI",
+    "name": "Computers and Structures (CSI)",
+    "metaJson": { "note": "SAP2000, ETABS, SAFE — khóa mềm & khóa mạng" },
+    "sortOrder": 3,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000004",
+    "catalogType": "vendor",
+    "code": "CIC_SOFTWARE",
+    "name": "CIC Software (Nội bộ CIC)",
+    "metaJson": { "note": "Dự toán Escon, KCS, phần mềm chuyên ngành CIC" },
+    "sortOrder": 4,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000005",
+    "catalogType": "vendor",
+    "code": "BENTLEY",
+    "name": "Bentley Systems / Plaxis",
+    "metaJson": { "note": "Địa kỹ thuật 2D/3D, quản lý theo kỳ bảo trì" },
+    "sortOrder": 5,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000006",
+    "catalogType": "vendor",
+    "code": "MIDAS",
+    "name": "MIDAS Information Technology",
+    "metaJson": { "note": "Midas Civil / Gen" },
+    "sortOrder": 6,
+    "isActive": false,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c2000000-0000-4000-8000-000000000001",
+    "catalogType": "software_category",
+    "code": "CAD_2D_3D",
+    "name": "CAD / Thiết kế 2D-3D",
+    "metaJson": { "note": "Bản vẽ kỹ thuật, kiến trúc, cơ điện" },
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c2000000-0000-4000-8000-000000000002",
+    "catalogType": "software_category",
+    "code": "BIM_INFRA",
+    "name": "BIM / Hạ tầng & Xây dựng",
+    "metaJson": { "note": "Mô hình thông tin công trình, giao thông, thủy lợi" },
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c2000000-0000-4000-8000-000000000003",
+    "catalogType": "software_category",
+    "code": "STRUCTURAL",
+    "name": "Phân tích Kết cấu & Địa kỹ thuật",
+    "metaJson": { "note": "SAP2000, ETABS, Plaxis, Midas" },
+    "sortOrder": 3,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c2000000-0000-4000-8000-000000000004",
+    "catalogType": "software_category",
+    "code": "ESTIMATION",
+    "name": "Dự toán & Quản lý chi phí",
+    "metaJson": { "note": "Escon và bộ phần mềm quản lý xây dựng" },
+    "sortOrder": 4,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c3000000-0000-4000-8000-000000000001",
+    "catalogType": "license_type",
+    "code": "STANDALONE",
+    "name": "Bản quyền Đơn (Standalone)",
+    "metaJson": { "note": "Kích hoạt cố định trên 01 máy trạm" },
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c3000000-0000-4000-8000-000000000002",
+    "catalogType": "license_type",
+    "code": "NETWORK",
+    "name": "Bản quyền Mạng (Network / Floating)",
+    "metaJson": { "note": "Cấp phát qua License Server trong mạng LAN" },
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c3000000-0000-4000-8000-000000000003",
+    "catalogType": "license_type",
+    "code": "NAMED_USER",
+    "name": "Theo tài khoản Email (Named User)",
+    "metaJson": { "note": "Đăng nhập trực tuyến qua tài khoản hãng" },
+    "sortOrder": 3,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c3000000-0000-4000-8000-000000000004",
+    "catalogType": "license_type",
+    "code": "DONGLE",
+    "name": "Khóa cứng USB Dongle",
+    "metaJson": { "note": "Thiết bị khóa cứng vật lý cắm cổng USB" },
+    "sortOrder": 4,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c4000000-0000-4000-8000-000000000001",
+    "catalogType": "duration_preset",
+    "code": "PERPETUAL",
+    "name": "Vĩnh viễn (Perpetual)",
+    "metaJson": { "months": null, "note": "Không giới hạn thời gian sử dụng phiên bản đã mua" },
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c4000000-0000-4000-8000-000000000002",
+    "catalogType": "duration_preset",
+    "code": "12M",
+    "name": "Thuê bao 12 tháng",
+    "metaJson": { "months": 12, "note": "Gia hạn hằng năm" },
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c4000000-0000-4000-8000-000000000003",
+    "catalogType": "duration_preset",
+    "code": "24M",
+    "name": "Thuê bao 24 tháng",
+    "metaJson": { "months": 24, "note": "Gói 2 năm ưu đãi" },
+    "sortOrder": 3,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c4000000-0000-4000-8000-000000000004",
+    "catalogType": "duration_preset",
+    "code": "36M",
+    "name": "Thuê bao 36 tháng",
+    "metaJson": { "months": 36, "note": "Gói dự án 3 năm" },
+    "sortOrder": 4,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c5000000-0000-4000-8000-000000000001",
+    "catalogType": "delivery_method",
+    "code": "ELECTRONIC_EMAIL",
+    "name": "Điện tử (Cấp qua Email / Portal)",
+    "metaJson": { "note": "Bàn giao mã kích hoạt & chứng thư số qua hệ thống" },
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c5000000-0000-4000-8000-000000000002",
+    "catalogType": "delivery_method",
+    "code": "PHYSICAL_DONGLE",
+    "name": "Khóa cứng vật lý (Chuyển phát / Trực tiếp)",
+    "metaJson": { "note": "Kèm biên bản bàn giao thiết bị USB Dongle" },
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  },
+  {
+    "id": "c5000000-0000-4000-8000-000000000003",
+    "catalogType": "delivery_method",
+    "code": "VENDOR_PORTAL",
+    "name": "Gán trực tiếp trên cổng hãng",
+    "metaJson": { "note": "Autodesk Account, Bentley Portal..." },
+    "sortOrder": 3,
+    "isActive": true,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-01-10T08:00:00.000Z"
+  }
+]
