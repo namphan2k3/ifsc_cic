@@ -1,5 +1,10 @@
 import "server-only";
-import { CustomerSchema, type CreateCustomerInput, type Customer } from "./schema";
+import {
+  CustomerSchema,
+  type ParsedCreateCustomerInput,
+  type Customer,
+  type UpdateCustomerInput,
+} from "./schema";
 import type { CustomerFilter, CustomerRepository } from "./repository";
 
 export interface CustomerDbRow {
@@ -68,7 +73,11 @@ export class DbCustomerRepository implements CustomerRepository {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 
-  async create(_input: CreateCustomerInput): Promise<Customer> {
+  async create(_input: ParsedCreateCustomerInput): Promise<Customer> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async update(_id: string, _input: UpdateCustomerInput): Promise<Customer> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 }

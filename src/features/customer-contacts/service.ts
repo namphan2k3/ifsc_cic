@@ -50,6 +50,10 @@ function buildOtpSaltedHash(email: string, otpCode: string): string {
 }
 
 export const customerContactsService = {
+  async listContactsByCustomerId(customerId: string): Promise<CustomerContact[]> {
+    return getCustomerContactRepository().findByCustomerId(customerId);
+  },
+
   async authenticateByPassword(rawInput: unknown): Promise<PortalLoginResult> {
     const parsed = PortalPasswordLoginSchema.safeParse(rawInput);
     if (!parsed.success) {

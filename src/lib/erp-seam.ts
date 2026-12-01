@@ -11,12 +11,17 @@ export type DataOrigin = "manual" | "excel_import" | "erp_sync";
  * so manual entries and future ERP records never create duplicate customers.
  */
 export function normalizeTaxCode(raw: string): string {
-  return raw
+  const cleaned = raw
     .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, " ")
     .trim()
     .replace(/\s+/g, "")
     .replace(/[–—]/g, "-")
     .toUpperCase();
+
+  if (/^\d{13}$/.test(cleaned)) {
+    return `${cleaned.slice(0, 10)}-${cleaned.slice(10)}`;
+  }
+  return cleaned;
 }
 
 /**

@@ -24,7 +24,7 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 ## Phase 2 – Danh Mục, Sản Phẩm (`Download Hub`), Khách Hàng (`Auto-lookup MST`) & Hợp Đồng (`/admin`)
 - [x] **T2.1**: Thực thể `catalogs` & Màn hình **Danh mục Thuộc tính** (`/admin/catalogs` – quản lý động *Hãng, Loại phần mềm, Kiểu license, Thời hạn, Hình thức chuyển giao*).
 - [x] **T2.2**: Màn hình **Sản phẩm Phần mềm** (`/admin/products` – CRUD phần mềm đa hãng, cơ chế tính hạn & cấu hình **`Download & Setup Hub`**: `installerUrl`, `guideUrl`, `deactivationNote`).
-- [ ] **T2.3**: Màn hình **Danh sách Khách hàng** (`/admin/customers` – tích hợp **Tra cứu tự động tên pháp nhân & địa chỉ theo Mã số thuế (`Auto-lookup MST` timeout 3s, xử lý chi nhánh 13 số)**, phân loại Doanh nghiệp / Cơ quan Nhà nước / Cá nhân, Import/Export Excel, xem 360° khách hàng).
+- [x] **T2.3**: Màn hình **Danh sách Khách hàng** (`/admin/customers` – tích hợp **Tra cứu tự động tên pháp nhân & địa chỉ theo Mã số thuế (`Auto-lookup MST` timeout 3s, xử lý chi nhánh 13 số)**, phân loại Doanh nghiệp / Cơ quan Nhà nước / Cá nhân, Import/Export Excel, xem 360° khách hàng).
 - [ ] **T2.4**: Màn hình chuyên biệt **Tài khoản Cổng Khách hàng** (`/admin/portal-accounts` – mở/khóa tài khoản `qlkh.cic.com.vn`, gửi email kích hoạt & đặt lại mật khẩu tập trung).
 - [ ] **T2.5**: Thực thể `contracts` & Màn hình **Hợp đồng / Đợt cấp Key** (`/admin/contracts` – quản lý đợt bàn giao bản quyền, theo dõi số lượng mua vs. số lượng đã cấp, lưu Email Sale phụ trách).
 
