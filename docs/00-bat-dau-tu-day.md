@@ -7,7 +7,7 @@ Hệ thống **Quản lý Bản quyền Phần mềm CIC** thay thế hệ thố
 3. **Liên kết Xác thực QR & Tự Khai Báo Máy (`/verify/[code]`, `/checkin/[token]`)**: Tra cứu tính hợp pháp của Biên bản/Giấy xác nhận khi đấu thầu/kiểm toán (không lộ mã Key thật) và trang giao 1 Key dùng 1 lần cho kỹ sư tự điền Tên máy + Địa chỉ MAC.
 
 ## 2. Triết lý phát triển ("Vibe-Code Kỷ Luật Thép")
-- **Giao diện đồng bộ hệ sinh thái `CIC ERP` (`erp.cic.com.vn`)**: Bảng màu Cam-Slate, bộ 3 font `Inter` / `Outfit` / `Fira Code`, bảng `.cic-grid-*`, ngăn trượt 360° Slide-over Panel và biểu đồ `Recharts`. *(Riêng văn bản in ấn A4 tuân thủ tuyệt đối Phụ lục I – Nghị định 30/2020/NĐ-CP với font `Times New Roman` đen tuyền).*
+- **Giao diện đồng bộ hệ sinh thái `CIC ERP` (`erp.cic.com.vn`)**: Bảng màu Cam-Slate, **duy nhất 01 font `Inter` (`font-sans tabular-nums`)**, icon `lucide-react` đơn sắc nét mảnh, bảng `.cic-grid-*`, ngăn trượt 360° Slide-over Panel, `<InfoTooltip />` và biểu đồ `Recharts`. *(Riêng văn bản in ấn A4 tuân thủ tuyệt đối Phụ lục I – Nghị định 30/2020/NĐ-CP với font `Times New Roman` đen tuyền).*
 - **Kiến trúc 3 lớp tách bạch (`UI → service → repository`)**: Xây dựng và kiểm thử nhanh bằng dữ liệu mẫu (`DATA_SOURCE=mock`), chuyển sang PostgreSQL thật (`DATA_SOURCE=db`, cô lập 100% trong schema `cic_license`) mà không cần sửa giao diện.
 - **Tự động chặn lỗi bằng CI Gate (`npm run ci:gate`)**: Mọi quy tắc về giới hạn dòng code (`<= 500 dòng`), cấm import tắt, cấm màu hex cứng, cấm `window.confirm` và bắt buộc xác thực ở mọi API Route đều được kiểm tra tự động bằng Unit Test.
 
@@ -33,3 +33,4 @@ npm run ci:gate      # Chạy trọn bộ cổng kiểm định bảo mật + co
 | **07** | `docs/07-task-board.md` | Lộ trình triển khai theo từng Phase & danh sách Task chi tiết (đã gắn đủ 8 tiện ích). |
 | **08** | `docs/08-nhat-ky-update-production.md` | Quy tắc an toàn Database dùng chung & nhật ký cập nhật Production. |
 | **09** | `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md` | **Đặc tả sâu biểu mẫu hành chính Nhà nước (`Nghị định 30/2020/NĐ-CP`) & logic 8 tiện ích "chống lười".** |
+| **10** | `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md` | **Đặc tả BA chi tiết từng màn hình (Business Rules `BD-01..06`, `BR-*`, ngoại lệ, trạng thái & checklist E2E).** |

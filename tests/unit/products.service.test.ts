@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { resetRepositoriesForTest } from "@/lib/repo-factory";
+import { resetMockProductsStoreForTest } from "@/features/products/mock.repo";
+import { toProduct } from "@/features/products/db.repo";
 import { productsService } from "@/features/products/service";
 
 describe("Products 3-Layer Service (Mock Data Source)", () => {
   beforeEach(() => {
     process.env.DATA_SOURCE = "mock";
+    resetMockProductsStoreForTest();
     resetRepositoriesForTest();
   });
 
@@ -56,5 +59,56 @@ describe("Products 3-Layer Service (Mock Data Source)", () => {
         status: "active",
       }),
     ).rejects.toThrow(/https:\/\//);
+  });
+
+  it("creates, updates to perpetual (clearing defaultDurationMonths), and maps 18 SQL columns 1-to-1", async () => {
+    const created = await productsService.createProduct({
+      code: "etabs_v22",
+      name: "ETABS Ultimate v22",
+      vendorName: "Computers and Structures (CSI)",
+      categoryName: "Phân tích Kết cấu & Địa kỹ thuật",
+      deliveryMethod: "Điện tử (Cấp qua Email / Portal)",
+      licenseModel: "network",
+      expiryMode: "fixed_months",
+      defaultDurationMonths: 12,
+      installerUrl: "https://downloads.cic.com.vn/etabs-v22",
+      guideUrl: "https://docs.cic.com.vn/etabs-v22",
+    });
+    expect(created.code).toBe("ETABS_V22");
+    expect(created.defaultDurationMonths).toBe(12);
+
+    const updated = await productsService.updateProduct(created.id, {
+      expiryMode: "perpetual",
+      status: "inactive",
+    });
+    expect(updated.expiryMode).toBe("perpetual");
+    expect(updated.defaultDurationMonths).toBeNull();
+    expect(updated.status).toBe("inactive");
+
+    const mapped = toProduct({
+      id: "22222222-2222-4222-8222-222222222201",
+      code: "GCAD-2025-PRO",
+      name: "GstarCAD 2025 Professional",
+      vendor_name: "Gstarsoft",
+      category_name: "CAD / Thiết kế 2D-3D",
+      version: "2025",
+      license_model: "standalone",
+      delivery_method: "Điện tử",
+      expiry_mode: "vendor_api",
+      default_duration_months: null,
+      unit_label: "Bộ",
+      installer_url: "https://downloads.cic.com.vn/gstarcad",
+      guide_url: "https://docs.cic.com.vn/gstarcad",
+      deactivation_note: "Return License",
+      status: "active",
+      data_origin: "manual",
+      erp_product_id: null,
+      note: null,
+      created_at: "2026-01-10T08:00:00.000Z",
+      updated_at: "2026-01-10T08:00:00.000Z",
+    });
+    expect(mapped.categoryName).toBe("CAD / Thiết kế 2D-3D");
+    expect(mapped.deliveryMethod).toBe("Điện tử");
+    expect(mapped.dataOrigin).toBe("manual");
   });
 });

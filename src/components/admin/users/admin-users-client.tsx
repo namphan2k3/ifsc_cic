@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import {
+  Lock,
+  Pencil,
+  Search,
+  ShieldCheck,
+  Unlock,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { CicDataGrid } from "@/components/ui/cic-data-grid";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast-provider";
@@ -152,30 +160,40 @@ export function AdminUsersClient({
         id: "actions",
         header: "Thao tác",
         enableSorting: false,
-        meta: { widthClassName: "w-36 text-right", cellClassName: "text-right" },
+        meta: { widthClassName: "w-28 text-right", cellClassName: "text-right" },
         cell: ({ row }) => {
           const item = row.original;
           const isSelf = item.id === currentAdminId;
           return (
-            <div className="inline-flex items-center justify-end gap-3">
+            <div className="inline-flex items-center justify-end gap-1">
               <button
                 type="button"
+                title="Sửa & phân quyền nhân sự"
                 onClick={() => {
                   setEditingUser(item);
                   setDrawerOpen(true);
                 }}
-                className="font-medium text-slate-600 hover:text-brand-600"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
               >
-                Phân quyền
+                <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
 
               {!isSelf && (
                 <button
                   type="button"
+                  title={item.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"}
                   onClick={() => setToggleTarget(item)}
-                  className="font-medium text-slate-400 hover:text-rose-600"
+                  className={
+                    item.isActive
+                      ? "inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                      : "inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                  }
                 >
-                  {item.isActive ? "Khóa" : "Mở"}
+                  {item.isActive ? (
+                    <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <Unlock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  )}
                 </button>
               )}
             </div>
@@ -190,28 +208,30 @@ export function AdminUsersClient({
     <div className="space-y-4">
       {/* CIC ERP Sub-Nav Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2">
-        <div className="flex items-center gap-1.5">
+        <div className="scrollbar-thin flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
           <button
             type="button"
             onClick={() => setActiveSubTab("staff")}
             className={
               activeSubTab === "staff"
-                ? "rounded-lg bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700"
-                : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                ? "inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700"
+                : "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
             }
           >
-            Danh sách nhân sự ({users.length})
+            <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Danh sách nhân sự ({users.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveSubTab("matrix")}
             className={
               activeSubTab === "matrix"
-                ? "rounded-lg bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700"
-                : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                ? "inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700"
+                : "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
             }
           >
-            Vai trò & Ma trận phân quyền (3)
+            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Vai trò & Ma trận phân quyền (3)</span>
           </button>
         </div>
 
@@ -222,9 +242,10 @@ export function AdminUsersClient({
               setEditingUser(null);
               setDrawerOpen(true);
             }}
-            className="btn-primary-cic h-8 px-3.5 text-xs"
+            className="btn-primary-cic inline-flex h-8 items-center gap-1.5 px-3.5 text-xs"
           >
-            + Thêm nhân sự
+            <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Thêm nhân sự</span>
           </button>
         )}
       </div>

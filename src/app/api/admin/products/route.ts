@@ -3,19 +3,44 @@ import {
   requireAdminSession,
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
-import { CreateProductInputSchema } from "@/features/products/schema";
+import { ExpiryModeEnum, type ExpiryMode } from "@/features/products/schema";
 import { productsService } from "@/features/products/service";
 
 export async function GET(request: Request) {
   try {
-    await requireAdminSession(request);
-    const items = await productsService.listProducts();
+    await requireAdminSession(request, [
+      "super_admin",
+      "license_operator",
+      "sales_viewer",
+    ]);
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get("search") ?? undefined;
+    const vendorName = searchParams.get("vendorName") ?? undefined;
+    const rawExpiry = searchParams.get("expiryMode") ?? "all";
+    const rawStatus = searchParams.get("status") ?? "all";
+
+    const parsedExpiry = ExpiryModeEnum.safeParse(rawExpiry);
+    const expiryMode: ExpiryMode | "all" = parsedExpiry.success
+      ? parsedExpiry.data
+      : "all";
+    const status =
+      rawStatus === "active" || rawStatus === "inactive" ? rawStatus : "all";
+
+    const items = await productsService.listProducts({
+      search,
+      vendorName,
+      expiryMode,
+      status,
+    });
     return NextResponse.json({ data: items });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return NextResponse.json({ error: "Không thể tải danh mục phần mềm." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Không thể tải danh mục phần mềm." },
+      { status: 500 },
+    );
   }
 }
 
@@ -23,16 +48,7 @@ export async function POST(request: Request) {
   try {
     await requireAdminSession(request, ["super_admin", "license_operator"]);
     const rawBody: unknown = await request.json();
-    const parsed = CreateProductInputSchema.safeParse(rawBody);
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "Dữ liệu sản phẩm không hợp lệ." },
-        { status: 400 },
-      );
-    }
-
-    const created = await productsService.createProduct(parsed.data);
+    const created = await productsService.createProduct(rawBody);
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

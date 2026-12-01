@@ -15,6 +15,7 @@ import {
   Menu,
   Search,
   Settings,
+  Zap,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/cn";
@@ -105,13 +106,15 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
         </button>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
         {session.role !== "sales_viewer" && (
           <Link
             href="/admin/customer-keys?quickHandover=1"
-            className="btn-primary-cic h-8 px-3.5 text-xs"
+            className="btn-primary-cic h-8 whitespace-nowrap px-3 text-xs sm:px-3.5"
           >
-            + Bàn giao Key nhanh
+            <Zap className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Bàn giao Key nhanh</span>
+            <span className="sm:hidden">Bàn giao</span>
           </Link>
         )}
 

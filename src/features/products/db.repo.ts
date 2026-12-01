@@ -1,5 +1,10 @@
 import "server-only";
-import { ProductSchema, type CreateProductInput, type Product } from "./schema";
+import {
+  ProductSchema,
+  type ParsedCreateProductInput,
+  type Product,
+  type UpdateProductInput,
+} from "./schema";
 import type { ProductFilter, ProductRepository } from "./repository";
 
 interface ProductDbRow {
@@ -7,8 +12,10 @@ interface ProductDbRow {
   code: string;
   name: string;
   vendor_name: string;
+  category_name: string | null;
   version: string | null;
   license_model: string;
+  delivery_method: string | null;
   expiry_mode: string;
   default_duration_months: number | null;
   unit_label: string;
@@ -16,6 +23,7 @@ interface ProductDbRow {
   guide_url: string | null;
   deactivation_note: string | null;
   status: string;
+  data_origin: string;
   erp_product_id: string | null;
   note: string | null;
   created_at: Date | string;
@@ -28,8 +36,10 @@ export function toProduct(row: ProductDbRow): Product {
     code: row.code,
     name: row.name,
     vendorName: row.vendor_name,
+    categoryName: row.category_name,
     version: row.version,
     licenseModel: row.license_model,
+    deliveryMethod: row.delivery_method,
     expiryMode: row.expiry_mode,
     defaultDurationMonths: row.default_duration_months,
     unitLabel: row.unit_label,
@@ -37,6 +47,7 @@ export function toProduct(row: ProductDbRow): Product {
     guideUrl: row.guide_url,
     deactivationNote: row.deactivation_note,
     status: row.status,
+    dataOrigin: row.data_origin,
     erpProductId: row.erp_product_id,
     note: row.note,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
@@ -57,7 +68,11 @@ export class DbProductRepository implements ProductRepository {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 
-  async create(_input: CreateProductInput): Promise<Product> {
+  async create(_input: ParsedCreateProductInput): Promise<Product> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async update(_id: string, _input: UpdateProductInput): Promise<Product> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 }
