@@ -111,4 +111,12 @@ export class DbContractRepository implements ContractRepository {
   async update(_id: string, _input: UpdateContractInput): Promise<Contract> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
+
+  async adjustItemIssuedCount(
+    _contractId: string,
+    _contractItemId: string,
+    _delta: number,
+  ): Promise<void> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
 }

@@ -17,4 +17,9 @@ export interface ContractRepository {
   findByCode(contractCode: string): Promise<Contract | null>;
   create(input: ParsedCreateContractInput): Promise<Contract>;
   update(id: string, input: UpdateContractInput): Promise<Contract>;
+  adjustItemIssuedCount(
+    contractId: string,
+    contractItemId: string,
+    delta: number,
+  ): Promise<void>;
 }

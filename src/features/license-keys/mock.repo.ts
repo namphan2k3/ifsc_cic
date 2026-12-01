@@ -1,0 +1,218 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import seedData from "@/mocks/data/license-keys.json";
+import { canonicalKeyCode } from "@/lib/erp-seam";
+import {
+  LicenseKeySchema,
+  type CreateLicenseKeyEntry,
+  type LicenseKey,
+  type UpdateCustomerKeyInput,
+} from "./schema";
+import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
+
+const globalForLicenseKeys = globalThis as typeof globalThis & {
+  __cicLicenseKeysStore?: LicenseKey[];
+};
+
+function loadStore(): LicenseKey[] {
+  if (!globalForLicenseKeys.__cicLicenseKeysStore) {
+    globalForLicenseKeys.__cicLicenseKeysStore = (seedData as unknown[]).map((row) =>
+      LicenseKeySchema.parse(row),
+    );
+  }
+  return globalForLicenseKeys.__cicLicenseKeysStore;
+}
+
+export function resetMockLicenseKeysStoreForTest(): void {
+  globalForLicenseKeys.__cicLicenseKeysStore = undefined;
+}
+
+export class MockLicenseKeyRepository implements LicenseKeyRepository {
+  async findAll(filter?: LicenseKeyFilter): Promise<LicenseKey[]> {
+    const items = [...loadStore()];
+    const q = filter?.search?.trim().toLowerCase();
+
+    return items
+      .filter((item) => {
+        if (
+          filter?.isCicProvided !== undefined &&
+          item.isCicProvided !== filter.isCicProvided
+        ) {
+          return false;
+        }
+        if (filter?.customerId && filter.customerId !== "all" && item.customerId !== filter.customerId) {
+          return false;
+        }
+        if (filter?.contractId && filter.contractId !== "all" && item.contractId !== filter.contractId) {
+          return false;
+        }
+        if (filter?.productId && filter.productId !== "all" && item.productId !== filter.productId) {
+          return false;
+        }
+        if (
+          filter?.vendorStatus &&
+          filter.vendorStatus !== "all" &&
+          item.vendorStatus !== filter.vendorStatus
+        ) {
+          return false;
+        }
+        if (q) {
+          const hit =
+            item.keyCode.toLowerCase().includes(q) ||
+            (item.pcName?.toLowerCase().includes(q) ?? false) ||
+            (item.macAddress?.toLowerCase().includes(q) ?? false) ||
+            (item.endUserName?.toLowerCase().includes(q) ?? false) ||
+            (item.department?.toLowerCase().includes(q) ?? false) ||
+            (item.adminNote?.toLowerCase().includes(q) ?? false);
+          if (!hit) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async findById(id: string): Promise<LicenseKey | null> {
+    return loadStore().find((item) => item.id === id) ?? null;
+  }
+
+  async findActiveCicCanonicalCodes(canonicalCodes: string[]): Promise<Set<string>> {
+    const lookup = new Set(canonicalCodes.map((c) => c.toUpperCase()));
+    const matches = new Set<string>();
+    for (const item of loadStore()) {
+      if (!item.isCicProvided || item.vendorStatus === "revoked") continue;
+      const canon = canonicalKeyCode(item.keyCode);
+      if (lookup.has(canon)) {
+        matches.add(canon);
+      }
+    }
+    return matches;
+  }
+
+  async createBatch(entries: CreateLicenseKeyEntry[]): Promise<LicenseKey[]> {
+    const store = loadStore();
+    const activeCicCodes = new Set(
+      store
+        .filter((k) => k.isCicProvided && k.vendorStatus !== "revoked")
+        .map((k) => canonicalKeyCode(k.keyCode)),
+    );
+
+    const seenInBatch = new Set<string>();
+    for (const entry of entries) {
+      if (!entry.isCicProvided) continue;
+      const canon = canonicalKeyCode(entry.keyCode);
+      if (activeCicCodes.has(canon) || seenInBatch.has(canon)) {
+        throw new Error(
+          `Mã License Key "${entry.keyCode}" đang được cấp cho khách hàng khác (chưa thu hồi).`,
+        );
+      }
+      seenInBatch.add(canon);
+    }
+
+    const baseTime = Date.now();
+    const created: LicenseKey[] = entries.map((entry, idx) => {
+      const ts = new Date(baseTime + idx).toISOString();
+      return LicenseKeySchema.parse({
+        id: randomUUID(),
+        customerId: entry.customerId,
+        contractId: entry.contractId,
+        contractItemId: entry.contractItemId,
+        isCicProvided: entry.isCicProvided,
+        productId: entry.productId,
+        customProductName: null,
+        customVendorName: null,
+        customVendorContact: null,
+        keyCode: entry.keyCode,
+        deliveryMethod: entry.deliveryMethod,
+        licenseTypeLabel: entry.licenseTypeLabel,
+        version: entry.version,
+        warrantyInfo: entry.warrantyInfo,
+        vendorStatus: "initialized",
+        issuedAt: entry.issuedAt,
+        activatedAt: null,
+        expiredAt: entry.expiredAt,
+        lastCheckedAt: null,
+        saleOwnerEmail: entry.saleOwnerEmail,
+        adminNote: entry.adminNote,
+        usageStatus: "unused",
+        pcName: null,
+        macAddress: null,
+        endUserName: null,
+        endUserEmail: null,
+        endUserPhone: null,
+        department: null,
+        customerNote: null,
+        updatedByActor: entry.updatedByActor,
+        checkinTokenHash: null,
+        checkinExpiresAt: null,
+        checkinCompletedAt: null,
+        linkedIssuedDocs: [],
+        createdAt: ts,
+        updatedAt: ts,
+      });
+    });
+
+    store.push(...created);
+    return created;
+  }
+
+  async updateAdminFields(
+    id: string,
+    input: UpdateCustomerKeyInput,
+    actorName: string,
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing) {
+      throw new Error("Không tìm thấy bản ghi License Key.");
+    }
+    if (existing.vendorStatus === "revoked") {
+      throw new Error("Key đã thu hồi không thể chỉnh sửa trạng thái trực tiếp.");
+    }
+
+    const updated: LicenseKey = {
+      ...existing,
+      vendorStatus: input.vendorStatus ?? existing.vendorStatus,
+      issuedAt: input.issuedAt !== undefined ? input.issuedAt : existing.issuedAt,
+      expiredAt: input.expiredAt !== undefined ? input.expiredAt : existing.expiredAt,
+      warrantyInfo:
+        input.warrantyInfo !== undefined ? input.warrantyInfo : existing.warrantyInfo,
+      adminNote: input.adminNote !== undefined ? input.adminNote : existing.adminNote,
+      updatedByActor: actorName,
+      updatedAt: new Date().toISOString(),
+    };
+    store[index] = updated;
+    return updated;
+  }
+
+  async revoke(id: string, reason: string, actorName: string): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing) {
+      throw new Error("Không tìm thấy bản ghi License Key.");
+    }
+    if (existing.vendorStatus === "revoked") {
+      throw new Error("Bản ghi License Key này đã được thu hồi trước đó.");
+    }
+
+    const now = new Date().toISOString();
+    const reasonEntry = `[Thu hồi ${now.slice(0, 10)} - ${actorName}]: ${reason.trim()}`;
+    const combinedNote = existing.adminNote
+      ? `${existing.adminNote}\n${reasonEntry}`
+      : reasonEntry;
+
+    const updated: LicenseKey = {
+      ...existing,
+      vendorStatus: "revoked",
+      adminNote: combinedNote.slice(0, 1000),
+      // Burn any pending self-checkin token immediately (`BR-3.2.5`)
+      checkinTokenHash: null,
+      checkinExpiresAt: null,
+      updatedByActor: actorName,
+      updatedAt: now,
+    };
+    store[index] = updated;
+    return updated;
+  }
+}

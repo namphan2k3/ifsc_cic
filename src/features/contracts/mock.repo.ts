@@ -171,4 +171,26 @@ export class MockContractRepository implements ContractRepository {
     store[index] = updated;
     return updated;
   }
+
+  async adjustItemIssuedCount(
+    contractId: string,
+    contractItemId: string,
+    delta: number,
+  ): Promise<void> {
+    const store = getContractsStore();
+    const index = store.findIndex((c) => c.id === contractId);
+    const current = index === -1 ? undefined : store[index];
+    if (!current) return;
+
+    const updatedItems = current.items.map((it) =>
+      it.id === contractItemId
+        ? { ...it, issuedCount: Math.max(0, it.issuedCount + delta) }
+        : it,
+    );
+    store[index] = {
+      ...current,
+      items: updatedItems,
+      updatedAt: new Date().toISOString(),
+    };
+  }
 }

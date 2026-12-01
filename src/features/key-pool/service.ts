@@ -1,5 +1,9 @@
 import "server-only";
-import { getKeyPoolRepository, getProductRepository } from "@/lib/repo-factory";
+import {
+  getKeyPoolRepository,
+  getLicenseKeyRepository,
+  getProductRepository,
+} from "@/lib/repo-factory";
 import { sanitizeLicenseKey } from "@/lib/erp-seam";
 import { maskLicenseKeyForDocument } from "@/lib/nd30-format";
 import {
@@ -112,9 +116,11 @@ export const keyPoolService = {
     }
 
     const repo = getKeyPoolRepository();
-    const existingInPool = await repo.findActiveCanonicalCodes(
-      nonEmptyEntries.map((e) => e.canonical),
-    );
+    const canonicalList = nonEmptyEntries.map((e) => e.canonical);
+    const [existingInPool, existingInCustomerKeys] = await Promise.all([
+      repo.findActiveCanonicalCodes(canonicalList),
+      getLicenseKeyRepository().findActiveCicCanonicalCodes(canonicalList),
+    ]);
 
     const seenFirstLineByCanonical = new Map<string, number>();
     const rows: KeyPoolPreviewRow[] = [];
@@ -172,6 +178,7 @@ export const keyPoolService = {
 
       if (
         existingInPool.has(entry.canonical) ||
+        existingInCustomerKeys.has(entry.canonical) ||
         externalActiveCanonicalCodes?.has(entry.canonical)
       ) {
         duplicateInDbCount += 1;

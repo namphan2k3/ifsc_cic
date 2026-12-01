@@ -36,6 +36,12 @@ import {
   resetMockKeyPoolStoreForTest,
 } from "@/features/key-pool/mock.repo";
 import { DbKeyPoolRepository } from "@/features/key-pool/db.repo";
+import type { LicenseKeyRepository } from "@/features/license-keys/repository";
+import {
+  MockLicenseKeyRepository,
+  resetMockLicenseKeysStoreForTest,
+} from "@/features/license-keys/mock.repo";
+import { DbLicenseKeyRepository } from "@/features/license-keys/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -44,6 +50,7 @@ let cachedCustomerContactRepo: CustomerContactRepository | null = null;
 let cachedCatalogRepo: CatalogRepository | null = null;
 let cachedContractRepo: ContractRepository | null = null;
 let cachedKeyPoolRepo: KeyPoolRepository | null = null;
+let cachedLicenseKeyRepo: LicenseKeyRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -105,6 +112,16 @@ export function getKeyPoolRepository(): KeyPoolRepository {
   return cachedKeyPoolRepo;
 }
 
+export function getLicenseKeyRepository(): LicenseKeyRepository {
+  if (cachedLicenseKeyRepo) return cachedLicenseKeyRepo;
+  const env = loadServerEnv();
+  cachedLicenseKeyRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbLicenseKeyRepository()
+      : new MockLicenseKeyRepository();
+  return cachedLicenseKeyRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -113,9 +130,11 @@ export function resetRepositoriesForTest(): void {
   cachedCatalogRepo = null;
   cachedContractRepo = null;
   cachedKeyPoolRepo = null;
+  cachedLicenseKeyRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
   resetMockContractsStoreForTest();
   resetMockKeyPoolStoreForTest();
+  resetMockLicenseKeysStoreForTest();
 }
