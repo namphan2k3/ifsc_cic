@@ -1,0 +1,54 @@
+import "server-only";
+import { z } from "zod";
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DATA_SOURCE: z.enum(["mock", "db"]).default("mock"),
+  DATABASE_URL: z.string().optional(),
+  DB_SCHEMA: z.string().default("cic_license"),
+  ADMIN_SESSION_SECRET: z
+    .string()
+    .default("dev-only-admin-session-secret-change-in-production-32chars"),
+  PORTAL_SESSION_SECRET: z
+    .string()
+    .default("dev-only-portal-session-secret-change-in-production-32chars"),
+  SETTINGS_ENCRYPTION_KEY: z
+    .string()
+    .default("dev-only-aes256-settings-key-change-in-prod-32chars"),
+  CRON_SECRET: z.string().default("dev-only-cron-job-bearer-secret"),
+  PORTAL_HOSTNAME: z.string().default("qlkh.cic.com.vn"),
+  CIC_ERP_API_BASE_URL: z.string().optional(),
+  CIC_ERP_READONLY_TOKEN: z.string().optional(),
+});
+
+export type AppEnv = z.infer<typeof EnvSchema>;
+
+export function loadServerEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
+  const parsed = EnvSchema.parse(rawEnv);
+
+  if (parsed.NODE_ENV === "production") {
+    if (parsed.DATA_SOURCE !== "db") {
+      throw new Error("[FATAL ENV] Production environment strictly requires DATA_SOURCE=db.");
+    }
+    if (!parsed.DATABASE_URL) {
+      throw new Error("[FATAL ENV] Production environment requires DATABASE_URL.");
+    }
+    if (
+      parsed.ADMIN_SESSION_SECRET.startsWith("dev-only-") ||
+      parsed.ADMIN_SESSION_SECRET.length < 32
+    ) {
+      throw new Error("[FATAL ENV] ADMIN_SESSION_SECRET must be >= 32 secure characters in production.");
+    }
+    if (
+      parsed.PORTAL_SESSION_SECRET.startsWith("dev-only-") ||
+      parsed.PORTAL_SESSION_SECRET.length < 32 ||
+      parsed.PORTAL_SESSION_SECRET === parsed.ADMIN_SESSION_SECRET
+    ) {
+      throw new Error(
+        "[FATAL ENV] PORTAL_SESSION_SECRET must be >= 32 secure characters and distinct from ADMIN_SESSION_SECRET.",
+      );
+    }
+  }
+
+  return parsed;
+}

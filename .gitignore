@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build output
+.next/
+out/
+build/
+
+# Environment & Secrets (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+credentials/
+*.pem
+*.key
+
+# TypeScript & Testing
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,206 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   CIC ERP UNIFIED DESIGN TOKENS (Synchronized 100% with erp.cic.com.vn)
+   Single unified font: Inter (with tabular-nums across all numbers & codes)
+   ========================================================================== */
+:root {
+  --c-slate-50: #f8fafc;
+  --c-slate-100: #f1f5f9;
+  --c-slate-200: #e2e8f0;
+  --c-slate-300: #cbd5e1;
+  --c-slate-400: #94a3b8;
+  --c-slate-500: #64748b;
+  --c-slate-600: #475569;
+  --c-slate-700: #334155;
+  --c-slate-800: #1e293b;
+  --c-slate-900: #0f172a;
+  --c-slate-950: #020617;
+
+  --color-primary-50: #fff7ed;
+  --color-primary-100: #ffedd5;
+  --color-primary-200: #fed7aa;
+  --color-primary-300: #fdba74;
+  --color-primary-400: #fb923c;
+  --color-primary-500: #f97316;
+  --color-primary-600: #ea580c;
+  --color-primary-700: #c2410c;
+
+  --shadow-primary: 0 10px 25px -5px rgb(249 115 22 / 0.3);
+  --sidebar-width: 216px;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  background-color: var(--c-slate-50);
+  color: var(--c-slate-900);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   UNIFIED SCROLLBARS (Matches erp.cic.com.vn 1:1)
+   ========================================================================== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(203 213 225);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.35);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184 / 0.65);
+}
+
+body[data-scroll-locked] main,
+body.slide-panel-open {
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   CIC ENTERPRISE DATA GRID (.cic-grid-*)
+   ========================================================================== */
+.cic-grid-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.cic-grid-head th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--c-slate-50);
+  box-shadow: var(--c-slate-200) 0px -1px inset;
+}
+
+.cic-grid-th {
+  padding: 11px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.cic-grid-cell {
+  padding: 13px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+.cic-grid-strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cic-grid-code {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.cic-grid-sub {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.cic-grid-body > tr {
+  border-bottom: 1px solid var(--c-slate-100);
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cic-grid-body > tr:hover {
+  background-color: rgb(248 250 252 / 0.85);
+}
+
+/* ==========================================================================
+   SHARED CIC ERP PAGE SURFACES, FORMS, PILLS & BUTTONS
+   ========================================================================== */
+@layer components {
+  .cic-surface-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white p-6;
+  }
+
+  .cic-form-section {
+    @apply space-y-4 rounded-xl border border-slate-200 border-t-2 border-t-brand-400 bg-white p-5;
+  }
+
+  .cic-kpi-card {
+    @apply space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 transition-all;
+  }
+
+  .cic-page-title {
+    @apply text-[22px] font-bold tracking-tight text-slate-900;
+  }
+
+  .label-cic {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500;
+  }
+
+  .input-cic {
+    @apply h-10 w-full rounded-lg border border-slate-200 bg-slate-100/80 px-3.5 text-[13px] text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20;
+  }
+
+  .btn-primary-cic {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50;
+  }
+
+  .btn-secondary-cic {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50;
+  }
+
+  .btn-danger-cic {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-50;
+  }
+
+  .cic-filter-pill {
+    @apply rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-brand-300 hover:text-brand-600;
+  }
+
+  .cic-filter-pill-active {
+    @apply rounded-lg bg-brand-600 px-3.5 py-1.5 text-xs font-semibold text-white;
+  }
+}
+
+.slide-panel-stacked {
+  box-shadow:
+    -10px 0 30px -8px rgb(0 0 0 / 0.16),
+    -2px 0 8px rgb(0 0 0 / 0.06);
+}

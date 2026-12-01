@@ -1,0 +1,103 @@
+# 02. Từ Điển Dữ Liệu & Kiến Trúc Cơ Sở Dữ Liệu (`schema: cic_license`)
+
+Toàn bộ các bảng dữ liệu đặt cô lập 100% trong PostgreSQL schema **`cic_license`**, được thiết kế để **vận hành độc lập 100% ngay từ giai đoạn đầu**, hỗ trợ trọn bộ **08 tiện ích vận hành nâng cao & hệ thống biểu mẫu hành chính Nhà nước (`Nghị định 30/2020/NĐ-CP`)**, đồng thời **tích hợp sẵn các trường "khớp nối chờ" (`ERP-Ready Seams`)** để khi kết nối CRM/ERP về sau không phải sửa cấu trúc bảng hay dữ liệu cũ.
+
+---
+
+## 1. Sơ Đồ Quan Hệ Thực Thể (ERD)
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ CUSTOMER_CONTACTS : "customer_id (CASCADE)"
+    CUSTOMERS ||--o{ CONTRACTS : "customer_id (RESTRICT)"
+    CUSTOMERS ||--o{ LICENSE_KEYS : "customer_id (RESTRICT)"
+    CUSTOMERS ||--o{ HANDOVER_DOCUMENTS : "customer_id (RESTRICT)"
+    CUSTOMERS ||--o{ SUPPORT_REQUESTS : "customer_id (CASCADE)"
+    CONTRACTS ||--o{ CONTRACT_ITEMS : "contract_id (CASCADE)"
+    CONTRACTS ||--o{ LICENSE_KEYS : "contract_id (SET NULL)"
+    CONTRACTS ||--o{ HANDOVER_DOCUMENTS : "contract_id (SET NULL)"
+    PRODUCTS ||--o{ KEY_POOL : "product_id (RESTRICT)"
+    PRODUCTS ||--o{ CONTRACT_ITEMS : "product_id (SET NULL)"
+    PRODUCTS ||--o{ LICENSE_KEYS : "product_id (SET NULL)"
+    LICENSE_KEYS ||--o| KEY_POOL : "allocated_license_key_id"
+    LICENSE_KEYS ||--o{ KEY_CHECK_LOGS : "license_key_id (CASCADE)"
+    LICENSE_KEYS ||--o{ SUPPORT_REQUESTS : "license_key_id (SET NULL)"
+    EMAIL_TEMPLATES ||--o{ ALERT_RULES : "template_id (RESTRICT)"
+    EMAIL_TEMPLATES ||--o{ EMAIL_LOGS : "template_id (SET NULL)"
+```
+
+---
+
+## 2. Cơ Chế "ERP-Ready Seam" Trong Thiết Kế Bảng (Luôn Sẵn Sàng Kết Nối Sau Này)
+
+Để hệ thống chạy độc lập hoàn toàn ở hiện tại nhưng sẵn sàng nối với `CIC ERP` bất cứ lúc nào trong tương lai mà không bị trùng dữ liệu hay mất thông tin nội bộ:
+1. **Khóa nghiệp vụ tự nhiên chuẩn hóa**: `customers.tax_code` (Mã số thuế / Mã ĐVQHNS cắt khoảng trắng, viết hoa) và `contracts.contract_code` đóng vai trò khóa đối chiếu tự nhiên. Kể cả hôm nay nhân viên tạo tay khách hàng theo MST, sau này bật đồng bộ ERP hệ thống sẽ tự khớp vào đúng bản ghi đó.
+2. **Bộ 3 cột nguồn gốc trên `customers`, `customer_contacts`, `contracts`, `products`**:
+   - `data_origin`: `'manual'` \| `'excel_import'` \| `'erp_sync'`.
+   - `erp_*_id` (`UNIQUE NULL`): Khóa định danh bên ERP (để trống `NULL` khi chạy độc lập).
+   - `erp_synced_at` (`TIMESTAMPTZ NULL`): Mốc đồng bộ gần nhất.
+3. **Bảng `integration_sync_logs` chờ sẵn**: Lưu vết lịch sử các đợt chạy đồng bộ sau này mà không cần tạo thêm bảng mới.
+
+---
+
+## 3. Đặc Tả Chi Tiết Các Bảng Trong `cic_license`
+
+### 3.1. Nhóm Danh Mục & Sản Phẩm
+1. **`cic_license.license_catalogs` (Danh mục thuộc tính động – Màn hình `/admin/catalogs`)**:
+   - Kế thừa từ hệ thống cũ nhưng chuẩn hóa vào 1 bảng danh mục có phân loại `catalog_type`:
+     - `'vendor'` (*Hãng phần mềm: GstarCAD, Trimble, Bentley, HTRI...*)
+     - `'software_category'` (*Loại phần mềm: CAD/CAM, Kết cấu/Địa kỹ thuật, BIM/3D...*)
+     - `'license_type'` (*Kiểu license: BQ Đơn / Standalone, BQ Mạng / Network, Theo Email, USB Dongle...*)
+     - `'duration_preset'` (*Thời hạn license: Vĩnh viễn, 12 tháng, 24 tháng, 36 tháng, Dùng thử 90 ngày...*)
+     - `'delivery_method'` (*Hình thức chuyển giao: Điện tử / Email, Khóa cứng vật lý, Cấp qua tài khoản hãng...*)
+   - Các cột: `id`, `catalog_type`, `code`, `name`, `meta_json` (VD lưu `months: 12` cho gói 12 tháng), `sort_order`, `is_active`, `created_at`, `updated_at`.
+2. **`cic_license.products` (Danh mục Sản phẩm Phần mềm & Download Hub – Màn hình `/admin/products`)**:
+   - Thông tin gốc: `id`, `code` (`UNIQUE`), `name`, `vendor_name`, `category_name`, `version`, `license_model` (`standalone` \| `network` \| `named_user` \| `dongle` \| `file_license`), `delivery_method`, `expiry_mode` (`vendor_api` \| `fixed_months` \| `perpetual`), `default_duration_months`, `unit_label`, `status` (`active` \| `inactive`).
+   - Cụm **Download & Setup Hub** *(hiển thị trên `/portal/cic-keys` và `/checkin/[token]`, bắt buộc giao thức `https://`)*: `installer_url`, `guide_url`, `deactivation_note` (*lưu ý nhả key trước khi cài lại Windows/đổi máy*).
+   - Nguồn gốc: `data_origin`, `erp_product_id` (`UNIQUE NULL`), `note`, `created_at`, `updated_at`.
+
+---
+
+### 3.2. Nhóm Khách Hàng, Tài Khoản Portal, Hợp Đồng & Văn Bản Pháp Lý Bàn Giao
+3. **`cic_license.customers` (Hồ sơ Công ty / Cơ quan / Cá nhân – Màn hình `/admin/customers`)**:
+   - `id`, `tax_code` (`UNIQUE` – Mã số DN 10/13 số, Mã ĐVQHNS hoặc mã định danh cá nhân), `entity_type` (`enterprise` \| `state_agency` \| `individual` – phục vụ Auto-lookup MST & xưng hô pháp lý trên Biên bản NĐ30), `company_name`, `short_name`, `company_role` (`customer` \| `reseller` \| `both`), `province`, `address`, `representative_name`, `representative_title`, `phone`, `email`, `website`, `lead_unit`, `sale_owner_name`, `sale_owner_email`, `data_origin`, `erp_company_id` (`UNIQUE NULL`), `erp_synced_at`, `note`, `created_at`, `updated_at`.
+4. **`cic_license.customer_contacts` (Người liên hệ & Tài khoản Portal – Màn hình `/admin/portal-accounts`)**:
+   - Thông tin liên hệ & mật khẩu: `id`, `customer_id` (`FK`), `full_name`, `position`, `email`, `phone`, `can_login` (`BOOLEAN DEFAULT FALSE`), `is_active` (`BOOLEAN DEFAULT TRUE`), `username` (`UNIQUE NULL`), `password_hash`, `reset_token_hash`, `reset_token_expires_at`.
+   - Cụm xác thực **Passwordless Email OTP 6 số**: `otp_code_hash` (SHA-256), `otp_expires_at` (5 phút), `otp_attempts` (`INT DEFAULT 0`, khóa hủy mã khi `>= 5`), `otp_cooldown_until` (chờ 60s giữa 2 lần gửi).
+   - Nguồn gốc: `data_origin`, `erp_contact_id`, `last_login_at`, `note`, `created_at`, `updated_at`.
+5. **`cic_license.contracts` & `cic_license.contract_items` (Hợp đồng / Đợt cấp Key – Màn hình `/admin/contracts`)**:
+   - `contracts`: `id`, `contract_code` (`UNIQUE`), `customer_id` (`FK` đơn vị nhận key), `buyer_customer_id` (`FK NULL` đại lý đứng tên mua nếu qua đại lý), `signed_date`, `contract_status` (`draft` \| `active` \| `completed` \| `cancelled`), `lead_unit`, `sale_owner_name`, `sale_owner_email`, `data_origin`, `erp_contract_id` (`UNIQUE NULL`), `erp_synced_at`, `erp_raw_snapshot` (`JSONB`), `note`, `created_at`, `updated_at`.
+   - `contract_items`: `id`, `contract_id` (`FK`), `product_id` (`FK NULL`), `product_name_snapshot`, `vendor_supplier`, `delivery_method`, `version`, `license_duration_label`, `warranty_info`, `quantity` (`INT > 0`), `created_at`.
+6. **`cic_license.handover_documents` (Biên bản Bàn giao & Giấy Xác nhận Quyền Sử dụng Phần mềm chuẩn Nghị định 30/2020/NĐ-CP)**:
+   - Lưu trữ bất biến (`Immutable Legal Snapshot`) các văn bản pháp lý đã phát hành kèm mã tra cứu QR công khai:
+   - Định danh & Phân loại: `id`, `doc_type` (`handover_minute` – *Biên bản bàn giao 2 bên ký* \| `usage_certificate` – *Giấy xác nhận bản quyền 1 bên phục vụ đấu thầu/kiểm toán*), `doc_number` (`UNIQUE`, VD: `05/2026/BBBG-CIC` hoặc `05/2026/GXN-CIC`), `verification_code` (`UNIQUE`, mã ngẫu nhiên độ entropy cao cho URL QR `/verify/[code]`, VD: `CIC-2026-8F4K9M2P`).
+   - Liên kết & Thể thức NĐ30: `customer_id` (`FK`), `contract_id` (`FK NULL`), `issue_place` (`DEFAULT 'Hà Nội'`), `issue_date`, `legal_bases_json` (`JSONB` mảng các dòng *"Căn cứ..."*), `sender_rep_name`, `sender_rep_title`, `sender_auth_note`, `receiver_rep_name`, `receiver_rep_title`, `receiver_it_contact`.
+   - Tùy chọn hiển thị & Snapshot nội dung: `key_display_mode` (`full` \| `masked` \| `summary_only` — riêng `usage_certificate` bắt buộc `summary_only`), `copies_count` (`INT DEFAULT 4`), `bilingual_mode` (`BOOLEAN DEFAULT FALSE`), `items_snapshot` (`JSONB`), `license_key_ids` (`UUID[]`).
+   - Vòng đời kiểm toán: `doc_status` (`draft` \| `issued` \| `revoked`), `revoked_reason`, `created_by`, `created_at`, `updated_at`.
+
+---
+
+### 3.3. Nhóm Kho Keys, Danh Sách Key Khách Hàng & Yêu Cầu Hỗ Trợ
+7. **`cic_license.key_pool` (Kho dữ liệu Keys dự trữ – Màn hình `/admin/key-pool`)**:
+   - Quản lý các mã Key nhập trước vào kho (chưa gán khách hàng hoặc rút từ kho ra cấp theo `FIFO`):
+   - `id`, `product_id` (`FK`), `key_code` (`UNIQUE`), `version`, `license_type_label`, `pool_status` (`in_stock` \| `allocated` \| `retired`), `vendor_status` (`initialized` \| `activated` \| `expired`), `expired_at`, `allocated_license_key_id` (`UUID NULL` trỏ sang dòng `license_keys` khi xuất cấp cho khách), `allocated_at`, `imported_by`, `note`, `created_at`, `updated_at`.
+8. **`cic_license.license_keys` (Danh sách Key Khách hàng – `/admin/customer-keys`, `/portal/cic-keys`, `/portal/internal-keys`)**:
+   - *Phân biệt nguồn*: `is_cic_provided = TRUE` (Bản quyền do CIC cấp) vs. `is_cic_provided = FALSE` (Phần mềm nội bộ khách tự thêm để quản lý tài sản riêng).
+   - *Cụm trường gốc (Khóa chỉ đọc đối với Khách hàng khi `is_cic_provided = TRUE`)*: `id`, `customer_id`, `contract_id`, `product_id`, `custom_product_name`, `custom_vendor_name`, `custom_vendor_contact`, `key_code`, `delivery_method`, `license_type_label`, `version`, `warranty_info`, `vendor_status` (`initialized` \| `activated` \| `expiring_soon` \| `expired` \| `revoked`), `issued_at`, `activated_at`, `expired_at`, `last_checked_at`, `sale_owner_email`, `admin_note`.
+   - *Cụm trường phân bổ nội bộ (IT Khách hàng cập nhật qua Inline Edit hoặc Kỹ sư điền qua Self-Checkin)*: `usage_status` (`unused` \| `in_use` \| `maintenance`), `pc_name` (*Tên máy/Mã tài sản*), `mac_address` (*Mã MAC*), `end_user_name`, `end_user_email`, `end_user_phone`, `department` (*Phòng ban*), `customer_note`, `updated_by_actor`.
+   - *Cụm Token Kỹ sư Tự khai báo máy 1 lần (`Self-Checkin Link`)*: `checkin_token_hash` (`UNIQUE NULL` – băm SHA-256, tự xóa về `NULL` ngay khi kỹ sư gửi xong), `checkin_expires_at` (`TIMESTAMPTZ NULL`), `checkin_completed_at` (`TIMESTAMPTZ NULL`), `created_at`, `updated_at`.
+9. **`cic_license.key_check_logs` (Lịch sử kiểm tra API hãng)**:
+   - `id`, `license_key_id` (`FK`), `vendor_status`, `raw_payload` (`JSONB` lưu trọn bộ >20 trường phản hồi từ GstarCAD OpenAPI), `checked_by`, `checked_at`.
+10. **`cic_license.support_requests` (Yêu cầu Hỗ trợ / Đổi máy – `/portal/support` & `/admin/support-requests`)**:
+    - `id`, `ticket_code` (`UNIQUE`), `customer_id` (`FK`), `contact_id` (`FK NULL`), `license_key_id` (`FK NULL`), `request_type` (`deactivate_transfer` \| `activation_error` \| `renewal_quote` \| `other`), `subject`, `description`, `old_pc_info`, `new_pc_info`, `status` (`open` \| `processing` \| `resolved` \| `closed`), `admin_reply`, `handled_by`, `resolved_at`, `created_at`, `updated_at`.
+
+---
+
+### 3.4. Nhóm Email Tự Động, Quy Tắc Nhắc Hạn & Quản Trị Hệ Thống
+11. **`cic_license.email_templates` (Mẫu Email – `/admin/email-templates`)**:
+    - `id`, `code` (`UNIQUE`), `name`, `template_type` (`portal_account` \| `portal_otp` \| `password_reset` \| `key_handover` \| `expiry_warning` \| `post_activation` \| `support_reply`), `subject_template`, `body_html_template`, `is_active`, `updated_at`.
+12. **`cic_license.alert_rules` (Cấu hình Lịch nhắc hạn trực quan – `/admin/alert-rules`)**:
+    - `id`, `name`, `rule_type` (`before_or_after_expiry` \| `after_activation`), `offset_days` (`INT`, VD: `-60`, `-30`, `0`, `30`, `365`, `730`), `template_id` (`FK`), `notify_customer` (`BOOLEAN`), `notify_sale_owner` (`BOOLEAN`), `cc_emails` (`TEXT`), `is_active` (`BOOLEAN`), `updated_at`.
+13. **`cic_license.email_logs` (Lịch sử & Hàng đợi Email – `/admin/email-logs`)**:
+    - `id`, `customer_id`, `template_id`, `alert_rule_id`, `recipient_to`, `recipient_cc`, `subject`, `body_html`, `trigger_type`, `trigger_milestone_days`, `status` (`pending` \| `sent` \| `failed`), `retry_count`, `error_message`, `sent_at`, `created_at`.
+14. **`cic_license.admin_users`, `cic_license.audit_logs`, `cic_license.integration_sync_logs`, `cic_license.system_settings`**: Quản lý tài khoản nội bộ, nhật ký thao tác kiểm toán, nhật ký đồng bộ tích hợp và cấu hình hệ thống mã hóa AES-256-GCM.

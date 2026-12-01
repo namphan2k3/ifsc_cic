@@ -1,0 +1,60 @@
+# 07. Bảng Kế Hoạch Triển Khai Chi Tiết (Task Board)
+
+Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nhồi nhét chung 1 chỗ), đồng thời tích hợp đầy đủ **08 tiện ích vận hành "chống lười" & hệ thống văn bản hành chính Nhà nước (`Nghị định 30/2020/NĐ-CP`)** đã đặc tả chi tiết trong `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md`. Hệ thống xây dựng hoàn chỉnh để **vận hành độc lập 100% từ Phase 1 $\rightarrow$ Phase 5**, và để riêng phần đồng bộ CRM/ERP ở **Phase 6 (Mở rộng sau này)** trên nền kiến trúc đã chờ sẵn.
+
+---
+
+## Phase 0 – Khởi tạo Kiến trúc Nền tảng, Kỷ luật AI, Design System `CIC ERP` & Đặc tả Nghiệp vụ Sâu
+- [x] **T0.1**: Thiết lập `AGENTS.md`, `.agent/rules/01..04`, `.agent/workflows/*` và trọn bộ tài liệu `docs/00..09`.
+- [x] **T0.2**: Khởi tạo Base Project Next.js 14 App Router + TypeScript Strict + Tailwind CSS + Design Tokens `CIC ERP` (`Inter`, `Outfit`, `Fira Code`, `.cic-grid-*`).
+- [x] **T0.3**: Xây dựng tầng cốt lõi `env.ts`, `repo-factory.ts`, `erp-seam.ts` (kèm bộ lọc `Smart Paste`), `nd30-format.ts` (chuẩn đánh số & ngày tháng Phụ lục I – NĐ 30/2020/NĐ-CP), Dual Auth Session Guards, thực thể mẫu `products` (có Download Hub) và SQL `0001_init_cic_license_schema.sql` (13 nhóm bảng cô lập trong `cic_license`).
+- [x] **T0.4**: Kịch bản `secret-scan.mjs` và bộ kiểm thử rào chắn tự động `guardrails.test.ts`.
+- [x] **T0.5**: Đặc tả chặt chẽ quy chuẩn **Biên bản bàn giao / Giấy xác nhận bản quyền chuẩn Nghị định 30/2020/NĐ-CP (`PDF` + `.docx` + QR)** và **08 tiện ích vận hành nâng cao** vào `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md`.
+
+---
+
+## Phase 1 – Bộ UI Components Dùng Chung Chuẩn `CIC ERP` & Xác Thực 2 Cổng (+ `Email OTP 6 Số`)
+- [x] **T1.1**: Bộ UI dùng chung (`src/components/ui/`): `<SlideOverPanel />` (360° Drawer trên Radix Dialog), `<ConfirmDialog />` (Radix AlertDialog), `<ToastProvider />` (`sonner`), `<CicDataGrid />` (`@tanstack/react-table` + `.cic-grid-*`), `<FilledInput />` / `<SearchCombobox />` (`cmdk`), `<SmartPasteZone />`.
+- [x] **T1.2**: App Shell Web Quản trị (`/admin` – Sidebar `208px` chia 6 nhóm menu rõ ràng + Header `64px` có tìm nhanh `Ctrl+K` & nút `⚡ Bàn giao Key nhanh`) & App Shell Cổng Khách hàng (`/portal` – 5 menu tách biệt + thẻ định danh đơn vị/MST).
+- [x] **T1.3**: Thực thể `admin-users` (5-file, băm `scrypt`) + Màn hình Đăng nhập `/admin/login`, Quản lý Tài khoản Nội bộ `/admin/users` & Phân quyền RBAC 3 vai trò.
+- [x] **T1.4**: Thực thể `customers` & `customer-contacts` (5-file) + Luồng Đăng nhập Kép Cổng Khách hàng `/portal/login`: **Tab 1: `Email OTP 6 chữ số` không cần mật khẩu** (băm SHA-256, hạn 5 phút, khóa sau 5 lần sai, hỗ trợ chọn công ty nếu 1 email quản trị nhiều đơn vị) + **Tab 2: Mật khẩu, Quên mật khẩu & Đặt lại mật khẩu 1 lần**.
+
+---
+
+## Phase 2 – Danh Mục, Sản Phẩm (`Download Hub`), Khách Hàng (`Auto-lookup MST`) & Hợp Đồng (`/admin`)
+- [ ] **T2.1**: Thực thể `catalogs` & Màn hình **Danh mục Thuộc tính** (`/admin/catalogs` – quản lý động *Hãng, Loại phần mềm, Kiểu license, Thời hạn, Hình thức chuyển giao*).
+- [ ] **T2.2**: Màn hình **Sản phẩm Phần mềm** (`/admin/products` – CRUD phần mềm đa hãng, cơ chế tính hạn & cấu hình **`Download & Setup Hub`**: `installerUrl`, `guideUrl`, `deactivationNote`).
+- [ ] **T2.3**: Màn hình **Danh sách Khách hàng** (`/admin/customers` – tích hợp **Tra cứu tự động tên pháp nhân & địa chỉ theo Mã số thuế (`Auto-lookup MST` timeout 3s, xử lý chi nhánh 13 số)**, phân loại Doanh nghiệp / Cơ quan Nhà nước / Cá nhân, Import/Export Excel, xem 360° khách hàng).
+- [ ] **T2.4**: Màn hình chuyên biệt **Tài khoản Cổng Khách hàng** (`/admin/portal-accounts` – mở/khóa tài khoản `qlkh.cic.com.vn`, gửi email kích hoạt & đặt lại mật khẩu tập trung).
+- [ ] **T2.5**: Thực thể `contracts` & Màn hình **Hợp đồng / Đợt cấp Key** (`/admin/contracts` – quản lý đợt bàn giao bản quyền, theo dõi số lượng mua vs. số lượng đã cấp, lưu Email Sale phụ trách).
+
+---
+
+## Phase 3 – Kho Keys, Cấp Key (`Smart Paste` + `⚡ Bàn Giao Nhanh`) & Văn Bản Chuẩn Nhà Nước (`Nghị Định 30`)
+- [ ] **T3.1**: Thực thể `key-pool` & Màn hình **Kho dữ liệu Keys** (`/admin/key-pool` – nhập/dán `Smart Paste` lô Key dự trữ chưa gán khách, kiểm tra trạng thái trong kho & xuất cấp `FIFO`).
+- [ ] **T3.2**: Thực thể `license-keys` & Màn hình **Danh sách Key Khách hàng** (`/admin/customer-keys` – lọc đa chiều, Xuất Excel, Ngăn trượt chi tiết Key & tab **Lịch sử Key**).
+- [ ] **T3.3**: Bộ máy **Kết nhập Excel & `Smart Paste` (`Ctrl+V` từ Clipboard) 2 bước** (`Dry-Run Preview` khử ký tự ẩn `\u200B`, cảnh báo gõ nhầm dấu tiếng Việt, báo lỗi trùng $\rightarrow$ `Atomic Commit` ghi nguyên tử).
+- [ ] **T3.4**: Luồng **`⚡ Bàn giao Key nhanh` (`1-Click Smart Handover Wizard`)** trên 1 ngăn trượt duy nhất: Tra MST tạo/chọn Khách hàng + Tạo/chọn Hợp đồng + Dán Key (hoặc rút `FIFO` từ Kho) + Bật tài khoản Portal (giữ nguyên mật khẩu nếu khách cũ đã có tài khoản!) + Phát hành Biên bản & Gửi Email trong 1 Transaction.
+- [ ] **T3.5**: Thực thể `handover-documents`, Màn hình **Biên bản & Giấy xác nhận** (`/admin/handover-docs`) + Engine xuất **`.pdf` chuẩn in A4 & `.docx` Word đúng Phụ lục I – Nghị định 30/2020/NĐ-CP** (*Biên bản bàn giao `BBBG-CIC`* 2 bên ký & *Giấy xác nhận quyền sử dụng `GXN-CIC`* phục vụ đấu thầu) + Trang tra cứu QR công khai `/verify/[code]` không lộ Mã Key.
+
+---
+
+## Phase 4 – Cổng IT Khách Hàng (`qlkh.cic.com.vn` – `Inline Edit` & `Self-Checkin`)
+- [ ] **T4.1**: Middleware ánh xạ `qlkh.cic.com.vn` $\rightarrow$ `/portal/**`, Trang **Tổng quan Bản quyền** (`/portal` – KPI gọn thực dụng, không làm phân hệ Báo cáo thừa) & **Hồ sơ Tài khoản** (`/portal/profile`).
+- [ ] **T4.2**: Màn hình riêng **Bản quyền CIC cung cấp** (`/portal/cic-keys` – khóa cứng trường gốc, nút tải **Bộ cài & Hướng dẫn** theo sản phẩm, chế độ **Sửa nhanh tại chỗ như Excel (`Inline Grid Editing`)** và **Xuất/Nhập Excel** phân bổ máy).
+- [ ] **T4.3**: Luồng **`🔗 Link Kỹ sư Tự khai báo máy` (`/checkin/[token]`)**: IT tạo link phạm vi 1 Key (hạn 7 ngày) gửi cho nhân viên copy bộ cài/mã key + copy lệnh `hostname & getmac` điền thông tin máy $\rightarrow$ tự động lấp đầy bảng IT và **tự hủy hiệu lực link ngay sau 1 lần gửi**.
+- [ ] **T4.4**: Màn hình riêng **Phần mềm Tự quản lý** (`/portal/internal-keys` – khách toàn quyền Thêm/Sửa/Xóa/Import các phần mềm mua ngoài CIC) + Màn hình **Yêu cầu Hỗ trợ Kỹ thuật** (`/portal/support` & `/admin/support-requests`).
+
+---
+
+## Phase 5 – Dashboard `Recharts`, Check OpenAPI Hãng, Email Tự Động & PostgreSQL
+- [ ] **T5.1**: Màn hình **Tổng quan Quản trị** (`/admin` – 5 thẻ KPI có glow, dải thẻ trạng thái Vòng đời Key nền pastel, biểu đồ `Recharts` cột cam + miền gradient cyan/hồng & Donut 7 màu).
+- [ ] **T5.2**: Tích hợp **OpenAPI hãng GstarCAD/enjiCAD** (`openapi.gstarcad.net`) + nút *Kiểm tra Key ngay* + Worker quét hạn định kỳ & tự tính hạn theo gói cho các hãng khác.
+- [ ] **T5.3**: Bộ 3 màn hình Email tách biệt: **Mẫu Email** (`/admin/email-templates`), **Cấu hình Lịch nhắc hạn** (`/admin/alert-rules`), **Lịch sử Email** (`/admin/email-logs`) + Worker gửi Digest Email gom theo khách hàng & báo Email Sale phụ trách.
+- [ ] **T5.4**: Màn hình **Kết nối & Nhật ký Audit** (`/admin/integrations`, `/admin/audit-logs`), hoàn thiện toàn bộ `db.repo.ts` trên PostgreSQL schema `cic_license` & công cụ Migrate dữ liệu từ hệ thống `:8080` cũ.
+
+---
+
+## Phase 6 – Mở Rộng Về Sau & Backlog Tùy Chọn (`Chỉ Bật Khi Có Nhu Cầu Thực Tế`)
+- [ ] **T6.1**: Cài đặt `CicErpHttpAdapter` kết nối API Hợp đồng Phần mềm từ `CIC ERP` (tự động khớp `tax_code` & đổ dữ liệu vào `/admin/contracts` + `/admin/customers` theo quy tắc `Non-Destructive Merge`, lưu log tại `integration_sync_logs`).
+- [ ] **T6.2 *(Tùy chọn cân nhắc sau)***: Xuất mẫu *Báo cáo Kiểm kê Tài sản Phần mềm (PDF/Excel tổng hợp)* trên Cổng Khách hàng nếu thực tế vận hành khách hàng có nhu cầu ngoài nút Xuất Excel danh sách tiêu chuẩn.

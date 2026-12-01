@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import {
+  PORTAL_SESSION_COOKIE,
+  createPortalSessionToken,
+} from "@/lib/auth/portal-session";
+import { buildCookieOptions } from "@/lib/auth/server-session";
+import { customerContactsService } from "@/features/customer-contacts/service";
+
+const PORTAL_SESSION_TTL = 60 * 60 * 24 * 7;
+
+export async function POST(request: Request) {
+  try {
+    const body: unknown = await request.json();
+    const result = await customerContactsService.verifyLoginOtp(body);
+
+    if (result.status === "select_company") {
+      return NextResponse.json({
+        status: "select_company",
+        companies: result.companies,
+      });
+    }
+
+    const token = createPortalSessionToken(
+      {
+        sub: result.contact.id,
+        customerId: result.customer.id,
+        username: result.contact.username ?? result.contact.email,
+        fullName: result.contact.fullName,
+        companyName: result.customer.companyName,
+        taxCode: result.customer.taxCode,
+      },
+      PORTAL_SESSION_TTL,
+    );
+
+    const response = NextResponse.json({
+      status: "authenticated",
+      data: {
+        contact: result.contact,
+        customer: result.customer,
+      },
+    });
+    response.cookies.set(
+      PORTAL_SESSION_COOKIE,
+      token,
+      buildCookieOptions(PORTAL_SESSION_TTL),
+    );
+    return response;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Xác thực OTP thất bại.";
+    return NextResponse.json({ error: message }, { status: 401 });
+  }
+}

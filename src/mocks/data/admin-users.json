@@ -1,0 +1,41 @@
+[
+  {
+    "id": "22222222-2222-4222-8222-222222222201",
+    "username": "admin",
+    "email": "hung.pq@cic.com.vn",
+    "fullName": "Phạm Quốc Hưng",
+    "passwordHash": "scrypt$a1b2c3d4e5f60718293a4b5c6d7e8f90$d55c4a82161b8f65fef02bd8ed7f5a4b1f3b6ab75d21e6a4f11e2373add7305d6ca5f682de1a9a6cfb14bc15aabe857aebcb670921dc28ddbcec025bdeb8767d",
+    "role": "super_admin",
+    "unitCode": "Ban CNTT & Chuyển đổi số",
+    "isActive": true,
+    "lastLoginAt": "2026-11-30T09:00:00.000Z",
+    "createdAt": "2026-11-30T08:00:00.000Z",
+    "updatedAt": "2026-11-30T09:00:00.000Z"
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222202",
+    "username": "an.nv",
+    "email": "an.nv@cic.com.vn",
+    "fullName": "Nguyễn Văn An",
+    "passwordHash": "scrypt$a1b2c3d4e5f60718293a4b5c6d7e8f90$d55c4a82161b8f65fef02bd8ed7f5a4b1f3b6ab75d21e6a4f11e2373add7305d6ca5f682de1a9a6cfb14bc15aabe857aebcb670921dc28ddbcec025bdeb8767d",
+    "role": "license_operator",
+    "unitCode": "Trung tâm Phần mềm & Giải pháp",
+    "isActive": true,
+    "lastLoginAt": "2026-11-30T10:15:00.000Z",
+    "createdAt": "2026-11-30T08:00:00.000Z",
+    "updatedAt": "2026-11-30T10:15:00.000Z"
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222203",
+    "username": "tuan.lm",
+    "email": "tuan.lm@cic.com.vn",
+    "fullName": "Lê Minh Tuấn",
+    "passwordHash": "scrypt$a1b2c3d4e5f60718293a4b5c6d7e8f90$d55c4a82161b8f65fef02bd8ed7f5a4b1f3b6ab75d21e6a4f11e2373add7305d6ca5f682de1a9a6cfb14bc15aabe857aebcb670921dc28ddbcec025bdeb8767d",
+    "role": "sales_viewer",
+    "unitCode": "Trung tâm Kinh doanh Phần mềm (DCS)",
+    "isActive": true,
+    "lastLoginAt": null,
+    "createdAt": "2026-11-30T08:00:00.000Z",
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  }
+]
