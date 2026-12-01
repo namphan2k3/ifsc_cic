@@ -32,7 +32,10 @@
   1. Bộ lọc đa chiều: Tìm theo Mã Key / Tên công ty / MST / Tên máy / MAC / Người dùng cuối, lọc Sản phẩm, lọc Trạng thái bản quyền (`initialized`, `activated`, `expiring_soon`, `expired`, `revoked`), lọc Hợp đồng.
   2. Nút **`⚡ Bàn giao Key nhanh`** (mở Wizard Mốc 3.3), nút **`+ Cấp Key lẻ / Nhập lô`** (hỗ trợ dán tay hoặc rút `FIFO` từ Kho), nút **`Xuất Excel`**.
   3. Ngăn trượt **Chi tiết Key (2 Tab)**:
-     - *Tab 1 — Thông tin bản quyền & Phân bổ máy*: Sửa ghi chú, ngày hết hạn, trạng thái, xem phân bổ máy do IT khách điền (`pcName`, `macAddress`, `endUserName`, `department`) và nút **Thu hồi Key** (kèm checkbox *"Trả về lại Kho Keys"* chỉ bật khi Key xuất từ Kho và `vendorStatus === 'initialized' && activatedAt === null` theo `BD-10`).
+     - *Tab 1 — Thông tin bản quyền & Phân bổ máy*:
+       - Form chỉnh sửa thông tin CIC: *Ngày bàn giao, Ngày hết hạn, Trạng thái, Ghi chú nội bộ* (tuyệt đối không hiển thị mã `BD-*` hay tên cột `snake_case` trên nhãn UI).
+       - **Khung đọc nhanh `Phân bổ máy trạm (IT khách khai báo)`** nền `bg-slate-50`: *Tên máy PC, Địa chỉ MAC, Người dùng cuối, Phòng ban, Trạng thái sử dụng*.
+       - Nút viền đỏ **`Thu hồi Key...`** tách biệt với nút *Lưu thay đổi*; khi bấm mở **`<ConfirmDialog />`** chứa: cảnh báo cam liên thông văn bản NĐ 30 (`BR-3.2.5`), **ô nhập Lý do thu hồi bắt buộc**, và checkbox *"Trả về lại Kho Keys"* (chỉ bật khi Key xuất từ Kho và `vendorStatus === 'initialized' && activatedAt === null` theo `BD-10`).
      - *Tab 2 — Lịch sử kiểm tra OpenAPI hãng*: Sẵn khung kết nối Phase 5.
 - **Quy tắc Nghiệp vụ & Ngoại lệ:**
   - `BR-3.2.1`: **Tính hạn tự động (`BD-11`)**: Với sản phẩm `fixed_months`, mặc định tính `expiredAt = addMonthsClamped(issuedAt, defaultDurationMonths)` (VD `31/01 + 1 tháng = 28/02`); với `perpetual` mặc định `expiredAt = null`. Nhân viên luôn được sửa tay `expiredAt` trước khi lưu.
@@ -48,12 +51,13 @@
 
 ## 3. Mốc 3.3 — `⚡ Bàn giao Key nhanh` (1-Click Smart Handover Wizard)
 - **Mục tiêu:** Thay vì mở 4–5 màn hình rời rạc, nhân viên CIC hoàn tất toàn bộ quy trình bàn giao trong **01 Ngăn trượt duy nhất (< 60 giây)**:
-  1. **Chọn / Tạo nhanh Khách hàng**: Chọn khách sẵn có hoặc gõ MST → bấm `Tra cứu MST tự động` tạo nhanh.
-  2. **Chọn / Tạo nhanh Hợp đồng**: Chọn HĐ sẵn có hoặc gõ Số HĐ mới (tự điền Sale từ khách).
-  3. **Chọn Sản phẩm & Nguồn Key**: Chọn *Rút `FIFO` từ Kho (nhập số lượng)* hoặc *Dán `Smart Paste` Key trực tiếp*; tự tính `expiredAt` theo `BD-11`.
+  1. **Chọn / Tạo nhanh Khách hàng**: Có nút hành động inline **`+ Tạo nhanh theo MST`** ngay cạnh nhãn *Khách hàng* để tra cứu MST & tạo mới ngay trong Ngăn trượt mà không phải rời trang.
+  2. **Chọn / Tạo nhanh Hợp đồng**: Có nút hành động inline **`+ Tạo HĐ mới`** ngay cạnh nhãn *Hợp đồng* (tự điền Sale từ khách, tự sinh dòng sản phẩm tương ứng theo `BR-3.3.4`).
+  3. **Chọn Sản phẩm & Nguồn Key**: Chọn *Rút `FIFO` từ Kho (nhập số lượng)* hoặc *Dán `Smart Paste` Key trực tiếp*; tự tính ngày hết hạn theo `BD-11`.
   4. **Tùy chọn Cổng Portal & Biên bản NĐ30**:
      - Checkbox *Bật/Cấp tài khoản Portal* (nhập Email IT): **Tuyệt đối không reset mật khẩu** nếu email đã có tài khoản đang hoạt động (`BR-3.3.2`).
-     - Checkbox *Tự động phát hành Biên bản bàn giao (`BBBG-CIC`) ngay* (chọn chế độ hiện Key `masked` / `full`).
+     - Checkbox *Phát hành ngay Biên bản bàn giao (`BBBG-CIC`)* kèm **2 nút chọn chế độ hiển thị Key**: `Che giữa mã Key` *(mặc định)* | `In đủ mã Key`.
+     - Footer hiển thị lời nhắc tự nhiên (*"Tự động đồng bộ Kho, Hợp đồng & Biên bản"*), cấm dùng thuật ngữ `Transaction`/`Commit` hay dấu backtick thô trên UI.
 - **Quy tắc Transaction & Ngoại lệ (`BD-08`):**
   - `BR-3.3.1`: DB Transaction chỉ thực hiện các thao tác dữ liệu nguyên tử *(Khách + HĐ + `contract_items` + Rút/Ghi Key + Contact Portal + Sinh `handover_documents` + Ghi `email_logs pending`)*.
   - `BR-3.3.2`: **Bảo vệ tài khoản khách cũ**: Nếu email IT đã tồn tại trên đơn vị đó, chỉ đảm bảo `canLogin = true, isActive = true`, **cấm ghi đè `password_hash`**.
@@ -79,13 +83,18 @@
      - Chọn chế độ hiện Key: `BBBG-CIC` cho phép `masked` (mặc định) hoặc `full`; **`GXN-CIC` ép cứng `summary_only` (cấm in mã Key thật)**.
      - Số hiệu `docNumber` hiển thị trên Drawer chỉ là **tạm tính xem trước**; số chính thức (`01/2026/BBBG-CIC` hoặc `01/2026/GXN-CIC`) bắt buộc **sinh nguyên tử lúc `INSERT` trong Transaction theo khóa `(năm, doc_type)`** để chống trùng khi 2 nhân viên bấm Lưu cùng lúc. `verificationCode` sinh ngẫu nhiên độ entropy cao (`CIC-2026-XXXXXXXX`).
   3. **Xem trước chuẩn A4 NĐ 30, In/Lưu PDF & Tải Word `.docx` (`BD-13`)**:
-     - Bản xem trước đúng lề A4 (`Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm`), font `Times New Roman`, mực đen `#000000`, Quốc hiệu – Tiêu ngữ 2 cột `42%–58%`, đánh số trang từ trang 2, khối chữ ký chống đứt trang, gắn mã QR trỏ tới `/verify/[code]`.
+     - Nằm trong khung Sidebar Admin chuẩn; cột danh sách bên trái bắt buộc có **Ô tìm kiếm + Bộ lọc Loại văn bản (`BBBG`/`GXN`) + Bộ lọc Trạng thái (`Đã phát hành`/`Đã thu hồi`)**.
+     - Bản xem trước & file `.docx` tuân thủ nghiêm ngặt Phụ lục I – NĐ 30/2020/NĐ-CP:
+       - Lề A4 (`Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm`), font `Times New Roman`, mực đen `#000000`, đánh số trang từ trang 2.
+       - Quốc hiệu – Tiêu ngữ 2 cột `42%–58%`: đường kẻ dưới dòng **Độc lập - Tự do - Hạnh phúc** dài **bằng đúng độ dài dòng chữ Tiêu ngữ**; đường kẻ dưới tên cơ quan ban hành dài **`1/3` đến `1/2`** độ dài dòng tên đơn vị.
+       - Phần `BÊN GIAO (BÊN A)` và `BÊN NHẬN (BÊN B)` ghi đủ thông tin pháp nhân: *Tên đơn vị, MST, Địa chỉ, Đại diện & Chức vụ*.
+       - Khối chữ ký chia đều **2 cột `50% – 50%`** (*ĐẠI DIỆN BÊN GIAO* / *ĐẠI DIỆN BÊN NHẬN*), chừa khoảng trống ký & đóng dấu tối thiểu **`110px–130px`**; cụm **QR Xác thực điện tử + Mã tra cứu** đặt xuống **dải chân trang (Footer dưới khối chữ ký)** để con dấu đỏ không bao giờ đè lên mã QR.
      - Nút **Tải Word (`.docx`)** & nút **In / Lưu PDF (`window.print()` chuẩn `@page A4`)**.
   4. **Thu hồi văn bản (`BD-09`)**: Bấm Thu hồi → `<ConfirmDialog />` bắt buộc nhập lý do (`revokedReason`) → chuyển `docStatus = 'revoked'` (giữ nguyên Snapshot lịch sử; `revokedReason` **chỉ hiển thị nội bộ** trong `/admin/handover-docs`).
   5. **Trang Xác thực QR Công khai (`/verify/[code]` & `GET /api/public/verify/[code]`)**:
      - Không cần đăng nhập; gắn Rate Limit theo IP (`20–30 req/phút`).
-     - Nếu `issued`: hiện thẻ xác thực xanh lá (*Đơn vị thụ hưởng, MST, Số HĐ, Chủng loại phần mềm, Số lượng, Thời hạn*).
-     - Nếu `revoked`: **không trả 404**, hiện băng rôn cảnh báo đỏ *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm **thời điểm thu hồi & số văn bản thay thế (tra từ `replaces_doc_id`, nếu có)** — **KHÔNG hiển thị `revokedReason` nội bộ** ra công khai.
+     - Nếu `issued`: hiện thẻ xác thực xanh lá (*Đơn vị thụ hưởng, MST, Số HĐ, Chủng loại phần mềm, Số lượng, Ngày phát hành & **Thời hạn bản quyền** — VD `12/04/2027` hoặc `Vĩnh viễn`*).
+     - Nếu `revoked`: **không trả 404**, hiện băng rôn cảnh báo đỏ *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm **thời điểm thu hồi & số văn bản thay thế dạng link bấm được tới `/verify/[replacementCode]`** (tra từ `replaces_doc_id`, nếu có) — **KHÔNG hiển thị `revokedReason` nội bộ** ra công khai.
      - **Tuyệt đối không trả về** `keyCode`, `macAddress`, `pcName`, `endUserEmail`, `endUserPhone`, `revokedReason` hay giá trị tiền.
 - **RBAC & Data Scope:** `super_admin`, `license_operator` (Toàn quyền Xem, Lập mới, Tải `.docx`/PDF, Thu hồi); `sales_viewer` (Chỉ Xem & Tải `.docx`/PDF văn bản thuộc phạm vi `Data Scope` `all`/`unit`/`own` của mình để trình khách ký, **không có quyền Phát hành mới hoặc Thu hồi**).
 - **Checklist E2E Mốc 3.4:** Lập `BBBG-CIC` chọn đích danh 2 Key → Mở bản xem trước A4 kiểm tra thể thức NĐ30 → Tải `.docx` thành công → Mở `/verify/[code]` xác nhận hiện xanh & **0 lộ `keyCode`** → Quay lại bấm Thu hồi kèm lý do → Mở lại `/verify/[code]` xác nhận hiện băng rôn đỏ *"Đã thu hồi"* → Lập `GXN-CIC` xác nhận ép `summary_only` không hiện mã Key → Kiểm tra Desktop `1440px` & Mobile `390px`.

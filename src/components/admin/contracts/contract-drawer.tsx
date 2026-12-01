@@ -364,7 +364,7 @@ export function ContractDrawer({
           </FieldGroup>
         </FormSectionCard>
 
-        <FormSectionCard title="2. Danh mục Sản phẩm mua (contract_items)">
+        <FormSectionCard title="2. Danh mục Sản phẩm mua">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500">
               Tên sản phẩm sẽ được chốt Snapshot cố định cho Biên bản NĐ30.
