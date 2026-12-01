@@ -30,6 +30,14 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-01] – Triển khai Mốc 3.1 (Kho dữ liệu Keys & Smart Paste) và Migration Phòng Thủ Phase 3 (`0002`)
+- **Phạm vi thay đổi:**
+  - Triển khai thực thể `key-pool` 5 file chuẩn, API `/api/admin/key-pool{,/preview,/commit,/[id]}` và màn hình `/admin/key-pool` (Smart Paste 2 bước `Dry-Run Preview → Atomic Commit`, lọc đa chiều, Xuất Excel, Hủy khỏi kho `retired`, che mã Key cho `sales_viewer`).
+  - Bổ sung file migration tăng cường `supabase/migrations/0002_phase3_key_pool_and_nd30_guardrails.sql` (cô lập 100% trong `cic_license.*`): Partial Unique Index `UPPER(key_code)` cho `key_pool` & `license_keys`, index tra cứu FIFO `(product_id, version, license_type_label, created_at ASC)`, cột `contract_item_id` trên `license_keys`, và `revoked_at`/`replaces_doc_id` trên `handover_documents`.
+- **Biến môi trường (`.env.production`):** Không đổi.
+- **Database (`cic_license`):** Chạy tuần tự `0001_init_cic_license_schema.sql` $\rightarrow$ `0002_phase3_key_pool_and_nd30_guardrails.sql` (100% idempotent, không chạm schema khác).
+- **Kiểm tra sau deploy:** Xác nhận `npm run ci:gate` xanh 100%, mở `/admin/key-pool` kiểm tra Smart Paste Preview/Commit, lọc sản phẩm/trạng thái và Hủy khỏi kho.
+
 ## [2026-12-01] – Thiết lập GitHub Actions CI/CD, Hardening `next.config.mjs` & Dọn gọn tài liệu
 - **Phạm vi thay đổi:**
   - Thiết lập bộ GitHub Actions chuẩn (`.github/workflows/ci.yml`, `.github/workflows/nightly-audit.yml`, `.github/pull_request_template.md`, `.github/CODEOWNERS`).

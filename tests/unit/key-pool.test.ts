@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetRepositoriesForTest } from "@/lib/repo-factory";
+import { sanitizeLicenseKey } from "@/lib/erp-seam";
+import { keyPoolService } from "@/features/key-pool/service";
+
+const PRODUCT_ENJICAD = "11111111-1111-4111-8111-111111111101";
+const PRODUCT_SKETCHUP = "11111111-1111-4111-8111-111111111102";
+
+describe("Key Pool service & Smart Paste rules (Mốc 3.1)", () => {
+  beforeEach(() => {
+    resetRepositoriesForTest();
+  });
+
+  it("sanitizes invisible characters, quotes, and detects Vietnamese diacritics (BR-3.1.1)", () => {
+    const dirty = sanitizeLicenseKey('\u200B"ENJI-2026-CLEAN-001"\uFEFF\u00A0');
+    expect(dirty.cleaned).toBe("ENJI-2026-CLEAN-001");
+    expect(dirty.canonical).toBe("ENJI-2026-CLEAN-001");
+    expect(dirty.hadHiddenChars).toBe(true);
+    expect(dirty.hasVietnameseDiacritics).toBe(false);
+
+    const telex = sanitizeLicenseKey("ENJI-2026-PRÔ-0002");
+    expect(telex.hasVietnameseDiacritics).toBe(true);
+  });
+
+  it("classifies valid, hidden-char, in-batch case-insensitive duplicates, active DB duplicates, and allows retired re-import (BR-3.1.2)", async () => {
+    const rawText = [
+      "",
+      '\u200B"ENJI-2026-NEW-1001"\u00A0',
+      "enji-2026-new-1001", // in-batch duplicate (case-insensitive)
+      "ENJI-2025-PRO-91A4-0011", // already active in mock seed
+      "ENJI-2025-OLD-0000-RETIRED", // retired in seed -> MUST be allowed by Partial Unique!
+      "ENJI-PRÔ-VIET-9999", // Vietnamese diacritic error
+      "ABC", // too short
+      "   ",
+    ].join("\n");
+
+    const preview = await keyPoolService.previewSmartPaste({
+      productId: PRODUCT_ENJICAD,
+      version: "2026",
+      licenseTypeLabel: "Standalone (Đơn máy)",
+      rawText,
+    });
+
+    expect(preview.totalNonEmptyLines).toBe(6);
+    expect(preview.validCount).toBe(2); // ENJI-2026-NEW-1001 + ENJI-2025-OLD-0000-RETIRED
+    expect(preview.duplicateInBatchCount).toBe(1);
+    expect(preview.duplicateInDbCount).toBe(1);
+    expect(preview.warningOrInvalidCount).toBe(2);
+
+    const committed = await keyPoolService.commitSmartPaste(
+      {
+        productId: PRODUCT_ENJICAD,
+        version: "2026",
+        licenseTypeLabel: "Standalone (Đơn máy)",
+        rawText,
+        note: "Lô test Smart Paste",
+      },
+      "Nguyễn Văn Test",
+    );
+
+    expect(committed.insertedCount).toBe(2);
+    expect(committed.skippedCount).toBe(4);
+    expect(committed.items[0]?.item.importedBy).toBe("Nguyễn Văn Test");
+  });
+
+  it("withdraws FIFO strictly matching (productId, version, licenseTypeLabel) without grabbing older version stock (BR-3.1.3)", async () => {
+    // Seed has two v2025 keys (Nov 20, Nov 21) and one v2026 key (Nov 28) for PRODUCT_ENJICAD.
+    const picked2026 = await keyPoolService.withdrawFifoForAllocation({
+      productId: PRODUCT_ENJICAD,
+      version: "2026",
+      licenseTypeLabel: "Standalone (Đơn máy)",
+      quantity: 1,
+    });
+
+    expect(picked2026).toHaveLength(1);
+    expect(picked2026[0]?.keyCode).toBe("ENJI-2026-PRO-77C2-0019");
+    expect(picked2026[0]?.poolStatus).toBe("allocated");
+
+    // Requesting another v2026 key must throw stock shortage rather than pulling v2025 stock
+    await expect(
+      keyPoolService.withdrawFifoForAllocation({
+        productId: PRODUCT_ENJICAD,
+        version: "2026",
+        licenseTypeLabel: "Standalone (Đơn máy)",
+        quantity: 1,
+      }),
+    ).rejects.toThrow("Kho chỉ còn 0 Key phù hợp sẵn sàng");
+  });
+
+  it("blocks retiring allocated keys, allows retiring in_stock keys, and supports BD-10 return to pool (BR-3.1.4)", async () => {
+    const allocatedId = "55555555-5555-4555-8555-555555555505";
+    await expect(
+      keyPoolService.updateOrRetireKeyPoolItem(allocatedId, { action: "retire" }),
+    ).rejects.toThrow("Không thể hủy Key đã xuất cấp");
+
+    const inStockId = "55555555-5555-4555-8555-555555555504";
+    const retired = await keyPoolService.updateOrRetireKeyPoolItem(inStockId, {
+      action: "retire",
+      note: "Nhập nhầm lô",
+    });
+    expect(retired.item.poolStatus).toBe("retired");
+
+    // Return allocated key (66666666-6666-4666-8666-666666666601) back to in_stock
+    const returned = await keyPoolService.returnKeyToPoolByLicenseKeyId(
+      "66666666-6666-4666-8666-666666666601",
+    );
+    expect(returned).not.toBeNull();
+    expect(returned?.poolStatus).toBe("in_stock");
+    expect(returned?.allocatedLicenseKeyId).toBeNull();
+  });
+
+  it("masks key codes when listing for sales_viewer role", async () => {
+    const masked = await keyPoolService.listKeyPool(
+      { productId: PRODUCT_SKETCHUP },
+      { maskKeys: true },
+    );
+    expect(masked.length).toBeGreaterThan(0);
+    for (const row of masked) {
+      expect(row.isMasked).toBe(true);
+      expect(row.item.keyCode).toContain("••••");
+    }
+  });
+});

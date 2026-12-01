@@ -31,7 +31,7 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 ---
 
 ## Phase 3 – Kho Keys, Cấp Key (`Smart Paste` + `⚡ Bàn Giao Nhanh`) & Văn Bản Chuẩn Nhà Nước (`Nghị Định 30`)
-- [ ] **T3.1**: Thực thể `key-pool` & Màn hình **Kho dữ liệu Keys** (`/admin/key-pool` – nhập/dán `Smart Paste` lô Key dự trữ chưa gán khách, kiểm tra trạng thái trong kho & xuất cấp `FIFO`).
+- [x] **T3.1**: Thực thể `key-pool` & Màn hình **Kho dữ liệu Keys** (`/admin/key-pool` – nhập/dán `Smart Paste` 2 bước `Dry-Run Preview → Atomic Commit` khử ký tự ẩn `\u200B`, cảnh báo dấu tiếng Việt, phát hiện trùng nội bộ & DB theo Partial Unique `UPPER(key_code)`, kiểm tra trạng thái trong kho & xuất cấp `FIFO` khớp `(product_id, version, license_type_label)`).
 - [ ] **T3.2**: Thực thể `license-keys` & Màn hình **Danh sách Key Khách hàng** (`/admin/customer-keys` – lọc đa chiều, Xuất Excel, Ngăn trượt chi tiết Key & tab **Lịch sử Key**).
 - [ ] **T3.3**: Bộ máy **Kết nhập Excel & `Smart Paste` (`Ctrl+V` từ Clipboard) 2 bước** (`Dry-Run Preview` khử ký tự ẩn `\u200B`, cảnh báo gõ nhầm dấu tiếng Việt, báo lỗi trùng $\rightarrow$ `Atomic Commit` ghi nguyên tử).
 - [ ] **T3.4**: Luồng **`⚡ Bàn giao Key nhanh` (`1-Click Smart Handover Wizard`)** trên 1 ngăn trượt duy nhất: Tra MST tạo/chọn Khách hàng + Tạo/chọn Hợp đồng + Dán Key (hoặc rút `FIFO` từ Kho) + Bật tài khoản Portal (giữ nguyên mật khẩu nếu khách cũ đã có tài khoản!) + Phát hành Biên bản & Gửi Email trong 1 Transaction.

@@ -80,13 +80,13 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
     .join("");
 
   const headerNode = (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 sm:px-6">
-      <div className="flex flex-1 items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Mở menu"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 lg:hidden"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 lg:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -94,19 +94,19 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
         <button
           type="button"
           onClick={() => setCmdOpen(true)}
-          className="flex h-9 w-full max-w-[380px] items-center justify-between rounded-xl bg-slate-100 px-3.5 text-[13px] text-slate-400 transition-colors hover:bg-slate-200/60"
+          className="flex h-9 min-w-0 flex-1 max-w-[380px] items-center justify-between rounded-xl bg-slate-100 px-3 text-[13px] text-slate-400 transition-colors hover:bg-slate-200/60 sm:px-3.5"
         >
-          <span className="flex items-center gap-2.5 truncate">
+          <span className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Search className="h-[15px] w-[15px] shrink-0 text-slate-400" />
-            <span>Tìm kiếm toàn hệ thống...</span>
+            <span className="truncate">Tìm kiếm...</span>
           </span>
-          <kbd className="ml-2 hidden rounded border border-slate-200/90 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-400 sm:inline-block">
+          <kbd className="ml-2 hidden shrink-0 rounded border border-slate-200/90 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-400 sm:inline-block">
             ⌘K
           </kbd>
         </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-4">
         {session.role !== "sales_viewer" && (
           <Link
             href="/admin/customer-keys?quickHandover=1"

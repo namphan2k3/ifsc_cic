@@ -50,11 +50,42 @@ export function normalizeContractCode(raw: string): string {
  */
 export function normalizeLicenseKeyCode(raw: string): string {
   return raw
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\u0000-\u001F\u007F\u200B-\u200D\uFEFF]/g, "")
     .replace(/\u00A0/g, " ")
     .trim()
     .replace(/^["']+|["']+$/g, "")
     .trim();
+}
+
+export interface SanitizedLicenseKeyResult {
+  raw: string;
+  cleaned: string;
+  canonical: string;
+  hadHiddenChars: boolean;
+  hasVietnameseDiacritics: boolean;
+}
+
+/**
+ * Full Smart-Paste sanitizer (`BR-3.1.1`): strips zero-width/control characters,
+ * non-breaking spaces (`\u00A0`), and spreadsheet quotes; preserves original case for display
+ * while producing `canonical` (`UPPER(key_code)`) for case-insensitive duplicate detection.
+ */
+export function sanitizeLicenseKey(raw: string): SanitizedLicenseKeyResult {
+  const hadHiddenChars = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF\u00A0]/.test(
+    raw,
+  );
+  const cleaned = normalizeLicenseKeyCode(raw);
+  return {
+    raw,
+    cleaned,
+    canonical: cleaned.toUpperCase(),
+    hadHiddenChars,
+    hasVietnameseDiacritics: hasVietnameseDiacriticsInKey(cleaned),
+  };
+}
+
+export function canonicalKeyCode(keyCode: string): string {
+  return normalizeLicenseKeyCode(keyCode).toUpperCase();
 }
 
 /**
