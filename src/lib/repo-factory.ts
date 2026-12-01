@@ -42,6 +42,12 @@ import {
   resetMockLicenseKeysStoreForTest,
 } from "@/features/license-keys/mock.repo";
 import { DbLicenseKeyRepository } from "@/features/license-keys/db.repo";
+import type { HandoverDocumentRepository } from "@/features/handover-documents/repository";
+import {
+  MockHandoverDocumentRepository,
+  resetMockHandoverDocsStoreForTest,
+} from "@/features/handover-documents/mock.repo";
+import { DbHandoverDocumentRepository } from "@/features/handover-documents/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -51,6 +57,7 @@ let cachedCatalogRepo: CatalogRepository | null = null;
 let cachedContractRepo: ContractRepository | null = null;
 let cachedKeyPoolRepo: KeyPoolRepository | null = null;
 let cachedLicenseKeyRepo: LicenseKeyRepository | null = null;
+let cachedHandoverDocRepo: HandoverDocumentRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -122,6 +129,16 @@ export function getLicenseKeyRepository(): LicenseKeyRepository {
   return cachedLicenseKeyRepo;
 }
 
+export function getHandoverDocumentRepository(): HandoverDocumentRepository {
+  if (cachedHandoverDocRepo) return cachedHandoverDocRepo;
+  const env = loadServerEnv();
+  cachedHandoverDocRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbHandoverDocumentRepository()
+      : new MockHandoverDocumentRepository();
+  return cachedHandoverDocRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -131,10 +148,12 @@ export function resetRepositoriesForTest(): void {
   cachedContractRepo = null;
   cachedKeyPoolRepo = null;
   cachedLicenseKeyRepo = null;
+  cachedHandoverDocRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
   resetMockContractsStoreForTest();
   resetMockKeyPoolStoreForTest();
   resetMockLicenseKeysStoreForTest();
+  resetMockHandoverDocsStoreForTest();
 }

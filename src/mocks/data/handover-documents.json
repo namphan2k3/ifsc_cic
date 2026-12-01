@@ -1,0 +1,170 @@
+[
+  {
+    "id": "77777777-7777-4777-8777-777777777701",
+    "docType": "handover_minute",
+    "docNumber": "01/2026/BBBG-CIC",
+    "verificationCode": "CIC-2026-8F4K9M2P",
+    "customerId": "33333333-3333-4333-8333-333333333301",
+    "contractId": "55555555-5555-4555-8555-555555555501",
+    "contractCodeSnapshot": "HĐ-2026/084-CIC-PM",
+    "contractSignedDateSnapshot": "2026-11-15",
+    "issuePlace": "Hà Nội",
+    "issueDate": "2026-11-26",
+    "legalBasesJson": [
+      "Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24 tháng 11 năm 2015 và Luật Sở hữu trí tuệ hiện hành;",
+      "Căn cứ Hợp đồng kinh tế số HĐ-2026/084-CIC-PM ký ngày 15 tháng 11 năm 2026 giữa Công ty Cổ phần Công nghệ và Tư vấn CIC và CÔNG TY ĐIỆN LỰC TIỀN GIANG về việc cung cấp bản quyền phần mềm."
+    ],
+    "senderRepName": "Phạm Quốc Hưng",
+    "senderRepTitle": "Giám đốc Trung tâm Giải pháp Phần mềm",
+    "senderAuthNote": null,
+    "receiverRepName": "Lê Hữu Đức",
+    "receiverRepTitle": "Giám đốc",
+    "receiverItContact": "Trần Văn Minh – it.admin@pctiengiang.vn",
+    "customerSnapshot": {
+      "companyName": "CÔNG TY ĐIỆN LỰC TIỀN GIANG",
+      "taxCode": "0300942001-020",
+      "address": "Số 16 Lê Lợi, Phường 1, Thành phố Mỹ Tho, Tỉnh Tiền Giang",
+      "phone": "0273 3873 456"
+    },
+    "keyDisplayMode": "masked",
+    "copiesCount": 4,
+    "bilingualMode": false,
+    "itemsSnapshot": [
+      {
+        "productName": "Phần mềm SketchUp Studio – 12 tháng",
+        "vendorName": "Autodesk Inc.",
+        "version": "2026",
+        "licenseTypeLabel": "Named User (Theo tài khoản)",
+        "unitLabel": "Bộ",
+        "quantity": 1,
+        "keyDisplay": "SKP-••••-••••-1002",
+        "validityLabel": "Đến 26/11/2027",
+        "warrantyInfo": "Hỗ trợ kỹ thuật 12 tháng"
+      },
+      {
+        "productName": "Phần mềm enjiCAD 2025 PRO Perpetual",
+        "vendorName": "Gstarsoft (GstarCAD / enjiCAD)",
+        "version": "2025",
+        "licenseTypeLabel": "Standalone (Đơn máy)",
+        "unitLabel": "Bộ",
+        "quantity": 1,
+        "keyDisplay": "ENJI-••••-••••-1001",
+        "validityLabel": "Vĩnh viễn",
+        "warrantyInfo": "Hỗ trợ kỹ thuật 12 tháng"
+      }
+    ],
+    "licenseKeyIds": [
+      "66666666-6666-4666-8666-666666666601",
+      "66666666-6666-4666-8666-666666666602"
+    ],
+    "docStatus": "issued",
+    "revokedReason": null,
+    "revokedAt": null,
+    "replacesDocId": null,
+    "createdBy": "Phạm Quốc Hưng",
+    "createdAt": "2026-11-26T15:00:00.000Z",
+    "updatedAt": "2026-11-26T15:00:00.000Z"
+  },
+  {
+    "id": "77777777-7777-4777-8777-777777777702",
+    "docType": "usage_certificate",
+    "docNumber": "01/2026/GXN-CIC",
+    "verificationCode": "CIC-2026-9X2L4W7K",
+    "customerId": "33333333-3333-4333-8333-333333333302",
+    "contractId": "55555555-5555-4555-8555-555555555502",
+    "contractCodeSnapshot": "HĐ-2026/071-CIC-PM",
+    "contractSignedDateSnapshot": "2026-10-02",
+    "issuePlace": "Hà Nội",
+    "issueDate": "2026-10-06",
+    "legalBasesJson": [
+      "Căn cứ Hợp đồng kinh tế số HĐ-2026/071-CIC-PM ký ngày 02 tháng 10 năm 2026 giữa Công ty Cổ phần Công nghệ và Tư vấn CIC và BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2."
+    ],
+    "senderRepName": "Phạm Quốc Hưng",
+    "senderRepTitle": "Giám đốc Trung tâm Giải pháp Phần mềm",
+    "senderAuthNote": null,
+    "receiverRepName": "Nguyễn Minh Dũng",
+    "receiverRepTitle": "Phó Giám đốc Ban",
+    "receiverItContact": "banqlda2@hanoi.gov.vn",
+    "customerSnapshot": {
+      "companyName": "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2",
+      "taxCode": "0107565690",
+      "address": "Số 45 Giải Phóng, Quận Hai Bà Trưng, TP. Hà Nội",
+      "phone": "024 3869 2211"
+    },
+    "keyDisplayMode": "summary_only",
+    "copiesCount": 2,
+    "bilingualMode": false,
+    "itemsSnapshot": [
+      {
+        "productName": "Phần mềm Bentley Plaxis 2D",
+        "vendorName": "Bentley Systems / Plaxis",
+        "version": "2025",
+        "licenseTypeLabel": "Standalone (Đơn máy)",
+        "unitLabel": "Bộ",
+        "quantity": 8,
+        "keyDisplay": null,
+        "validityLabel": "Vĩnh viễn",
+        "warrantyInfo": "Bảo trì 12 tháng"
+      }
+    ],
+    "licenseKeyIds": [],
+    "docStatus": "revoked",
+    "revokedReason": "Cập nhật lại họ tên Giám đốc Ban ký nhận theo quyết định bổ nhiệm mới",
+    "revokedAt": "2026-10-08T09:15:00.000Z",
+    "replacesDocId": null,
+    "createdBy": "Phạm Quốc Hưng",
+    "createdAt": "2026-10-06T10:00:00.000Z",
+    "updatedAt": "2026-10-08T09:15:00.000Z"
+  },
+  {
+    "id": "77777777-7777-4777-8777-777777777703",
+    "docType": "usage_certificate",
+    "docNumber": "02/2026/GXN-CIC",
+    "verificationCode": "CIC-2026-3N7P5Q9R",
+    "customerId": "33333333-3333-4333-8333-333333333302",
+    "contractId": "55555555-5555-4555-8555-555555555502",
+    "contractCodeSnapshot": "HĐ-2026/071-CIC-PM",
+    "contractSignedDateSnapshot": "2026-10-02",
+    "issuePlace": "Hà Nội",
+    "issueDate": "2026-10-08",
+    "legalBasesJson": [
+      "Căn cứ Hợp đồng kinh tế số HĐ-2026/071-CIC-PM ký ngày 02 tháng 10 năm 2026 giữa Công ty Cổ phần Công nghệ và Tư vấn CIC và BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2."
+    ],
+    "senderRepName": "Phạm Quốc Hưng",
+    "senderRepTitle": "Giám đốc Trung tâm Giải pháp Phần mềm",
+    "senderAuthNote": null,
+    "receiverRepName": "Trần Quang Vinh",
+    "receiverRepTitle": "Giám đốc Ban",
+    "receiverItContact": "banqlda2@hanoi.gov.vn",
+    "customerSnapshot": {
+      "companyName": "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2",
+      "taxCode": "0107565690",
+      "address": "Số 45 Giải Phóng, Quận Hai Bà Trưng, TP. Hà Nội",
+      "phone": "024 3869 2211"
+    },
+    "keyDisplayMode": "summary_only",
+    "copiesCount": 2,
+    "bilingualMode": false,
+    "itemsSnapshot": [
+      {
+        "productName": "Phần mềm Bentley Plaxis 2D",
+        "vendorName": "Bentley Systems / Plaxis",
+        "version": "2025",
+        "licenseTypeLabel": "Standalone (Đơn máy)",
+        "unitLabel": "Bộ",
+        "quantity": 8,
+        "keyDisplay": null,
+        "validityLabel": "Vĩnh viễn",
+        "warrantyInfo": "Bảo trì 12 tháng"
+      }
+    ],
+    "licenseKeyIds": ["66666666-6666-4666-8666-666666666604"],
+    "docStatus": "issued",
+    "revokedReason": null,
+    "revokedAt": null,
+    "replacesDocId": "77777777-7777-4777-8777-777777777702",
+    "createdBy": "Phạm Quốc Hưng",
+    "createdAt": "2026-10-08T09:20:00.000Z",
+    "updatedAt": "2026-10-08T09:20:00.000Z"
+  }
+]
