@@ -18,6 +18,11 @@
 | **`BD-07`** | **Đa công ty Portal & Đồng bộ Mật khẩu** | Khi 1 `email` gắn với $\ge 2$ `customer_id` đang hoạt động, sau khi xác thực OTP/Mật khẩu hệ thống hiện màn **Chọn đơn vị làm việc** rồi ký `activeCustomerId` vào session (kèm nút **Chuyển đổi đơn vị** trên Header Portal). Mỗi khi đặt/đổi/reset mật khẩu, hệ thống **đồng bộ `password_hash` cho toàn bộ dòng `customer_contacts` cùng `lower(email)`** để tránh 1 email có 2 mật khẩu lệch nhau. |
 | **`BD-08`** | **Chống tranh chấp `FIFO` & Tách SMTP khỏi Transaction** | Rút Key `FIFO` từ `cic_license.key_pool` dưới PostgreSQL bắt buộc khóa dòng bằng `FOR UPDATE SKIP LOCKED` (`WHERE product_id = $1 AND pool_status = 'in_stock' ORDER BY created_at ASC LIMIT $n`). Trong Wizard 1 chạm, DB Transaction chỉ ghi dữ liệu nghiệp vụ + `email_logs (status='pending')`; **gửi SMTP chạy sau khi Commit thành công** (lỗi mạng thì ghi `failed` để `Resend`, tuyệt đối không giữ lock DB hoặc rollback Key đã cấp). |
 | **`BD-09`** | **Bất biến Pháp lý Văn bản NĐ 30** | Mọi `BBBG-CIC` / `GXN-CIC` khi phát hành đều **đóng băng toàn bộ JSON Snapshot** (tên pháp nhân, địa chỉ, đại diện ký, danh sách sản phẩm/Key tại thời điểm ký), không live-join. Nếu sau đó sửa thông tin khách hoặc đổi Key bảo hành và cần bản mới, bắt buộc **Thu hồi (`doc_status = 'revoked'` + lý do)** văn bản cũ và phát hành văn bản thay thế. |
+| **`BD-10`** | **Thu hồi Key có điều kiện trả Kho** | Khi thu hồi Key cấp nhầm cho khách (`vendor_status = 'revoked'`): nếu Key có nguồn từ `key_pool` và **chưa từng kích hoạt (`vendor_status === 'initialized' && activated_at === null`)**, cho phép tùy chọn **Thu hồi & Trả lại Kho (`pool_status = 'in_stock'`, xóa `allocated_license_key_id`)**; nếu đã kích hoạt thì chỉ `revoked`, không trả về Kho. |
+| **`BD-11`** | **Mốc tính ngày hết hạn (`fixed_months`)** | Mặc định cộng số tháng từ **Ngày bàn giao (`issued_at`)** theo thuật toán **kẹp ngày cuối tháng chuẩn lịch** (VD: `31/01 + 1 tháng = 28/02`), đồng thời luôn cho phép nhân viên sửa tay `expired_at` trước khi lưu. |
+| **`BD-12`** | **Lập Biên bản theo từng đợt giao** | 1 Hợp đồng có thể bàn giao làm nhiều đợt; khi lập `BBBG-CIC` hoặc `GXN-CIC`, nhân viên **tick chọn đích danh các Key thuộc đợt bàn giao đó** (không ép gom toàn bộ Key của Hợp đồng vào 1 biên bản). |
+| **`BD-13`** | **Định dạng xuất Văn bản NĐ 30** | Ưu tiên xuất **file Word `.docx` chuẩn A4 Nghị định 30** (để nhân sự dễ chỉnh câu chữ nếu chủ đầu tư yêu cầu sửa nhỏ trước khi đóng dấu) kết hợp **bản xem trước & In/Lưu PDF trực tiếp từ trình duyệt (`@page` chuẩn lề NĐ30, `Times New Roman`, đen tuyền)** — gọn, nhanh, không vỡ font tiếng Việt. |
+| **`BD-14`** | **Bỏ phân hệ Báo cáo thừa** | Không làm phân hệ Báo cáo tổng hợp PDF riêng (web cũ không dùng); mọi nhu cầu trích xuất số liệu dùng nút **Xuất Excel/CSV 1 chạm** ngay trên từng màn hình danh sách. |
 
 ---
 
@@ -122,12 +127,79 @@
 
 ---
 
-## 3. Đặc Tả Khung Nghiệp Vụ Phase 3 (Kho Keys, Cấp Key, Wizard 1 Chạm & NĐ 30)
-*(Chi tiết biểu mẫu NĐ30 & QR đã có đầy đủ tại `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md`; tóm tắt các luật nối liền từ Phase 2)*:
-- **`/admin/key-pool` (Kho Keys dự trữ)**: Nhập/dán `Smart Paste` (`Ctrl+V`) 2 bước: khử toàn bộ ký tự ẩn (`trim` + xóa `[\u200B-\u200D\uFEFF\u00A0]`), bỏ qua dòng rỗng, kiểm tra trùng **cả trong DB (`key_pool` & `license_keys`) lẫn trùng nội bộ ngay trong lô vừa dán (`in-batch duplicate`)** ở `Dry-run Preview` → `Atomic Commit`. Rút cấp `FIFO` bắt buộc dùng `FOR UPDATE SKIP LOCKED` (`BD-08`) chống tranh chấp khi 2 nhân viên bấm rút cùng lúc.
-- **`/admin/customer-keys` (Key Khách hàng)**: Áp dụng `BD-02` (cảnh báo cam + bắt buộc lý do `admin_note` khi cấp vượt `quantity` của từng dòng sản phẩm trên HĐ). Tính hạn theo số tháng (`fixed_months`) bắt buộc **kẹp ngày cuối tháng chuẩn lịch (end-of-month clamping**, VD: `31/01 + 1 tháng = 28/02`). Hỗ trợ lọc đa chiều, xem chi tiết 2 tab (*Thông tin & Phân bổ* | *Lịch sử kiểm tra OpenAPI hãng*).
-- **`⚡ Bàn giao Key nhanh` (Wizard 1 ngăn trượt)**: Tra MST chọn/tạo khách → Chọn/tạo HĐ → Dán Key hoặc rút `FIFO` (`FOR UPDATE SKIP LOCKED`) → Bật Portal (**tuyệt đối không reset mật khẩu của khách cũ đã có tài khoản**) → Ghi Biên bản NĐ30 + bản ghi `email_logs (pending)` trong 1 DB Transaction; **gửi SMTP tách riêng chạy sau khi Commit (`BD-08`)**.
-- **`/admin/handover-docs` & `/verify/[code]`**: Phát hành `BBBG-CIC` (2 bên ký) & `GXN-CIC` (1 bên cấp đấu thầu, `summary_only` cấm in mã Key thật), **đóng băng JSON Snapshot bất biến (`BD-09`)**, tải `.pdf` A4 chuẩn NĐ30 & `.docx`; sửa sai phải thu hồi (`revoked`) và phát hành bản thay thế. Trang QR `/verify/[code]` gắn Rate Limit theo IP (`20–30 req/phút`), cấm lộ `key_code`, `mac_address`, `pc_name`, email/SĐT cá nhân; riêng văn bản đã thu hồi (`doc_status = 'revoked'`) **không trả 404** mà hiển thị rõ băng rôn cảnh báo *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm ngày thu hồi & mã văn bản thay thế (nếu có).
+## 3. Đặc Tả Nghiệp Vụ Chi Tiết Phase 3 (Kho Keys, Cấp Key, Wizard 1 Chạm & Văn Bản NĐ 30)
+
+### 3.1. Màn 1 Phase 3 — Kho dữ liệu Keys (`/admin/key-pool`) — *Mốc 3.1*
+- **Bảng DB:** `cic_license.key_pool` *(khớp 100% Mục 4.6 trong `docs/02-data-model.md`)*
+- **Luồng chính:**
+  1. Bảng hiển thị: *Mã License Key*, *Sản phẩm / Phiên bản*, *Trạng thái Kho* (`Trong kho` / `Đã xuất cấp` / `Đã hủy`), *Người nhập & Ngày nhập*, *Thông tin xuất cấp* (nếu đã cấp), *Thao tác* (Xuất cấp nhanh, Sửa ghi chú, Hủy khỏi kho `retired`).
+  2. Dải KPI nhỏ gọn (`Trong kho sẵn sàng`, `Đã xuất cấp`, `Tổng theo sản phẩm` giúp nhân viên nhìn phát biết còn bao nhiêu Key GstarCAD/enjiCAD để cấp!).
+  3. Ngăn trượt **`Smart Paste` / Nhập lô Key vào kho (2 bước)**:
+     - *Bước 1 (Dán & Kiểm tra — Dry-Run Preview)*: Chọn Sản phẩm, Phiên bản, Kiểu License, dán danh sách Key từ Excel/Zalo/PDF (`Ctrl+V`). Hệ thống gọi `POST /api/admin/key-pool/preview` trả về bảng phân loại từng dòng: **Hợp lệ** / **Trùng nội bộ trong lô (`in-batch duplicate`)** / **Đã tồn tại trong Kho hoặc Key KH** / **Cảnh báo dính dấu tiếng Việt hoặc ký tự lạ**.
+     - *Bước 2 (Ghi nguyên tử — Atomic Commit)*: Chỉ cho bấm **Nhập X Key hợp lệ vào kho** khi có $\ge 1$ dòng hợp lệ; ghi toàn bộ trong 1 Transaction.
+- **Quy tắc Nghiệp vụ & Ngoại lệ:**
+  - `BR-3.1.1`: Mọi `key_code` đi qua `sanitizeLicenseKey()` (khử `[\u200B-\u200D\uFEFF\u00A0]`, cắt khoảng trắng & dấu ngoặc kép thừa, bỏ qua dòng trống).
+  - `BR-3.1.2`: **Cấm trùng toàn cục**: `key_code` trong `key_pool` không được trùng với bất kỳ bản ghi nào trong `key_pool` **và** không được trùng với bất kỳ bản ghi `license_keys (is_cic_provided = true)` nào đang hoạt động.
+  - `BR-3.1.3`: **Xuất cấp `FIFO` chống tranh chấp (`BD-08`)**: Khi rút `N` Key cho sản phẩm `P`, lấy theo `created_at ASC` với `pool_status = 'in_stock'` (dưới PostgreSQL dùng `FOR UPDATE SKIP LOCKED`). Nếu số Key tồn kho `< N`, báo rõ còn bao nhiêu Key sẵn sàng, không xuất thiếu âm thầm.
+  - `BR-3.1.4`: Key đã `allocated` không cho xóa/sửa `key_code` từ Kho; chỉ quay lại `in_stock` qua luồng Thu hồi & Trả lại Kho có điều kiện (`BD-10`).
+- **RBAC:** `super_admin`, `license_operator` (Toàn quyền nhập/xuất/hủy); `sales_viewer` (Chỉ xem số lượng tồn kho, che chuỗi `key_code` thật).
+- **Checklist E2E Mốc 3.1:** Dán lô có dòng trống + trùng nội bộ + trùng DB → kiểm tra Preview báo đúng từng lỗi → Commit dòng hợp lệ → lọc theo sản phẩm & trạng thái → Hủy mềm (`retired`) 1 Key chưa cấp qua `<ConfirmDialog />` → Kiểm tra Desktop & Mobile.
+
+---
+
+### 3.2. Màn 2 Phase 3 — Danh sách Key Khách hàng (`/admin/customer-keys`) — *Mốc 3.2*
+- **Bảng DB:** `cic_license.license_keys` *(chỉ quản lý nhóm `is_cic_provided = true` trên Admin; khớp Mục 4.7)*
+- **Luồng chính:**
+  1. Bộ lọc đa chiều: Tìm theo Mã Key / Tên công ty / MST / Tên máy / MAC / Người dùng cuối, lọc Sản phẩm, lọc Trạng thái bản quyền (`initialized`, `activated`, `expiring_soon`, `expired`, `revoked`), lọc Hợp đồng.
+  2. Nút **`⚡ Bàn giao Key nhanh`** (mở Wizard Mốc 3.3), nút **`+ Cấp Key lẻ / Nhập lô`** (hỗ trợ dán tay hoặc rút `FIFO` từ Kho), nút **`Xuất Excel`**.
+  3. Ngăn trượt **Chi tiết Key (2 Tab)**:
+     - *Tab 1 — Thông tin bản quyền & Phân bổ máy*: Sửa ghi chú, ngày hết hạn, trạng thái, xem phân bổ máy do IT khách điền (`pcName`, `macAddress`, `endUserName`, `department`) và nút **Thu hồi Key** (kèm checkbox *"Trả về lại Kho Keys"* chỉ bật khi Key xuất từ Kho và `vendorStatus === 'initialized' && activatedAt === null` theo `BD-10`).
+     - *Tab 2 — Lịch sử kiểm tra OpenAPI hãng*: Sẵn khung kết nối Phase 5.
+- **Quy tắc Nghiệp vụ & Ngoại lệ:**
+  - `BR-3.2.1`: **Tính hạn tự động (`BD-11`)**: Với sản phẩm `fixed_months`, mặc định tính `expiredAt = addMonthsClamped(issuedAt, defaultDurationMonths)` (VD `31/01 + 1 tháng = 28/02`); với `perpetual` mặc định `expiredAt = null`. Nhân viên luôn được sửa tay `expiredAt` trước khi lưu.
+  - `BR-3.2.2`: **Cảnh báo vượt số lượng theo từng dòng SKU (`BD-02`)**: Nếu cấp gắn vào Hợp đồng mà `issuedCount + newCount > item.quantity` của SKU đó, UI hiện banner cảnh báo cam và **bắt buộc nhập lý do vào `adminNote`** mới cho lưu.
+  - `BR-3.2.3`: **Cập nhật đồng bộ `contract_items.issuedCount`**: Khi cấp mới thành công thì tăng `issuedCount`; khi Thu hồi (`revoked`) thì giảm `issuedCount` của dòng hợp đồng tương ứng.
+  - `BR-3.2.4`: **Chống trùng `key_code`**: Cấm cấp 2 bản ghi `is_cic_provided = true` cùng `key_code` (trừ trường hợp bản ghi cũ đã `revoked` và trả lại kho để cấp cho khách mới).
+- **RBAC:** `super_admin`, `license_operator` (CRUD & Thu hồi); `sales_viewer` (Chỉ xem trong phạm vi Data Scope).
+- **Checklist E2E Mốc 3.2:** Cấp Key mới từ Kho `FIFO` → Kiểm tra số lượng tồn kho giảm & tiến độ Hợp đồng tăng → Thử cấp vượt số lượng HĐ xác nhận bắt buộc nhập lý do `adminNote` → Mở Ngăn trượt Chi tiết → Thu hồi & Trả lại Kho Key chưa kích hoạt → Kiểm tra Kho tăng lại +1 & HĐ giảm -1 → Kiểm tra Desktop & Mobile.
+
+---
+
+### 3.3. Tiện ích Trọng tâm — `⚡ Bàn giao Key nhanh` (1-Click Smart Handover Wizard) — *Mốc 3.3*
+- **Mục tiêu:** Thay vì mở 4–5 màn hình rời rạc, nhân viên CIC hoàn tất toàn bộ quy trình bàn giao trong **01 Ngăn trượt duy nhất (< 60 giây)**:
+  1. **Chọn / Tạo nhanh Khách hàng**: Chọn khách sẵn có hoặc gõ MST → bấm `Tra cứu MST tự động` tạo nhanh.
+  2. **Chọn / Tạo nhanh Hợp đồng**: Chọn HĐ sẵn có hoặc gõ Số HĐ mới (tự điền Sale từ khách).
+  3. **Chọn Sản phẩm & Nguồn Key**: Chọn *Rút `FIFO` từ Kho (nhập số lượng)* hoặc *Dán `Smart Paste` Key trực tiếp*; tự tính `expiredAt` theo `BD-11`.
+  4. **Tùy chọn Cổng Portal & Biên bản NĐ30**:
+     - Checkbox *Bật/Cấp tài khoản Portal* (nhập Email IT): **Tuyệt đối không reset mật khẩu** nếu email đã có tài khoản đang hoạt động (`BR-3.3.2`).
+     - Checkbox *Tự động phát hành Biên bản bàn giao (`BBBG-CIC`) ngay* (chọn chế độ hiện Key `masked` / `full`).
+- **Quy tắc Transaction & Ngoại lệ (`BD-08`):**
+  - `BR-3.3.1`: DB Transaction chỉ thực hiện các thao tác dữ liệu nguyên tử *(Khách + HĐ + Rút/Ghi Key + Contact Portal + Sinh `handover_documents` + Ghi `email_logs pending`)*.
+  - `BR-3.3.2`: **Bảo vệ tài khoản khách cũ**: Nếu email IT đã tồn tại trên đơn vị đó, chỉ đảm bảo `canLogin = true, isActive = true`, **cấm ghi đè `password_hash`**.
+  - `BR-3.3.3`: Gửi Email thông báo chạy **sau khi Commit thành công** (lỗi SMTP không bao giờ làm rollback Key vừa cấp).
+- **Checklist E2E Mốc 3.3:** Bấm nút `⚡ Bàn giao Key nhanh` trên Header → Chọn Khách + HĐ + Rút 2 Key FIFO từ Kho + Tích phát hành Biên bản NĐ30 → Lưu thành công → Xác nhận Key xuất hiện ở `/admin/customer-keys`, Kho giảm 2, Biên bản xuất hiện ở `/admin/handover-docs`.
+
+---
+
+### 3.4. Màn 3 Phase 3 — Biên bản & Giấy xác nhận NĐ 30 (`/admin/handover-docs`) & QR Công khai (`/verify/[code]`) — *Mốc 3.4*
+- **Bảng DB:** `cic_license.handover_documents` *(khớp Mục 4.8 & đặc tả đầy đủ tại `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md`)*
+- **Luồng chính:**
+  1. Danh sách toàn bộ văn bản đã phát hành (`BBBG-CIC` & `GXN-CIC`), lọc theo Loại văn bản, Trạng thái (`Đã phát hành` / `Đã thu hồi`), tìm theo Số văn bản / Khách hàng / Hợp đồng.
+  2. Ngăn trượt **Lập Văn bản mới**:
+     - Chọn Loại (`Biên bản bàn giao 2 bên` hoặc `Giấy xác nhận bản quyền đấu thầu`).
+     - Chọn Khách hàng & Hợp đồng → **Tick chọn đích danh các Key thuộc đợt bàn giao** (`BD-12`).
+     - Chọn chế độ hiện Key: `BBBG-CIC` cho phép `masked` (mặc định) hoặc `full`; **`GXN-CIC` ép cứng `summary_only` (cấm in mã Key thật)**.
+     - Tự động sinh `docNumber` chuẩn NĐ30 (`01/2026/BBBG-CIC` hoặc `01/2026/GXN-CIC` qua `src/lib/nd30-format.ts`) và `verificationCode` ngẫu nhiên độ entropy cao (`CIC-2026-XXXXXXXX`).
+  3. **Xem trước chuẩn A4 NĐ 30, In/Lưu PDF & Tải Word `.docx` (`BD-13`)**:
+     - Bản xem trước đúng lề A4 (`Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm`), font `Times New Roman`, mực đen `#000000`, Quốc hiệu – Tiêu ngữ 2 cột `42%–58%`, đánh số trang từ trang 2, khối chữ ký chống đứt trang, gắn mã QR trỏ tới `/verify/[code]`.
+     - Nút **Tải Word (`.docx`)** & nút **In / Lưu PDF (`window.print()` chuẩn `@page A4`)**.
+  4. **Thu hồi văn bản (`BD-09`)**: Bấm Thu hồi → `<ConfirmDialog />` bắt buộc nhập lý do (`revokedReason`) → chuyển `docStatus = 'revoked'` (giữ nguyên Snapshot lịch sử).
+  5. **Trang Xác thực QR Công khai (`/verify/[code]` & `GET /api/public/verify/[code]`)**:
+     - Không cần đăng nhập; gắn Rate Limit theo IP (`20–30 req/phút`).
+     - Nếu `issued`: hiện thẻ xác thực xanh lá (*Đơn vị thụ hưởng, MST, Số HĐ, Chủng loại phần mềm, Số lượng, Thời hạn*).
+     - Nếu `revoked`: **không trả 404**, hiện băng rôn cảnh báo đỏ *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm lý do & thời điểm thu hồi.
+     - **Tuyệt đối không trả về** `keyCode`, `macAddress`, `pcName`, `endUserEmail`, `endUserPhone` hay giá trị tiền.
+- **Checklist E2E Mốc 3.4:** Lập `BBBG-CIC` chọn đích danh 2 Key → Mở bản xem trước A4 kiểm tra thể thức NĐ30 → Tải `.docx` thành công → Mở `/verify/[code]` xác nhận hiện xanh & **0 lộ `keyCode`** → Quay lại bấm Thu hồi kèm lý do → Mở lại `/verify/[code]` xác nhận hiện băng rôn đỏ *"Đã thu hồi"* → Lập `GXN-CIC` xác nhận ép `summary_only` không hiện mã Key → Kiểm tra Desktop & Mobile.
 
 ---
 

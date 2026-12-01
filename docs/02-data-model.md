@@ -193,4 +193,45 @@ erDiagram
 | `contract_items.license_duration_label` / `warranty_info` | `licenseDurationLabel` / `warrantyInfo` | `TEXT NULL` | Thời hạn / Bảo hành |
 | `contract_items.quantity` | `quantity` | `INTEGER > 0` | Số lượng Key mua (đối chiếu tiến độ cấp) |
 
-> **Lưu ý khi rà soát trước Phase 2:** Đã đối chiếu toàn bộ cột giữa `0001_init_cic_license_schema.sql` và code Phase 1 — phát hiện `src/features/products/schema.ts` cần bổ sung 3 trường sẵn có trong SQL (`categoryName`, `deliveryMethod`, `dataOrigin`) ngay đầu Phase 2 để đồng bộ 100% trước khi code `db.repo.ts`.
+> **Lưu ý khi rà soát trước Phase 2:** Đã đối chiếu toàn bộ cột giữa `0001_init_cic_license_schema.sql` và code Phase 1 — đã hoàn tất đồng bộ 100% 5 thực thể Phase 2 (`license_catalogs`, `products`, `customers`, `customer_contacts`, `contracts`/`contract_items`).
+
+### 4.6. `cic_license.key_pool` (`/admin/key-pool` — Phase 3)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `UUID PK` | — |
+| `product_id` | `productId` | `UUID FK → products(id)` | Sản phẩm phần mềm |
+| `key_code` | `keyCode` | `TEXT UNIQUE NOT NULL` (đã khử ký tự ẩn) | Mã License Key |
+| `version` / `license_type_label` | `version` / `licenseTypeLabel` | `TEXT NULL` | Phiên bản / Kiểu License |
+| `pool_status` | `poolStatus` | `in_stock` \| `allocated` \| `retired` | Trạng thái kho |
+| `vendor_status` | `vendorStatus` | `initialized` \| `activated` \| `expired` | Trạng thái hãng |
+| `expired_at` | `expiredAt` | `TIMESTAMPTZ NULL` | Hạn dự trữ (nếu có) |
+| `allocated_license_key_id` | `allocatedLicenseKeyId` | `UUID NULL → license_keys(id)` | Bản ghi Key KH đã xuất cấp |
+| `allocated_at` / `imported_by` / `note` | `allocatedAt` / `importedBy` / `note` | `TIMESTAMPTZ` / `TEXT` | Ngày xuất / Người nhập / Ghi chú |
+
+### 4.7. `cic_license.license_keys` (`/admin/customer-keys`, `/portal/cic-keys`, `/portal/internal-keys` — Phase 3 & 4)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` / `customer_id` / `contract_id` / `product_id` | `id` / `customerId` / `contractId` / `productId` | `UUID PK / FK` | Định danh & Liên kết |
+| `is_cic_provided` | `isCicProvided` | `BOOLEAN DEFAULT TRUE` | Nguồn (`TRUE`: CIC cấp, `FALSE`: Tự quản lý) |
+| `custom_product_name` / `custom_vendor_name` / `custom_vendor_contact` | `customProductName` / `customVendorName` / `customVendorContact` | `TEXT NULL` (chỉ dùng khi `isCicProvided=false`) | Phần mềm mua ngoài CIC |
+| `key_code` | `keyCode` | `TEXT NOT NULL`, `UNIQUE WHERE is_cic_provided=TRUE` | Mã License Key |
+| `delivery_method` / `license_type_label` / `version` / `warranty_info` | `deliveryMethod` / `licenseTypeLabel` / `version` / `warrantyInfo` | `TEXT NULL` | Thông số bàn giao gốc |
+| `vendor_status` | `vendorStatus` | `initialized` \| `activated` \| `expiring_soon` \| `expired` \| `revoked` | Trạng thái bản quyền |
+| `issued_at` / `activated_at` / `expired_at` / `last_checked_at` | `issuedAt` / `activatedAt` / `expiredAt` / `lastCheckedAt` | `TIMESTAMPTZ NULL` | Ngày cấp / Kích hoạt / Hết hạn / Check gần nhất |
+| `sale_owner_email` / `admin_note` | `saleOwnerEmail` / `adminNote` | `TEXT NULL` | Email Sale / Ghi chú nội bộ (bắt buộc khi vượt SL HĐ) |
+| `usage_status` | `usageStatus` | `unused` \| `in_use` \| `maintenance` | Trạng thái phân bổ máy (IT KH sửa) |
+| `pc_name` / `mac_address` / `end_user_name` / `end_user_email` / `end_user_phone` / `department` / `customer_note` | `pcName` / `macAddress` / `endUserName` / `endUserEmail` / `endUserPhone` / `department` / `customerNote` | `TEXT NULL` | Phân bổ thiết bị nội bộ (IT KH & Self-Checkin) |
+| `checkin_token_hash` / `checkin_expires_at` / `checkin_completed_at` | *(Token hash chỉ xử lý server)* / `checkinExpiresAt` / `checkinCompletedAt` | `TEXT UNIQUE NULL` / `TIMESTAMPTZ` | Link kỹ sư tự khai báo dùng 1 lần |
+
+### 4.8. `cic_license.handover_documents` (`/admin/handover-docs` & `/verify/[code]` — Phase 3)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` / `doc_type` | `id` / `docType` | `UUID` / `handover_minute` \| `usage_certificate` | Loại văn bản (`BBBG-CIC` / `GXN-CIC`) |
+| `doc_number` / `verification_code` | `docNumber` / `verificationCode` | `TEXT UNIQUE NOT NULL` | Số văn bản NĐ30 / Mã QR `/verify/[code]` |
+| `customer_id` / `contract_id` | `customerId` / `contractId` | `UUID FK` | Khách hàng / Hợp đồng |
+| `issue_place` / `issue_date` / `legal_bases_json` | `issuePlace` / `issueDate` / `legalBasesJson` | `TEXT` / `DATE` / `JSONB` | Địa danh / Ngày ký / Các dòng "Căn cứ..." |
+| `sender_rep_name` / `sender_rep_title` / `sender_auth_note` | `senderRepName` / `senderRepTitle` / `senderAuthNote` | `TEXT` | Đại diện Bên Giao (CIC) |
+| `receiver_rep_name` / `receiver_rep_title` / `receiver_it_contact` | `receiverRepName` / `receiverRepTitle` / `receiverItContact` | `TEXT NULL` | Đại diện Bên Nhận & Đầu mối IT |
+| `key_display_mode` / `copies_count` / `bilingual_mode` | `keyDisplayMode` / `copiesCount` / `bilingualMode` | `full`\|`masked`\|`summary_only` / `INT 1..10` / `BOOL` | Cách hiện Key / Số bản in / Song ngữ |
+| `items_snapshot` / `license_key_ids` | `itemsSnapshot` / `licenseKeyIds` | `JSONB` / `UUID[]` | Snapshot bất biến NĐ30 / Danh sách Key thuộc đợt |
+| `doc_status` / `revoked_reason` / `created_by` | `docStatus` / `revokedReason` / `createdBy` | `draft`\|`issued`\|`revoked` / `TEXT` | Trạng thái văn bản & Lý do thu hồi |

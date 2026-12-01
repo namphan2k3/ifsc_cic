@@ -55,6 +55,5 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 
 ---
 
-## Phase 6 – Mở Rộng Về Sau & Backlog Tùy Chọn (`Chỉ Bật Khi Có Nhu Cầu Thực Tế`)
+## Phase 6 – Mở Rộng Về Sau (`Chỉ Bật Khi Có Nhu Cầu Thực Tế`)
 - [ ] **T6.1**: Cài đặt `CicErpHttpAdapter` kết nối API Hợp đồng Phần mềm từ `CIC ERP` (tự động khớp `tax_code` & đổ dữ liệu vào `/admin/contracts` + `/admin/customers` theo quy tắc `Non-Destructive Merge`, lưu log tại `integration_sync_logs`).
-- [ ] **T6.2 *(Tùy chọn cân nhắc sau)***: Xuất mẫu *Báo cáo Kiểm kê Tài sản Phần mềm (PDF/Excel tổng hợp)* trên Cổng Khách hàng nếu thực tế vận hành khách hàng có nhu cầu ngoài nút Xuất Excel danh sách tiêu chuẩn.
