@@ -4,6 +4,7 @@ import { z } from "zod";
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATA_SOURCE: z.enum(["mock", "db"]).default("mock"),
+  ALLOW_PREVIEW_MOCK: z.enum(["true", "false"]).default("false"),
   DATABASE_URL: z.string().optional(),
   DB_SCHEMA: z.string().default("cic_license"),
   ADMIN_SESSION_SECRET: z
@@ -25,8 +26,10 @@ export type AppEnv = z.infer<typeof EnvSchema>;
 
 export function loadServerEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
   const parsed = EnvSchema.parse(rawEnv);
+  const isBuildPhase = rawEnv.NEXT_PHASE === "phase-production-build";
+  const isExplicitPreviewMock = parsed.ALLOW_PREVIEW_MOCK === "true";
 
-  if (parsed.NODE_ENV === "production") {
+  if (parsed.NODE_ENV === "production" && !isBuildPhase && !isExplicitPreviewMock) {
     if (parsed.DATA_SOURCE !== "db") {
       throw new Error("[FATAL ENV] Production environment strictly requires DATA_SOURCE=db.");
     }

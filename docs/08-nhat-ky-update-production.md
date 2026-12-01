@@ -36,7 +36,7 @@
   - Bổ sung `scripts/dependency-audit.mjs` (`CI-06`) và `scripts/smoke-test.mjs` (`CI-05 / CI-10`), tích hợp trực tiếp vào `npm run ci:gate`.
   - Siết cấu hình bảo mật `next.config.mjs` (`poweredByHeader: false`, `images.dangerouslyAllowSVG: false`, `serverActions.bodySizeLimit: "2mb"`).
   - Gom các tài liệu tham khảo ở thư mục gốc vào `docs/reference/` và chuyển hướng `/` thẳng về `/portal`.
-- **Biến môi trường (`.env.production`):** Không đổi.
+- **Biến môi trường (`.env.production`):** Không đổi trên Production thật (`DATA_SOURCE=db` bắt buộc). Riêng môi trường Preview/Staging trên Vercel trước Phase 5 có thể đặt tường minh `ALLOW_PREVIEW_MOCK=true` để xem thử UI bằng mock data (mặc định `false`, cấm bật trên Production).
 - **Database (`cic_license`):** Không đổi.
 - **Kiểm tra sau deploy:** Xác nhận GitHub Actions `ci.yml` xanh 100%, `/` chuyển hướng sang `/portal`, và `SMOKE_BASE_URL=<url> npm run test:smoke` đạt 100%.
 
