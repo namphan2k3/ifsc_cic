@@ -1,0 +1,7 @@
+# Quy định người chịu trách nhiệm phê duyệt Pull Request
+*                                 @namphan2k3
+/supabase/migrations/             @namphan2k3
+/src/lib/auth/                    @namphan2k3
+/src/app/api/                     @namphan2k3
+/.github/workflows/               @namphan2k3
+/AGENTS.md                        @namphan2k3

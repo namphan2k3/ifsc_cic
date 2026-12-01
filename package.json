@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:smoke": "node scripts/smoke-test.mjs",
     "security:secrets": "node scripts/secret-scan.mjs",
-    "ci:gate": "npm run security:secrets && npm run typecheck && npm run lint && npm test"
+    "security:audit": "node scripts/dependency-audit.mjs",
+    "ci:gate": "npm run security:secrets && npm run security:audit && npm run typecheck && npm run lint && npm test && npm run test:smoke"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.1",

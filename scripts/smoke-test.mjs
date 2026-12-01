@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * CI-05 / CI-10: Static Route Contract & Post-Deploy Live HTTP Smoke Test
+ * - Verifies all critical Admin, Portal, API routes and isolated `cic_license` SQL migration exist.
+ * - Optionally verifies live HTTP responses when SMOKE_BASE_URL is provided.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, "..");
+
+const CRITICAL_APP_ROUTES = [
+  "src/app/page.tsx",
+  "src/app/admin/(auth)/login/page.tsx",
+  "src/app/admin/(protected)/layout.tsx",
+  "src/app/admin/(protected)/page.tsx",
+  "src/app/admin/(protected)/users/page.tsx",
+  "src/app/portal/(auth)/login/page.tsx",
+  "src/app/portal/(auth)/forgot-password/page.tsx",
+  "src/app/portal/(auth)/reset-password/page.tsx",
+  "src/app/portal/(protected)/layout.tsx",
+  "src/app/portal/(protected)/page.tsx",
+];
+
+const CRITICAL_API_ROUTES = [
+  "src/app/api/health/route.ts",
+  "src/app/api/admin/auth/login/route.ts",
+  "src/app/api/admin/auth/logout/route.ts",
+  "src/app/api/admin/users/route.ts",
+  "src/app/api/admin/users/[id]/route.ts",
+  "src/app/api/admin/products/route.ts",
+  "src/app/api/portal/auth/login/route.ts",
+  "src/app/api/portal/auth/logout/route.ts",
+  "src/app/api/portal/auth/otp-request/route.ts",
+  "src/app/api/portal/auth/otp-verify/route.ts",
+  "src/app/api/portal/auth/forgot-password/route.ts",
+  "src/app/api/portal/auth/reset-password/route.ts",
+];
+
+export async function runLiveHttpSmokeChecks(baseUrl) {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  const endpoints = [
+    { path: "/api/health", expectedStatuses: [200] },
+    { path: "/", expectedStatuses: [302, 307, 308] },
+    { path: "/portal/login", expectedStatuses: [200] },
+    { path: "/portal/forgot-password", expectedStatuses: [200] },
+    { path: "/admin/login", expectedStatuses: [200] },
+    { path: "/admin", expectedStatuses: [302, 307, 308] },
+    { path: "/portal", expectedStatuses: [302, 307, 308] },
+    { path: "/api/admin/users", expectedStatuses: [401] },
+  ];
+
+  const failures = [];
+  for (const ep of endpoints) {
+    const url = `${cleanBase}${ep.path}`;
+    try {
+      const res = await fetch(url, { redirect: "manual" });
+      if (!ep.expectedStatuses.includes(res.status)) {
+        failures.push(
+          `${ep.path} trả về HTTP ${res.status} (kỳ vọng: ${ep.expectedStatuses.join("/")})`,
+        );
+      }
+    } catch (err) {
+      failures.push(
+        `${ep.path} lỗi kết nối: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
+  return {
+    passed: failures.length === 0,
+    checkedCount: endpoints.length,
+    failures,
+  };
+}
+
+export function runStaticBuildAndRouteSmokeChecks(rootDir = ROOT_DIR) {
+  const failures = [];
+
+  for (const rel of [...CRITICAL_APP_ROUTES, ...CRITICAL_API_ROUTES]) {
+    const full = path.join(rootDir, rel);
+    if (!fs.existsSync(full)) {
+      failures.push(`Thiếu route trọng yếu: ${rel}`);
+    }
+  }
+
+  const migrationPath = path.join(
+    rootDir,
+    "supabase/migrations/0001_init_cic_license_schema.sql",
+  );
+  if (!fs.existsSync(migrationPath) || fs.statSync(migrationPath).size < 1024) {
+    failures.push("Tệp migration nền tảng cic_license bị thiếu hoặc rỗng.");
+  }
+
+  return {
+    passed: failures.length === 0,
+    checkedCount: CRITICAL_APP_ROUTES.length + CRITICAL_API_ROUTES.length + 1,
+    failures,
+  };
+}
+
+async function main() {
+  const staticCheck = runStaticBuildAndRouteSmokeChecks(ROOT_DIR);
+  if (!staticCheck.passed) {
+    console.error("[Smoke Test] Static route check FAILED:");
+    for (const f of staticCheck.failures) {
+      console.error(`  - ${f}`);
+    }
+    process.exit(1);
+  }
+  console.log(
+    `[Smoke Test] Static route & contract verification PASSED (${staticCheck.checkedCount} checks).`,
+  );
+
+  const liveBaseUrl = process.env.SMOKE_BASE_URL?.trim();
+  if (liveBaseUrl) {
+    console.log(`[Smoke Test] Running live HTTP smoke checks against ${liveBaseUrl} ...`);
+    const liveResult = await runLiveHttpSmokeChecks(liveBaseUrl);
+    if (!liveResult.passed) {
+      console.error("[Smoke Test] Live HTTP smoke check FAILED:");
+      for (const f of liveResult.failures) {
+        console.error(`  - ${f}`);
+      }
+      process.exit(1);
+    }
+    console.log(
+      `[Smoke Test] Live HTTP smoke verification PASSED (${liveResult.checkedCount} endpoints).`,
+    );
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.error("[Smoke Test] Unexpected error:", err);
+    process.exit(1);
+  });
+}

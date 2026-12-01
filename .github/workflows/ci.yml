@@ -1,0 +1,65 @@
+name: CI – Code Quality Gates, Security Audit, Build & Smoke Test
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gates:
+    name: Quality Gates (CI-01..CI-10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DATA_SOURCE: mock
+      DB_SCHEMA: cic_license
+      PORTAL_HOSTNAME: qlkh.cic.com.vn
+      ADMIN_SESSION_SECRET: ci-quality-gate-admin-hmac-key-2026-cic-license
+      PORTAL_SESSION_SECRET: ci-quality-gate-portal-hmac-key-2026-cic-license
+      SETTINGS_ENCRYPTION_KEY: ci-quality-gate-settings-aes-key-2026-cic-license
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (Clean Lockfile)
+        run: npm ci
+
+      - name: "[CI-07] Run Secret & Credential Leak Scan"
+        run: npm run security:secrets
+
+      - name: "[CI-06] Run Production Dependency Vulnerability & Mitigation Audit"
+        run: npm run security:audit
+
+      - name: "[CI-02] Run TypeScript Strict Typecheck"
+        run: npm run typecheck
+
+      - name: "[CI-01] Run ESLint Strict Zero-Warning Check"
+        run: npm run lint
+
+      - name: "[CI-04] Run Unit, Security & Architecture Guardrail Tests"
+        run: npm test
+
+      - name: "[CI-03] Build Production Next.js Bundle"
+        env:
+          DATA_SOURCE: db
+          DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/cic_license_ci
+        run: npm run build
+
+      - name: "[CI-05 / CI-10] Run Core Route & Post-Build Smoke Verification"
+        run: npm run test:smoke

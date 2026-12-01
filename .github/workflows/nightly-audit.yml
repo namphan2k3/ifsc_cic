@@ -1,0 +1,60 @@
+name: Nightly – Dependency Security Audit & Full Quality Suite
+
+on:
+  schedule:
+    # Chạy định kỳ lúc 02:00 sáng giờ Việt Nam (19:00 UTC) mỗi ngày
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      smoke_base_url:
+        description: "Optional Staging/Production URL to run live HTTP smoke tests against"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-security-and-regression:
+    name: Nightly Security Audit & Regression Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      DATA_SOURCE: mock
+      DB_SCHEMA: cic_license
+      PORTAL_HOSTNAME: qlkh.cic.com.vn
+      ADMIN_SESSION_SECRET: nightly-audit-admin-hmac-key-2026-cic-license
+      PORTAL_SESSION_SECRET: nightly-audit-portal-hmac-key-2026-cic-license
+      SETTINGS_ENCRYPTION_KEY: nightly-audit-settings-aes-key-2026-cic-license
+      SMOKE_BASE_URL: ${{ github.event.inputs.smoke_base_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: "[CI-07] Run Secret & Credential Leak Scan"
+        run: npm run security:secrets
+
+      - name: "[CI-06] Run Production Dependency Vulnerability Audit"
+        run: npm run security:audit
+
+      - name: "[CI-01 & CI-02] Run Typecheck & ESLint"
+        run: |
+          npm run typecheck
+          npm run lint
+
+      - name: "[CI-04] Run Full Unit, Security & Architecture Test Suite"
+        run: npm test
+
+      - name: "[CI-05 & CI-10] Run Static & Live Post-Deploy Smoke Checks"
+        run: npm run test:smoke

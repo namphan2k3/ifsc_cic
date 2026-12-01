@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-01] – Thiết lập GitHub Actions CI/CD, Hardening `next.config.mjs` & Dọn gọn tài liệu
+- **Phạm vi thay đổi:**
+  - Thiết lập bộ GitHub Actions chuẩn (`.github/workflows/ci.yml`, `.github/workflows/nightly-audit.yml`, `.github/pull_request_template.md`, `.github/CODEOWNERS`).
+  - Bổ sung `scripts/dependency-audit.mjs` (`CI-06`) và `scripts/smoke-test.mjs` (`CI-05 / CI-10`), tích hợp trực tiếp vào `npm run ci:gate`.
+  - Siết cấu hình bảo mật `next.config.mjs` (`poweredByHeader: false`, `images.dangerouslyAllowSVG: false`, `serverActions.bodySizeLimit: "2mb"`).
+  - Gom các tài liệu tham khảo ở thư mục gốc vào `docs/reference/` và chuyển hướng `/` thẳng về `/portal`.
+- **Biến môi trường (`.env.production`):** Không đổi.
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Xác nhận GitHub Actions `ci.yml` xanh 100%, `/` chuyển hướng sang `/portal`, và `SMOKE_BASE_URL=<url> npm run test:smoke` đạt 100%.
+
 ## [2026-12-01] – Hoàn thành Phase 1: Xác Thực Kép 2 Cổng (`scrypt` + `Email OTP 6 Số`), App Shell & RBAC Nhân Sự
 - **Phạm vi thay đổi:**
   - Triển khai tầng băm mật khẩu một chiều `scrypt` (`src/lib/auth/password.ts`) và đọc phiên Server Component (`src/lib/auth/server-session.ts`).
