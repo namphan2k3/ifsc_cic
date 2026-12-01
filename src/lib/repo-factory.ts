@@ -24,12 +24,19 @@ import { DbCustomerContactRepository } from "@/features/customer-contacts/db.rep
 import type { CatalogRepository } from "@/features/catalogs/repository";
 import { MockCatalogRepository } from "@/features/catalogs/mock.repo";
 import { DbCatalogRepository } from "@/features/catalogs/db.repo";
+import type { ContractRepository } from "@/features/contracts/repository";
+import {
+  MockContractRepository,
+  resetMockContractsStoreForTest,
+} from "@/features/contracts/mock.repo";
+import { DbContractRepository } from "@/features/contracts/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
 let cachedCustomerRepo: CustomerRepository | null = null;
 let cachedCustomerContactRepo: CustomerContactRepository | null = null;
 let cachedCatalogRepo: CatalogRepository | null = null;
+let cachedContractRepo: ContractRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -75,13 +82,23 @@ export function getCatalogRepository(): CatalogRepository {
   return cachedCatalogRepo;
 }
 
+export function getContractRepository(): ContractRepository {
+  if (cachedContractRepo) return cachedContractRepo;
+  const env = loadServerEnv();
+  cachedContractRepo =
+    env.DATA_SOURCE === "db" ? new DbContractRepository() : new MockContractRepository();
+  return cachedContractRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
   cachedCustomerRepo = null;
   cachedCustomerContactRepo = null;
   cachedCatalogRepo = null;
+  cachedContractRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
+  resetMockContractsStoreForTest();
 }
