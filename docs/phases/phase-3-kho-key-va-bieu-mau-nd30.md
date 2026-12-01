@@ -18,9 +18,9 @@
      - *Bước 2 (Ghi nguyên tử — Atomic Commit)*: Chỉ cho bấm **Nhập X Key hợp lệ vào kho** khi có $\ge 1$ dòng hợp lệ; ghi toàn bộ trong 1 Transaction.
 - **Quy tắc Nghiệp vụ & Ngoại lệ:**
   - `BR-3.1.1`: Mọi `key_code` đi qua `sanitizeLicenseKey()` (khử `[\u200B-\u200D\uFEFF\u00A0]`, cắt khoảng trắng & dấu ngoặc kép thừa, bỏ qua dòng trống).
-  - `BR-3.1.2`: **Cấm trùng toàn cục**: `key_code` trong `key_pool` không được trùng với bất kỳ bản ghi nào trong `key_pool` **và** không được trùng với bất kỳ bản ghi `license_keys (is_cic_provided = true)` nào đang hoạt động.
+  - `BR-3.1.2`: **Cấm trùng toàn cục theo Partial Unique Index**: `key_code` trong `key_pool` chỉ kiểm tra trùng với các bản ghi **còn hiệu lực (`pool_status <> 'retired'`)** trong `key_pool` **và** các bản ghi `license_keys` có `is_cic_provided = true AND vendor_status <> 'revoked'`. Nhờ đó, nếu dán nhầm lô Key vào sai sản phẩm thì bấm `retired` rồi dán lại vào đúng sản phẩm vẫn hợp lệ.
   - `BR-3.1.3`: **Xuất cấp `FIFO` chống tranh chấp (`BD-08`)**: Khi rút `N` Key cho sản phẩm `P`, lấy theo `created_at ASC` với `pool_status = 'in_stock'` (dưới PostgreSQL dùng `FOR UPDATE SKIP LOCKED`). Nếu số Key tồn kho `< N`, báo rõ còn bao nhiêu Key sẵn sàng, không xuất thiếu âm thầm.
-  - `BR-3.1.4`: Key đã `allocated` không cho xóa/sửa `key_code` từ Kho; chỉ quay lại `in_stock` qua luồng Thu hồi & Trả lại Kho có điều kiện (`BD-10`).
+  - `BR-3.1.4`: Key đã `allocated` không cho xóa/sửa `key_code` từ Kho; chỉ quay lại `in_stock` qua luồng Thu hồi & Trả lại Kho có điều kiện (`BD-10`, cập nhật lại đúng dòng `key_pool` gốc về `in_stock` và xóa `allocated_license_key_id`).
 - **RBAC:** `super_admin`, `license_operator` (Toàn quyền nhập/xuất/hủy); `sales_viewer` (Chỉ xem số lượng tồn kho, che chuỗi `key_code` thật).
 - **Checklist E2E Mốc 3.1:** Dán lô có dòng trống + trùng nội bộ + trùng DB → kiểm tra Preview báo đúng từng lỗi → Commit dòng hợp lệ → lọc theo sản phẩm & trạng thái → Hủy mềm (`retired`) 1 Key chưa cấp qua `<ConfirmDialog />` → Kiểm tra Desktop `1440px` & Mobile `390px`.
 
@@ -38,7 +38,9 @@
   - `BR-3.2.1`: **Tính hạn tự động (`BD-11`)**: Với sản phẩm `fixed_months`, mặc định tính `expiredAt = addMonthsClamped(issuedAt, defaultDurationMonths)` (VD `31/01 + 1 tháng = 28/02`); với `perpetual` mặc định `expiredAt = null`. Nhân viên luôn được sửa tay `expiredAt` trước khi lưu.
   - `BR-3.2.2`: **Cảnh báo vượt số lượng theo từng dòng SKU (`BD-02`)**: Nếu cấp gắn vào Hợp đồng mà `issuedCount + newCount > item.quantity` của SKU đó, UI hiện banner cảnh báo cam và **bắt buộc nhập lý do vào `adminNote`** mới cho lưu.
   - `BR-3.2.3`: **Cập nhật đồng bộ `contract_items.issuedCount`**: Khi cấp mới thành công thì tăng `issuedCount`; khi Thu hồi (`revoked`) thì giảm `issuedCount` của dòng hợp đồng tương ứng.
-  - `BR-3.2.4`: **Chống trùng `key_code`**: Cấm cấp 2 bản ghi `is_cic_provided = true` cùng `key_code` (trừ trường hợp bản ghi cũ đã `revoked` và trả lại kho để cấp cho khách mới).
+  - `BR-3.2.4`: **Chống trùng `key_code` theo Partial Unique**: Chỉ chặn trùng trên các bản ghi `is_cic_provided = true AND vendor_status <> 'revoked'` để Key cấp nhầm đã thu hồi & trả Kho (`BD-10`) có thể cấp lại cho khách hàng khác mà không văng lỗi Unique DB.
+  - `BR-3.2.5`: **Cảnh báo liên thông Biên bản khi Thu hồi Key**: Trong `<ConfirmDialog />` lúc bấm Thu hồi Key, nếu Key đang nằm trong văn bản `handover_documents` có `doc_status = 'issued'`, bắt buộc hiển thị dòng nhắc màu cam: *"Key này đang nằm trong văn bản `<docNumber>`. Vui lòng kiểm tra thu hồi/lập lại văn bản nếu cần."*
+  - `BR-3.2.6`: **Cấp Key Demo / Trial / Bảo hành không qua Hợp đồng**: Cho phép để trống `contractId = null` khi cấp lẻ trên `/admin/customer-keys`, nhưng **bắt buộc nhập lý do vào `adminNote`** để kiểm soát thất thoát.
 - **RBAC:** `super_admin`, `license_operator` (CRUD & Thu hồi); `sales_viewer` (Chỉ xem trong phạm vi Data Scope).
 - **Checklist E2E Mốc 3.2:** Cấp Key mới từ Kho `FIFO` → Kiểm tra số lượng tồn kho giảm & tiến độ Hợp đồng tăng → Thử cấp vượt số lượng HĐ xác nhận bắt buộc nhập lý do `adminNote` → Mở Ngăn trượt Chi tiết → Thu hồi & Trả lại Kho Key chưa kích hoạt → Kiểm tra Kho tăng lại +1 & HĐ giảm -1 → Kiểm tra Desktop `1440px` & Mobile `390px`.
 
@@ -53,9 +55,12 @@
      - Checkbox *Bật/Cấp tài khoản Portal* (nhập Email IT): **Tuyệt đối không reset mật khẩu** nếu email đã có tài khoản đang hoạt động (`BR-3.3.2`).
      - Checkbox *Tự động phát hành Biên bản bàn giao (`BBBG-CIC`) ngay* (chọn chế độ hiện Key `masked` / `full`).
 - **Quy tắc Transaction & Ngoại lệ (`BD-08`):**
-  - `BR-3.3.1`: DB Transaction chỉ thực hiện các thao tác dữ liệu nguyên tử *(Khách + HĐ + Rút/Ghi Key + Contact Portal + Sinh `handover_documents` + Ghi `email_logs pending`)*.
+  - `BR-3.3.1`: DB Transaction chỉ thực hiện các thao tác dữ liệu nguyên tử *(Khách + HĐ + `contract_items` + Rút/Ghi Key + Contact Portal + Sinh `handover_documents` + Ghi `email_logs pending`)*.
   - `BR-3.3.2`: **Bảo vệ tài khoản khách cũ**: Nếu email IT đã tồn tại trên đơn vị đó, chỉ đảm bảo `canLogin = true, isActive = true`, **cấm ghi đè `password_hash`**.
   - `BR-3.3.3`: Gửi Email thông báo chạy **sau khi Commit thành công** (lỗi SMTP không bao giờ làm rollback Key vừa cấp).
+  - `BR-3.3.4`: **Khớp nối chặt `contract_items` trong Wizard**:
+    - Nếu **tạo Hợp đồng mới** ngay trong Wizard: tự động khởi tạo luôn 01 dòng `contract_items` khớp sản phẩm ở Bước 3 với `quantity = số Key bàn giao` (đảm bảo `BR-2.5.2`).
+    - Nếu **chọn Hợp đồng có sẵn**: Dropdown Sản phẩm ở Bước 3 **chỉ lọc đúng các sản phẩm thuộc HĐ đó** (kèm nhãn `Đã cấp X/Y`); nếu số lượng cấp vượt `Y` thì hiện ngay cảnh báo cam + ô `adminNote` bắt buộc ngay trong Wizard (`BD-02`).
 - **Checklist E2E Mốc 3.3:** Bấm nút `⚡ Bàn giao Key nhanh` trên Header → Chọn Khách + HĐ + Rút 2 Key FIFO từ Kho + Tích phát hành Biên bản NĐ30 → Lưu thành công → Xác nhận Key xuất hiện ở `/admin/customer-keys`, Kho giảm 2, Biên bản xuất hiện ở `/admin/handover-docs`.
 
 ---
@@ -66,16 +71,18 @@
   1. Danh sách toàn bộ văn bản đã phát hành (`BBBG-CIC` & `GXN-CIC`), lọc theo Loại văn bản, Trạng thái (`Đã phát hành` / `Đã thu hồi`), tìm theo Số văn bản / Khách hàng / Hợp đồng.
   2. Ngăn trượt **Lập Văn bản mới**:
      - Chọn Loại (`Biên bản bàn giao 2 bên` hoặc `Giấy xác nhận bản quyền đấu thầu`).
-     - Chọn Khách hàng & Hợp đồng → **Tick chọn đích danh các Key thuộc đợt bàn giao** (`BD-12`).
+     - Chọn Khách hàng & Hợp đồng → **Tick chọn đích danh các Key thuộc đợt bàn giao** (`BD-12`):
+       - **Ẩn/Khóa chọn** mọi Key đang ở trạng thái `revoked`.
+       - Gắn nhãn nhỏ `(Đã lập BBBG)` cạnh các Key đã nằm trong một `BBBG-CIC` còn hiệu lực (`issued`); mặc định **không tự tick** khi lập `BBBG-CIC` đợt mới, nhưng vẫn cho phép nhân viên chủ động tick lại nếu muốn lập thêm `GXN-CIC` tổng hợp cho cả HĐ.
      - Chọn chế độ hiện Key: `BBBG-CIC` cho phép `masked` (mặc định) hoặc `full`; **`GXN-CIC` ép cứng `summary_only` (cấm in mã Key thật)**.
-     - Tự động sinh `docNumber` chuẩn NĐ30 (`01/2026/BBBG-CIC` hoặc `01/2026/GXN-CIC` qua `src/lib/nd30-format.ts`) và `verificationCode` ngẫu nhiên độ entropy cao (`CIC-2026-XXXXXXXX`).
+     - Số hiệu `docNumber` hiển thị trên Drawer chỉ là **tạm tính xem trước**; số chính thức (`01/2026/BBBG-CIC` hoặc `01/2026/GXN-CIC`) bắt buộc **sinh nguyên tử lúc `INSERT` trong Transaction theo khóa `(năm, doc_type)`** để chống trùng khi 2 nhân viên bấm Lưu cùng lúc. `verificationCode` sinh ngẫu nhiên độ entropy cao (`CIC-2026-XXXXXXXX`).
   3. **Xem trước chuẩn A4 NĐ 30, In/Lưu PDF & Tải Word `.docx` (`BD-13`)**:
      - Bản xem trước đúng lề A4 (`Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm`), font `Times New Roman`, mực đen `#000000`, Quốc hiệu – Tiêu ngữ 2 cột `42%–58%`, đánh số trang từ trang 2, khối chữ ký chống đứt trang, gắn mã QR trỏ tới `/verify/[code]`.
      - Nút **Tải Word (`.docx`)** & nút **In / Lưu PDF (`window.print()` chuẩn `@page A4`)**.
-  4. **Thu hồi văn bản (`BD-09`)**: Bấm Thu hồi → `<ConfirmDialog />` bắt buộc nhập lý do (`revokedReason`) → chuyển `docStatus = 'revoked'` (giữ nguyên Snapshot lịch sử).
+  4. **Thu hồi văn bản (`BD-09`)**: Bấm Thu hồi → `<ConfirmDialog />` bắt buộc nhập lý do (`revokedReason`) → chuyển `docStatus = 'revoked'` (giữ nguyên Snapshot lịch sử; `revokedReason` **chỉ hiển thị nội bộ** trong `/admin/handover-docs`).
   5. **Trang Xác thực QR Công khai (`/verify/[code]` & `GET /api/public/verify/[code]`)**:
      - Không cần đăng nhập; gắn Rate Limit theo IP (`20–30 req/phút`).
      - Nếu `issued`: hiện thẻ xác thực xanh lá (*Đơn vị thụ hưởng, MST, Số HĐ, Chủng loại phần mềm, Số lượng, Thời hạn*).
-     - Nếu `revoked`: **không trả 404**, hiện băng rôn cảnh báo đỏ *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm lý do & thời điểm thu hồi.
-     - **Tuyệt đối không trả về** `keyCode`, `macAddress`, `pcName`, `endUserEmail`, `endUserPhone` hay giá trị tiền.
+     - Nếu `revoked`: **không trả 404**, hiện băng rôn cảnh báo đỏ *"Văn bản này đã bị thu hồi / hủy bỏ hiệu lực"* kèm **thời điểm thu hồi & số văn bản thay thế (nếu có)** — **KHÔNG hiển thị `revokedReason` nội bộ** ra công khai.
+     - **Tuyệt đối không trả về** `keyCode`, `macAddress`, `pcName`, `endUserEmail`, `endUserPhone`, `revokedReason` hay giá trị tiền.
 - **Checklist E2E Mốc 3.4:** Lập `BBBG-CIC` chọn đích danh 2 Key → Mở bản xem trước A4 kiểm tra thể thức NĐ30 → Tải `.docx` thành công → Mở `/verify/[code]` xác nhận hiện xanh & **0 lộ `keyCode`** → Quay lại bấm Thu hồi kèm lý do → Mở lại `/verify/[code]` xác nhận hiện băng rôn đỏ *"Đã thu hồi"* → Lập `GXN-CIC` xác nhận ép `summary_only` không hiện mã Key → Kiểm tra Desktop `1440px` & Mobile `390px`.
