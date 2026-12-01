@@ -200,7 +200,7 @@ erDiagram
 | :--- | :--- | :--- | :--- |
 | `id` | `id` | `UUID PK` | — |
 | `product_id` | `productId` | `UUID FK → products(id)` | Sản phẩm phần mềm |
-| `key_code` | `keyCode` | `TEXT UNIQUE NOT NULL` (đã khử ký tự ẩn) | Mã License Key |
+| `key_code` | `keyCode` | `TEXT NOT NULL`, Partial Unique `UPPER(key_code) WHERE pool_status <> 'retired'` | Mã License Key (khử ký tự ẩn, giữ nguyên hoa/thường khi hiển thị) |
 | `version` / `license_type_label` | `version` / `licenseTypeLabel` | `TEXT NULL` | Phiên bản / Kiểu License |
 | `pool_status` | `poolStatus` | `in_stock` \| `allocated` \| `retired` | Trạng thái kho |
 | `vendor_status` | `vendorStatus` | `initialized` \| `activated` \| `expired` | Trạng thái hãng |
@@ -211,10 +211,10 @@ erDiagram
 ### 4.7. `cic_license.license_keys` (`/admin/customer-keys`, `/portal/cic-keys`, `/portal/internal-keys` — Phase 3 & 4)
 | Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
 | :--- | :--- | :--- | :--- |
-| `id` / `customer_id` / `contract_id` / `product_id` | `id` / `customerId` / `contractId` / `productId` | `UUID PK / FK` | Định danh & Liên kết |
+| `id` / `customer_id` / `contract_id` / `contract_item_id` / `product_id` | `id` / `customerId` / `contractId` / `contractItemId` / `productId` | `UUID PK / FK` (`contract_id`, `contract_item_id` cho phép `NULL` khi cấp Demo/Trial kèm `adminNote`) | Định danh & Liên kết 1–1 dòng sản phẩm HĐ |
 | `is_cic_provided` | `isCicProvided` | `BOOLEAN DEFAULT TRUE` | Nguồn (`TRUE`: CIC cấp, `FALSE`: Tự quản lý) |
 | `custom_product_name` / `custom_vendor_name` / `custom_vendor_contact` | `customProductName` / `customVendorName` / `customVendorContact` | `TEXT NULL` (chỉ dùng khi `isCicProvided=false`) | Phần mềm mua ngoài CIC |
-| `key_code` | `keyCode` | `TEXT NOT NULL`, `UNIQUE WHERE is_cic_provided=TRUE` | Mã License Key |
+| `key_code` | `keyCode` | `TEXT NOT NULL`, Partial Unique `UPPER(key_code) WHERE is_cic_provided=TRUE AND vendor_status <> 'revoked'` | Mã License Key |
 | `delivery_method` / `license_type_label` / `version` / `warranty_info` | `deliveryMethod` / `licenseTypeLabel` / `version` / `warrantyInfo` | `TEXT NULL` | Thông số bàn giao gốc |
 | `vendor_status` | `vendorStatus` | `initialized` \| `activated` \| `expiring_soon` \| `expired` \| `revoked` | Trạng thái bản quyền |
 | `issued_at` / `activated_at` / `expired_at` / `last_checked_at` | `issuedAt` / `activatedAt` / `expiredAt` / `lastCheckedAt` | `TIMESTAMPTZ NULL` | Ngày cấp / Kích hoạt / Hết hạn / Check gần nhất |
@@ -234,4 +234,4 @@ erDiagram
 | `receiver_rep_name` / `receiver_rep_title` / `receiver_it_contact` | `receiverRepName` / `receiverRepTitle` / `receiverItContact` | `TEXT NULL` | Đại diện Bên Nhận & Đầu mối IT |
 | `key_display_mode` / `copies_count` / `bilingual_mode` | `keyDisplayMode` / `copiesCount` / `bilingualMode` | `full`\|`masked`\|`summary_only` / `INT 1..10` / `BOOL` | Cách hiện Key / Số bản in / Song ngữ |
 | `items_snapshot` / `license_key_ids` | `itemsSnapshot` / `licenseKeyIds` | `JSONB` / `UUID[]` | Snapshot bất biến NĐ30 / Danh sách Key thuộc đợt |
-| `doc_status` / `revoked_reason` / `created_by` | `docStatus` / `revokedReason` / `createdBy` | `draft`\|`issued`\|`revoked` / `TEXT` | Trạng thái văn bản & Lý do thu hồi |
+| `doc_status` / `revoked_reason` / `revoked_at` / `replaces_doc_id` / `created_by` | `docStatus` / `revokedReason` / `revokedAt` / `replacesDocId` / `createdBy` | `draft`\|`issued`\|`revoked` / `TEXT` / `TIMESTAMPTZ` / `UUID FK self NULL` | Trạng thái, Lý do thu hồi (nội bộ), Liên kết bản thay thế |
