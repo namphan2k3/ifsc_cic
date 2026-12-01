@@ -226,12 +226,8 @@ Giải quyết triệt để tình trạng bỏ trống thông tin máy tính tr
 
 ---
 
-### 2.7. [TẠM HOÃN / BACKLOG TÙY CHỌN] Báo Cáo Kiểm Kê Tài Sản Phần Mềm PDF Trình Lãnh Đạo (`IT Asset Audit Report`)
-> [!NOTE]
-> **QUYẾT ĐỊNH PHẠM VI THỰC TẾ (KHÔNG LÀM THỪA TÍNH NĂNG ÍT DÙNG):**
-> Đối chiếu thực tế sử dụng hệ thống cũ: cả nhân sự nội bộ CIC lẫn IT Khách hàng **đều không dùng phân hệ Báo cáo phức tạp**, mà chỉ cần **Lọc trực tiếp trên bảng danh sách Key + bấm `Xuất Excel (.xlsx)` gọn sạch** để tự tổng hợp theo mẫu riêng của từng đơn vị.
-> Do đó, trong **Phase 1 $\rightarrow$ Phase 5 KHÔNG xây dựng tính năng xuất Báo cáo Kiểm kê PDF hay phân hệ Báo cáo riêng** (chỉ làm chuẩn nút **`Xuất Excel` theo bộ lọc hiện tại** trên các bảng Key). Đặc tả dưới đây được giữ lại làm ghi chú thiết kế dự phòng ở **Phase 6+ (Backlog tùy chọn)** nếu sau này thực tế vận hành phát sinh nhu cầu:
-
-- **Ý tưởng dự phòng (nếu cần mở rộng về sau)**:
-  1. **Bản in PDF Báo cáo Kiểm kê Phần mềm Nội bộ**: Đặt Tên công ty của khách hàng góc trái, Quốc hiệu Tiêu ngữ góc phải; tổng hợp số lượng theo Phần mềm & Phòng ban; che ký tự giữa của Mã Key.
-  2. **File Excel Kiểm kê Đa Sheet (`.xlsx`)**: Tách sẵn Sheet Tổng hợp và Sheet Sắp hết hạn.
+### 2.7. ~~Báo Cáo Kiểm Kê Tài Sản Phần Mềm PDF Trình Lãnh Đạo (`IT Asset Audit Report`)~~ — `[ĐÃ BỎ — KHÔNG TRIỂN KHAI]`
+> [!WARNING]
+> **ĐÃ CẮT BỎ VĨNH VIỄN (`DROP-01` / `BD-14` trong `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`):**
+> Đối chiếu thực tế sử dụng hệ thống CUBA cũ: cả nhân sự nội bộ CIC lẫn IT Khách hàng **đều không dùng phân hệ Báo cáo riêng**, mà chỉ cần **Lọc trực tiếp trên bảng danh sách Key + bấm `Xuất Excel (.xlsx/.csv)` gọn sạch** để tự tổng hợp theo mẫu riêng của từng đơn vị.
+> Do đó, **KHÔNG xây dựng tính năng xuất Báo cáo Kiểm kê PDF hay phân hệ Báo cáo riêng** ở bất kỳ Phase nào (chỉ giữ nguyên dòng đánh dấu này để tránh sau này nhầm lẫn và vẽ lại).

@@ -13,7 +13,7 @@ Tài liệu này đúc kết toàn bộ bài học kiểm toán bảo mật từ
 - **Kiểm chứng tự động**: `tests/unit/guardrails.test.ts` quét toàn bộ cây thư mục `src/app/api/**` và đánh trượt CI ngay lập tức nếu có bất kỳ file `route.ts` nào vi phạm.
 
 ### Chốt chặn 2 – Cô lập Dữ liệu Khách hàng Tuyệt đối (Strict Tenant Isolation)
-- Trên Cổng Khách hàng (`qlkh.cic.com.vn`), mọi thao tác đọc/sửa/xóa bản ghi Key hoặc xuất Báo cáo kiểm kê bắt buộc lọc kèm điều kiện kép `WHERE customer_id = $1`, trong đó `$1` lấy trực tiếp từ `portalSession.customerId` đã xác thực chữ ký HMAC.
+- Trên Cổng Khách hàng (`qlkh.cic.com.vn`), mọi thao tác đọc/sửa/xóa bản ghi Key hoặc xuất Excel danh sách Key bắt buộc lọc kèm điều kiện kép `WHERE customer_id = $1`, trong đó `$1` lấy trực tiếp từ `portalSession.customerId` đã xác thực chữ ký HMAC.
 - Tuyệt đối không nhận `customerId` từ URL hay JSON body của phía khách hàng.
 
 ### Chốt chặn 3 – Khóa Ghi Trường Bản Quyền Gốc (`Field-Level Write Lock`)

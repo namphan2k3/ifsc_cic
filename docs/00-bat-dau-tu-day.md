@@ -33,4 +33,4 @@ npm run ci:gate      # Chạy trọn bộ cổng kiểm định bảo mật + co
 | **07** | `docs/07-task-board.md` | Lộ trình triển khai theo từng Phase & danh sách Task chi tiết (đã gắn đủ 8 tiện ích). |
 | **08** | `docs/08-nhat-ky-update-production.md` | Quy tắc an toàn Database dùng chung & nhật ký cập nhật Production. |
 | **09** | `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md` | **Đặc tả sâu biểu mẫu hành chính Nhà nước (`Nghị định 30/2020/NĐ-CP`) & logic 8 tiện ích "chống lười".** |
-| **10** | `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md` | **Đặc tả BA chi tiết từng màn hình (Business Rules `BD-01..06`, `BR-*`, ngoại lệ, trạng thái & checklist E2E).** |
+| **10** | `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md` & `docs/phases/*` | **BA Master Hub (`BD-01..BD-14`, Sổ Hạng mục Đã Bỏ) và thư mục đặc tả nghiệp vụ tách riêng từng Phase (`phase-2` → `phase-5`).** |

@@ -57,3 +57,4 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 
 ## Phase 6 – Mở Rộng Về Sau (`Chỉ Bật Khi Có Nhu Cầu Thực Tế`)
 - [ ] **T6.1**: Cài đặt `CicErpHttpAdapter` kết nối API Hợp đồng Phần mềm từ `CIC ERP` (tự động khớp `tax_code` & đổ dữ liệu vào `/admin/contracts` + `/admin/customers` theo quy tắc `Non-Destructive Merge`, lưu log tại `integration_sync_logs`).
+- [x] ~~**T6.2**~~ — **[ĐÃ BỎ — `DROP-01` / `BD-14`]**: *Báo cáo Kiểm kê Tài sản Phần mềm PDF (`IT Asset Audit Report`) & Phân hệ Báo cáo riêng* — Chủ động cắt bỏ vì web CUBA cũ không có và người dùng thực tế chỉ dùng **Xuất Excel 1 chạm** trực tiếp trên từng bảng danh sách *(0 ảnh hưởng code/DB)*.
