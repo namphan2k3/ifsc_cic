@@ -25,8 +25,13 @@ const EnvSchema = z.object({
 export type AppEnv = z.infer<typeof EnvSchema>;
 
 export function loadServerEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
-  const parsed = EnvSchema.parse(rawEnv);
-  const isBuildPhase = rawEnv.NEXT_PHASE === "phase-production-build";
+  const normalizedEnv: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(rawEnv)) {
+    normalizedEnv[key] = typeof value === "string" ? value.trim() : value;
+  }
+
+  const parsed = EnvSchema.parse(normalizedEnv);
+  const isBuildPhase = normalizedEnv.NEXT_PHASE === "phase-production-build";
   const isExplicitPreviewMock = parsed.ALLOW_PREVIEW_MOCK === "true";
 
   if (parsed.NODE_ENV === "production" && !isBuildPhase && !isExplicitPreviewMock) {
