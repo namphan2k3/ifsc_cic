@@ -6,7 +6,15 @@ import { contractsService } from "@/features/contracts/service";
 import { licenseKeysService } from "@/features/license-keys/service";
 import { AdminHandoverDocsClient } from "@/components/admin/handover-docs/admin-handover-docs-client";
 
-export default async function AdminHandoverDocsPage() {
+interface AdminHandoverDocsPageProps {
+  searchParams?: {
+    docId?: string;
+  };
+}
+
+export default async function AdminHandoverDocsPage({
+  searchParams,
+}: AdminHandoverDocsPageProps) {
   const session = getServerAdminSession();
   if (!session) {
     redirect("/admin/login");
@@ -44,6 +52,7 @@ export default async function AdminHandoverDocsPage() {
       nextBbbgPreview={nextBbbgPreview}
       nextGxnPreview={nextGxnPreview}
       canManage={canManage}
+      initialSelectedDocId={searchParams?.docId ?? null}
     />
   );
 }

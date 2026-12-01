@@ -6,9 +6,18 @@ import { contractsService } from "@/features/contracts/service";
 import { productsService } from "@/features/products/service";
 import { keyPoolService } from "@/features/key-pool/service";
 import { catalogsService } from "@/features/catalogs/service";
+import { customerContactsService } from "@/features/customer-contacts/service";
 import { AdminCustomerKeysClient } from "@/components/admin/customer-keys/admin-customer-keys-client";
 
-export default async function AdminCustomerKeysPage() {
+interface AdminCustomerKeysPageProps {
+  searchParams?: {
+    quickHandover?: string;
+  };
+}
+
+export default async function AdminCustomerKeysPage({
+  searchParams,
+}: AdminCustomerKeysPageProps) {
   const session = getServerAdminSession();
   if (!session) {
     redirect("/admin/login");
@@ -17,25 +26,35 @@ export default async function AdminCustomerKeysPage() {
   const canManage =
     session.role === "super_admin" || session.role === "license_operator";
 
-  const [initialKeys, customers, contracts, products, inStockPool, licenseTypes] =
-    await Promise.all([
-      licenseKeysService.listCustomerKeys(),
-      customersService.listCustomers(),
-      contractsService.listContracts(),
-      productsService.listProducts(),
-      keyPoolService.listKeyPool({ status: "in_stock" }, { maskKeys: !canManage }),
-      catalogsService.listCatalogs({ catalogType: "license_type" }),
-    ]);
+  const [
+    initialKeys,
+    customers,
+    contracts,
+    products,
+    inStockPool,
+    licenseTypes,
+    portalAccounts,
+  ] = await Promise.all([
+    licenseKeysService.listCustomerKeys(),
+    customersService.listCustomers(),
+    contractsService.listContracts(),
+    productsService.listProducts(),
+    keyPoolService.listKeyPool({ status: "in_stock" }, { maskKeys: !canManage }),
+    catalogsService.listCatalogs({ catalogType: "license_type" }),
+    customerContactsService.listPortalAccounts(),
+  ]);
 
   return (
     <AdminCustomerKeysClient
       initialKeys={initialKeys}
-      customers={customers}
+      initialCustomers={customers}
       initialContracts={contracts}
       products={products}
       initialInStockPool={inStockPool}
+      initialPortalAccounts={portalAccounts}
       licenseTypeOptions={licenseTypes.filter((c) => c.isActive).map((c) => c.name)}
       canManage={canManage}
+      initialQuickHandoverOpen={canManage && searchParams?.quickHandover === "1"}
     />
   );
 }

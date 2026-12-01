@@ -35,6 +35,7 @@ interface AdminHandoverDocsClientProps {
   nextBbbgPreview: string;
   nextGxnPreview: string;
   canManage: boolean;
+  initialSelectedDocId?: string | null;
 }
 
 const STATUS_BADGE_CLASS: Record<HandoverDocStatus, string> = {
@@ -59,6 +60,7 @@ export function AdminHandoverDocsClient({
   nextBbbgPreview,
   nextGxnPreview,
   canManage,
+  initialSelectedDocId,
 }: AdminHandoverDocsClientProps) {
   const [docs, setDocs] = React.useState<HandoverDocumentListItem[]>(initialDocs);
   const [activeBbbgKeyIds, setActiveBbbgKeyIds] = React.useState<Set<string>>(
@@ -67,9 +69,15 @@ export function AdminHandoverDocsClient({
   const [search, setSearch] = React.useState("");
   const [typeFilter, setTypeFilter] = React.useState<HandoverDocType | "all">("all");
   const [statusFilter, setStatusFilter] = React.useState<HandoverDocStatus | "all">("all");
-  const [selectedId, setSelectedId] = React.useState<string>(
-    initialDocs[0]?.doc.id ?? "",
-  );
+  const [selectedId, setSelectedId] = React.useState<string>(() => {
+    if (
+      initialSelectedDocId &&
+      initialDocs.some((d) => d.doc.id === initialSelectedDocId)
+    ) {
+      return initialSelectedDocId;
+    }
+    return initialDocs[0]?.doc.id ?? "";
+  });
   const [createOpen, setCreateOpen] = React.useState(false);
   const [replaceTarget, setReplaceTarget] =
     React.useState<HandoverDocumentListItem | null>(null);

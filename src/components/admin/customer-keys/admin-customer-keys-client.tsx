@@ -1,16 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
-  AlertTriangle,
-  CheckCircle2,
   Copy,
   Download,
   Eye,
-  KeyRound,
-  MonitorOff,
   Plus,
   Search,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -23,42 +21,63 @@ import type { Customer } from "@/features/customers/schema";
 import type { ContractListItem } from "@/features/contracts/schema";
 import type { Product } from "@/features/products/schema";
 import type { KeyPoolListItem } from "@/features/key-pool/schema";
+import type { PortalAccountListItem } from "@/features/customer-contacts/schema";
+import type { QuickHandoverResult } from "@/features/quick-handover/schema";
 import {
   downloadCustomerKeysCsv,
   formatKeyDate,
   VENDOR_BADGE_CLASS,
 } from "./customer-keys-helpers";
+import { CustomerKeysKpiStrip } from "./customer-keys-kpi-strip";
 import { IssueCustomerKeysDrawer } from "./issue-customer-keys-drawer";
 import { CustomerKeyDetailDrawer } from "./customer-key-detail-drawer";
+import { QuickHandoverDrawer } from "./quick-handover-drawer";
 
 interface AdminCustomerKeysClientProps {
   initialKeys: LicenseKeyListItem[];
-  customers: Customer[];
+  initialCustomers: Customer[];
   initialContracts: ContractListItem[];
   products: Product[];
   initialInStockPool: KeyPoolListItem[];
+  initialPortalAccounts: PortalAccountListItem[];
   licenseTypeOptions: string[];
   canManage: boolean;
+  initialQuickHandoverOpen?: boolean;
 }
 
 export function AdminCustomerKeysClient({
   initialKeys,
-  customers,
+  initialCustomers,
   initialContracts,
   products,
   initialInStockPool,
+  initialPortalAccounts,
   licenseTypeOptions,
   canManage,
+  initialQuickHandoverOpen = false,
 }: AdminCustomerKeysClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [keys, setKeys] = React.useState<LicenseKeyListItem[]>(initialKeys);
+  const [customers, setCustomers] = React.useState<Customer[]>(initialCustomers);
   const [contracts, setContracts] = React.useState<ContractListItem[]>(initialContracts);
   const [inStockPool, setInStockPool] = React.useState<KeyPoolListItem[]>(initialInStockPool);
+  const [portalAccounts, setPortalAccounts] = React.useState<PortalAccountListItem[]>(
+    initialPortalAccounts,
+  );
   const [search, setSearch] = React.useState("");
   const [productFilter, setProductFilter] = React.useState("all");
   const [contractFilter, setContractFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState<LicenseVendorStatus | "all">("all");
   const [issueOpen, setIssueOpen] = React.useState(false);
+  const [quickOpen, setQuickOpen] = React.useState(initialQuickHandoverOpen);
   const [detailTarget, setDetailTarget] = React.useState<LicenseKeyListItem | null>(null);
+
+  React.useEffect(() => {
+    if (canManage && searchParams.get("quickHandover") === "1") {
+      setQuickOpen(true);
+    }
+  }, [canManage, searchParams]);
 
   const stats = React.useMemo(() => {
     let activeTotal = 0;
@@ -113,9 +132,11 @@ export function AdminCustomerKeysClient({
 
   async function refreshRelatedStockAndContracts() {
     try {
-      const [poolRes, contractsRes] = await Promise.all([
+      const [poolRes, contractsRes, customersRes, portalRes] = await Promise.all([
         fetch("/api/admin/key-pool?status=in_stock"),
         fetch("/api/admin/contracts"),
+        fetch("/api/admin/customers"),
+        fetch("/api/admin/portal-accounts"),
       ]);
       if (poolRes.ok) {
         const poolJson = (await poolRes.json()) as { data?: KeyPoolListItem[] };
@@ -127,9 +148,34 @@ export function AdminCustomerKeysClient({
         };
         if (contractJson.data) setContracts(contractJson.data);
       }
+      if (customersRes.ok) {
+        const custJson = (await customersRes.json()) as { data?: Customer[] };
+        if (custJson.data) setCustomers(custJson.data);
+      }
+      if (portalRes.ok) {
+        const portalJson = (await portalRes.json()) as {
+          data?: PortalAccountListItem[];
+        };
+        if (portalJson.data) setPortalAccounts(portalJson.data);
+      }
     } catch {
       // Non-blocking background sync
     }
+  }
+
+  function handleQuickHandoverOpenChange(nextOpen: boolean) {
+    setQuickOpen(nextOpen);
+    if (!nextOpen && searchParams.get("quickHandover") === "1") {
+      router.replace("/admin/customer-keys", { scroll: false });
+    }
+  }
+
+  function handleQuickHandoverCompleted(result: QuickHandoverResult) {
+    setKeys((prev) => [...result.issuedKeys, ...prev]);
+    if (result.customerCreated) {
+      setCustomers((prev) => [result.customer, ...prev]);
+    }
+    void refreshRelatedStockAndContracts();
   }
 
   async function handleCopy(keyCode: string) {
@@ -163,61 +209,34 @@ export function AdminCustomerKeysClient({
             <span>Xuất Excel</span>
           </button>
           {canManage ? (
-            <button
-              type="button"
-              onClick={() => setIssueOpen(true)}
-              className="btn-primary-cic inline-flex items-center gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>Cấp Key / Rút kho</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setIssueOpen(true)}
+                className="btn-secondary-cic inline-flex items-center gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.75} />
+                <span>Cấp Key / Rút kho</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickOpen(true)}
+                className="btn-primary-cic inline-flex items-center gap-1.5"
+              >
+                <Zap className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Bàn giao Key nhanh</span>
+              </button>
+            </>
           ) : null}
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Đang cấp hiệu lực</span>
-            <KeyRound className="h-4 w-4 text-brand-500" strokeWidth={1.75} />
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
-            {stats.activeTotal}
-          </div>
-          <div className="mt-1 text-[12px] text-slate-500">Không tính mã đã thu hồi</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Đang hoạt động</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
-            {stats.activated}
-          </div>
-          <div className="mt-1 text-[12px] text-emerald-700">Đã kích hoạt hợp lệ</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Sắp hạn / Hết hạn</span>
-            <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.75} />
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
-            {stats.expiringOrExpired}
-          </div>
-          <div className="mt-1 text-[12px] text-amber-700">Cần theo dõi gia hạn</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Chưa khai báo máy</span>
-            <MonitorOff className="h-4 w-4 text-slate-400" strokeWidth={1.75} />
-          </div>
-          <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
-            {stats.unassignedPc}
-          </div>
-          <div className="mt-1 text-[12px] text-slate-500">Chờ IT khách điền tên máy</div>
-        </div>
-      </div>
+      <CustomerKeysKpiStrip
+        activeTotal={stats.activeTotal}
+        activated={stats.activated}
+        expiringOrExpired={stats.expiringOrExpired}
+        unassignedPc={stats.unassignedPc}
+      />
 
       {/* Filter Bar + Grid */}
       <div className="rounded-xl border border-slate-200 bg-white">
@@ -425,6 +444,18 @@ export function AdminCustomerKeysClient({
           setKeys((prev) => [...created, ...prev]);
           void refreshRelatedStockAndContracts();
         }}
+      />
+
+      <QuickHandoverDrawer
+        open={quickOpen}
+        onOpenChange={handleQuickHandoverOpenChange}
+        customers={customers}
+        contracts={contracts}
+        products={products}
+        inStockPool={inStockPool}
+        portalAccounts={portalAccounts}
+        licenseTypeOptions={licenseTypeOptions}
+        onCompleted={handleQuickHandoverCompleted}
       />
 
       <CustomerKeyDetailDrawer

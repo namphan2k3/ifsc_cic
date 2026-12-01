@@ -1,7 +1,7 @@
 # Đặc Tả Nghiệp Vụ Phase 3 — Kho Keys, Cấp Key, Wizard 1 Chạm & Văn Bản NĐ 30
 
 > [!IMPORTANT]
-> - **Trạng thái:** 🟢 **ĐÃ CHỐT ĐẶC TẢ BA** — Sẵn sàng dựng HTML Prototype duyệt giao diện trước khi lập trình tuần tự từng mốc (`Mốc 3.1 → 3.4`).
+> - **Trạng thái:** ✅ **HOÀN THÀNH 100% (`Mốc 3.1 → 3.4`)** — Đã hoàn tất Kho dữ liệu Keys (`Smart Paste`), Danh sách Key Khách hàng (`FIFO` + Thu hồi/Trả Kho), Wizard `⚡ Bàn giao Key nhanh` 1 chạm, Biên bản & Giấy xác nhận NĐ 30 (`PDF`/`.docx`), và Trang xác thực QR công khai (`/verify/[code]`).
 > - **Tài liệu gốc dùng chung:** Xem Sổ Quyết Định Nghiệp Vụ (`BD-01` → `BD-14`) tại [`docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`](../10-dac-ta-nghiep-vu-tung-man-hinh.md).
 > - **Ánh xạ dữ liệu 1–1 (`4.6 key_pool`, `4.7 license_keys`, `4.8 handover_documents`):** [`docs/02-data-model.md`](../02-data-model.md).
 > - **Quy chuẩn Biểu mẫu Nhà nước NĐ 30/2020/NĐ-CP:** [`docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md`](../09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md).
