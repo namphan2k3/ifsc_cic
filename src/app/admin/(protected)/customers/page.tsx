@@ -2,7 +2,11 @@ import { redirect } from "next/navigation";
 import { getServerAdminSession } from "@/lib/auth/server-session";
 import { customersService } from "@/features/customers/service";
 import { customerContactsService } from "@/features/customer-contacts/service";
+import { contractsService } from "@/features/contracts/service";
+import { licenseKeysService } from "@/features/license-keys/service";
 import type { CustomerContact } from "@/features/customer-contacts/schema";
+import type { ContractListItem } from "@/features/contracts/schema";
+import type { LicenseKeyListItem } from "@/features/license-keys/schema";
 import { AdminCustomersClient } from "@/components/admin/customers/admin-customers-client";
 
 export default async function AdminCustomersPage() {
@@ -11,15 +15,34 @@ export default async function AdminCustomersPage() {
     redirect("/admin/login");
   }
 
-  const customers = await customersService.listCustomers();
+  const [customers, allContracts, allKeys] = await Promise.all([
+    customersService.listCustomers(),
+    contractsService.listContracts(),
+    licenseKeysService.listCustomerKeys(),
+  ]);
+
   const contactEntries = await Promise.all(
-    customers.map(async (c) => [
-      c.id,
-      await customerContactsService.listContactsByCustomerId(c.id),
-    ] as const),
+    customers.map(
+      async (c) =>
+        [c.id, await customerContactsService.listContactsByCustomerId(c.id)] as const,
+    ),
   );
   const contactsByCustomer: Record<string, CustomerContact[]> =
     Object.fromEntries(contactEntries);
+
+  const contractsByCustomer: Record<string, ContractListItem[]> = {};
+  for (const row of allContracts) {
+    const list = contractsByCustomer[row.contract.customerId] ?? [];
+    list.push(row);
+    contractsByCustomer[row.contract.customerId] = list;
+  }
+
+  const keysByCustomer: Record<string, LicenseKeyListItem[]> = {};
+  for (const row of allKeys) {
+    const list = keysByCustomer[row.key.customerId] ?? [];
+    list.push(row);
+    keysByCustomer[row.key.customerId] = list;
+  }
 
   const canManage =
     session.role === "super_admin" || session.role === "license_operator";
@@ -28,6 +51,8 @@ export default async function AdminCustomersPage() {
     <AdminCustomersClient
       initialCustomers={customers}
       contactsByCustomer={contactsByCustomer}
+      contractsByCustomer={contractsByCustomer}
+      keysByCustomer={keysByCustomer}
       canManage={canManage}
     />
   );

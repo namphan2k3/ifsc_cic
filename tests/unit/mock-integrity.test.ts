@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import productsData from "@/mocks/data/products.json";
+import customersData from "@/mocks/data/customers.json";
+import contactsData from "@/mocks/data/customer-contacts.json";
+import contractsData from "@/mocks/data/contracts.json";
+import keyPoolData from "@/mocks/data/key-pool.json";
+import licenseKeysData from "@/mocks/data/license-keys.json";
+import handoverDocsData from "@/mocks/data/handover-documents.json";
+
+/**
+ * Automated Referential Integrity Guardrail (`BD-15` in `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`):
+ * Guarantees all mock JSON datasets remain 100% relationally linked so client demos
+ * behave identically to the real PostgreSQL schema with zero orphaned IDs or count mismatches.
+ */
+describe("Mock Data Cross-Entity Referential Integrity (BD-15)", () => {
+  const productIds = new Set(productsData.map((p) => p.id));
+  const customerIds = new Set(customersData.map((c) => c.id));
+  const contractMap = new Map(contractsData.map((c) => [c.id, c]));
+  const contractItemMap = new Map(
+    contractsData.flatMap((c) => c.items.map((it) => [it.id, { contract: c, item: it }])),
+  );
+  const licenseKeyMap = new Map(licenseKeysData.map((k) => [k.id, k]));
+  const docMap = new Map(handoverDocsData.map((d) => [d.id, d]));
+
+  it("ensures every customer_contact points to an existing customer", () => {
+    for (const contact of contactsData) {
+      expect(customerIds.has(contact.customerId)).toBe(true);
+    }
+  });
+
+  it("ensures every contract & contract_item links to valid customer/product and matches actual issued license_keys count 1-to-1", () => {
+    for (const contract of contractsData) {
+      expect(customerIds.has(contract.customerId)).toBe(true);
+      for (const item of contract.items) {
+        if (item.productId) {
+          expect(productIds.has(item.productId)).toBe(true);
+        }
+        const actualActiveKeys = licenseKeysData.filter(
+          (k) =>
+            k.contractId === contract.id &&
+            k.contractItemId === item.id &&
+            k.vendorStatus !== "revoked",
+        ).length;
+        expect(item.issuedCount).toBe(actualActiveKeys);
+      }
+    }
+  });
+
+  it("ensures every key_pool row links to a valid product and any allocated key matches license_keys 1-to-1", () => {
+    for (const row of keyPoolData) {
+      expect(productIds.has(row.productId)).toBe(true);
+      if (row.poolStatus === "allocated") {
+        expect(row.allocatedLicenseKeyId).not.toBeNull();
+        const linked = row.allocatedLicenseKeyId
+          ? licenseKeyMap.get(row.allocatedLicenseKeyId)
+          : undefined;
+        expect(linked).toBeDefined();
+        expect(linked?.keyCode).toBe(row.keyCode);
+        expect(linked?.productId).toBe(row.productId);
+      }
+    }
+  });
+
+  it("ensures every license_key links to valid customer, product, contract, and matching contract_item", () => {
+    for (const key of licenseKeysData) {
+      expect(customerIds.has(key.customerId)).toBe(true);
+      if (key.productId) {
+        expect(productIds.has(key.productId)).toBe(true);
+      }
+      if (key.contractId) {
+        const contract = contractMap.get(key.contractId);
+        expect(contract).toBeDefined();
+        expect(contract?.customerId).toBe(key.customerId);
+      }
+      if (key.contractItemId) {
+        const ref = contractItemMap.get(key.contractItemId);
+        expect(ref).toBeDefined();
+        expect(ref?.contract.id).toBe(key.contractId);
+        expect(ref?.item.productId).toBe(key.productId);
+      }
+    }
+  });
+
+  it("ensures every handover_document links to valid customer, contract, keys, and replacement doc", () => {
+    for (const doc of handoverDocsData) {
+      expect(customerIds.has(doc.customerId)).toBe(true);
+      if (doc.contractId) {
+        const contract = contractMap.get(doc.contractId);
+        expect(contract).toBeDefined();
+        expect(contract?.customerId).toBe(doc.customerId);
+      }
+      for (const kid of doc.licenseKeyIds) {
+        const key = licenseKeyMap.get(kid);
+        expect(key).toBeDefined();
+        expect(key?.customerId).toBe(doc.customerId);
+      }
+      if (doc.replacesDocId) {
+        const oldDoc = docMap.get(doc.replacesDocId);
+        expect(oldDoc).toBeDefined();
+        expect(oldDoc?.customerId).toBe(doc.customerId);
+        expect(oldDoc?.docStatus).toBe("revoked");
+      }
+    }
+  });
+});

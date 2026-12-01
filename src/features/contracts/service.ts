@@ -2,6 +2,7 @@ import "server-only";
 import {
   getContractRepository,
   getCustomerRepository,
+  getHandoverDocumentRepository,
 } from "@/lib/repo-factory";
 import { normalizeContractCode } from "@/lib/erp-seam";
 import {
@@ -32,16 +33,27 @@ function buildContractListItem(
 
 export const contractsService = {
   async listContracts(filter?: ContractFilter): Promise<ContractListItem[]> {
-    const [contracts, customers] = await Promise.all([
+    const [contracts, customers, allDocs] = await Promise.all([
       getContractRepository().findAll(filter),
       getCustomerRepository().findAll(),
+      getHandoverDocumentRepository().findAll(),
     ]);
     const customerMap = new Map(customers.map((c) => [c.id, c]));
+    const docsCountByContractId = new Map<string, number>();
+    for (const d of allDocs) {
+      if (d.contractId) {
+        docsCountByContractId.set(
+          d.contractId,
+          (docsCountByContractId.get(d.contractId) ?? 0) + 1,
+        );
+      }
+    }
 
     return contracts.map((contract) => {
       const cust = customerMap.get(contract.customerId);
+      const liveDocsCount = docsCountByContractId.get(contract.id) ?? 0;
       return buildContractListItem(
-        contract,
+        { ...contract, docsCount: liveDocsCount },
         cust?.companyName ?? "Đơn vị không xác định",
         cust?.taxCode ?? "—",
       );

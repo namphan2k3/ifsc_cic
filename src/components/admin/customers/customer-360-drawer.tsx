@@ -23,6 +23,8 @@ import {
   type TaxCodeLookupResult,
 } from "@/features/customers/schema";
 import type { CustomerContact } from "@/features/customer-contacts/schema";
+import type { ContractListItem } from "@/features/contracts/schema";
+import type { LicenseKeyListItem } from "@/features/license-keys/schema";
 import { Customer360RelatedTabs } from "./customer-360-related-tabs";
 import { CustomerRepAndOwnerSection } from "./customer-rep-owner-section";
 
@@ -31,6 +33,8 @@ interface Customer360DrawerProps {
   onOpenChange: (open: boolean) => void;
   editingCustomer: Customer | null;
   contacts: CustomerContact[];
+  contracts: ContractListItem[];
+  licenseKeys: LicenseKeyListItem[];
   canManage: boolean;
   onSaved: (customer: Customer, isNew: boolean) => void;
 }
@@ -42,6 +46,8 @@ export function Customer360Drawer({
   onOpenChange,
   editingCustomer,
   contacts,
+  contracts,
+  licenseKeys,
   canManage,
   onSaved,
 }: Customer360DrawerProps) {
@@ -449,7 +455,12 @@ export function Customer360Drawer({
           />
         </form>
       ) : (
-        <Customer360RelatedTabs activeTab={activeTab} contacts={contacts} />
+        <Customer360RelatedTabs
+          activeTab={activeTab}
+          contacts={contacts}
+          contracts={contracts}
+          licenseKeys={licenseKeys}
+        />
       )}
     </SlideOverPanel>
   );

@@ -46,3 +46,18 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **`DROP-01`** | ~~**T6.2 — Phân hệ Báo cáo & Xuất Báo cáo Kiểm kê Tài sản Phần mềm PDF (`IT Asset Audit Report`)**~~ *(từng nêu ở mục `2.7` của `docs/09` và `T6.2` của `docs/07`)* | Web CUBA cũ không có phân hệ Báo cáo riêng; nhân sự CIC và IT khách hàng không dùng báo cáo cứng mà chỉ cần lọc nhanh rồi xuất Excel tự tổng hợp theo mẫu riêng. | Nút **Xuất Excel/CSV 1 chạm** theo bộ lọc hiện tại đặt trực tiếp trên các bảng danh sách (`/admin/customers`, `/admin/customer-keys`, `/portal/cic-keys`, `/portal/internal-keys`). | **0 ảnh hưởng code/DB:** Không có route, không có bảng SQL, không có menu Sidebar hay quyền RBAC nào phụ thuộc. Đã cập nhật đồng bộ trên `docs/05`, `docs/07`, `docs/09`. |
 | **`DROP-02`** | ~~**Trường Đại lý mua riêng (`buyer_customer_id`) trên Form Hợp đồng**~~ *(tham chiếu `BD-01`)* | Làm rối form nhập Hợp đồng hàng ngày khi 95%+ đơn vị chỉ cần 01 khách hàng thụ hưởng chính. | Form chỉ hiển thị 01 trường Khách hàng chính (`customer_id`). | **0 ảnh hưởng code/DB:** Cột `buyer_customer_id` trong SQL vẫn giữ `NULL` làm khớp nối dự phòng nếu sau này đồng bộ `CIC ERP`. |
+
+---
+
+## 4. Quy Chuẩn Toàn Vẹn Liên Kết Mock Data Phục Vụ Demo Khách Hàng (`BD-15`)
+
+> [!IMPORTANT]
+> **Mục tiêu:** Trong giai đoạn hoàn thiện giao diện & nghiệp vụ trước khi nối PostgreSQL thật (Phase 5), toàn bộ dữ liệu mẫu (`src/mocks/data/*.json` và các `globalThis` Mock Store) **BẮT BUỘC liên kết chéo chuẩn quan hệ như Database thật** để Chủ sản phẩm có thể đem đi **demo trọn luồng cho khách hàng chốt chức năng** mà không có số liệu lệch hay màn hình giả tĩnh.
+
+1. **Toàn vẹn khóa ngoại 100% (0 ID mồ côi):** Mọi `customerId`, `contractId`, `contractItemId`, `productId`, `allocatedLicenseKeyId`, `licenseKeyIds`, `replacesDocId` trong mọi file JSON mẫu bắt buộc tồn tại thực sự ở bảng đích tương ứng.
+2. **Số lượng khớp thực tế 1–1:** `contract_items.issuedCount` trong seed bắt buộc bằng đúng số lượng bản ghi `license_keys` còn hiệu lực (`vendorStatus !== "revoked"`) gắn với `contractItemId` đó; `key_pool.allocatedLicenseKeyId` bắt buộc khớp đúng mã `keyCode` và `productId` ở `license_keys`.
+3. **Tính toán liên bảng động (Live Join, cấm hardcode tĩnh):**
+   - `licenseKeysService` tự động tính `linkedIssuedDocs` trực tiếp từ `handover_documents` (`docStatus === "issued"`).
+   - `contractsService` tự động tính `docsCount` trực tiếp từ `handover_documents`.
+   - Ngăn trượt 360° Khách hàng (`/admin/customers`) hiển thị trực tiếp danh sách Key, Hợp đồng & Tài khoản Portal thật đang liên kết với đơn vị đó.
+4. **Kiểm tra tự động qua `ci:gate`:** File kiểm thử `tests/unit/mock-integrity.test.ts` chạy tự động trong `npm run ci:gate` và **chặn ngay** nếu bất kỳ chỉnh sửa mock data nào làm gãy khóa ngoại hoặc lệch số liệu giữa các màn hình.

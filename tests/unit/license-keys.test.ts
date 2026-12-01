@@ -11,7 +11,8 @@ import { licenseKeysService } from "@/features/license-keys/service";
 const CUSTOMER_PC_TG = "33333333-3333-4333-8333-333333333301";
 const CUSTOMER_PC_BT = "33333333-3333-4333-8333-333333333303";
 const CONTRACT_TG = "55555555-5555-4555-8555-555555555501";
-const CONTRACT_ITEM_TG = "55555555-5555-4555-8555-555555555601"; // qty 20, issued 18 (ENJICAD v2025)
+const CONTRACT_ITEM_TG = "55555555-5555-4555-8555-555555555601"; // qty 3, issued 1 (ENJICAD v2025)
+const CONTRACT_ITEM_TG_SKP = "55555555-5555-4555-8555-555555555604"; // qty 2, issued 2 (SKETCHUP 12M v2026)
 const CONTRACT_BT = "55555555-5555-4555-8555-555555555503";
 const CONTRACT_ITEM_BT = "55555555-5555-4555-8555-555555555603"; // qty 5, issued 0 (SKETCHUP 12M v2026)
 const PRODUCT_ENJICAD = "11111111-1111-4111-8111-111111111101";
@@ -134,10 +135,10 @@ describe("License Keys service & Mốc 3.2 business rules", () => {
     const afterRaw = await getLicenseKeyRepository().findById(keyId);
     expect(afterRaw?.checkinTokenHash).toBeNull();
 
-    // Verify contract issuedCount decremented 18 -> 17
+    // Verify contract issuedCount decremented 2 -> 1 on SKETCHUP contract item
     const contract = await getContractRepository().findById(CONTRACT_TG);
-    const item = contract?.items.find((i) => i.id === CONTRACT_ITEM_TG);
-    expect(item?.issuedCount).toBe(17);
+    const item = contract?.items.find((i) => i.id === CONTRACT_ITEM_TG_SKP);
+    expect(item?.issuedCount).toBe(1);
 
     // Verify pool row returned to in_stock and can be re-issued to Customer B without Unique error!
     const poolRow = await getKeyPoolRepository().findById(

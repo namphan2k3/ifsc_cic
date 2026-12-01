@@ -51,7 +51,7 @@ describe("Contracts Service, BR-2.5.1..6 Guards & SQL Mapping (Mốc 2.5)", () =
   });
 
   it("enforces BR-2.5.5 immutability guards when contract already has issued keys", async () => {
-    const existingId = "55555555-5555-4555-8555-555555555501"; // has 18 issued keys & 1 doc
+    const existingId = "55555555-5555-4555-8555-555555555501"; // has 3 issued keys (1 enjiCAD + 2 SketchUp) & 1 doc
 
     // 1. Block cancellation
     await expect(
@@ -99,12 +99,18 @@ describe("Contracts Service, BR-2.5.1..6 Guards & SQL Mapping (Mốc 2.5)", () =
           id: "55555555-5555-4555-8555-555555555601",
           productId: "11111111-1111-4111-8111-111111111101",
           productNameSnapshot: "Phần mềm enjiCAD 2025 PRO Perpetual",
-          quantity: 15,
+          quantity: 3,
+        },
+        {
+          id: "55555555-5555-4555-8555-555555555604",
+          productId: "11111111-1111-4111-8111-111111111102",
+          productNameSnapshot: "Phần mềm SketchUp Studio – 12 tháng",
+          quantity: 1,
         },
       ],
     });
     expect(updated.hasOverIssuedItem).toBe(true);
-    expect(updated.totalQuantity).toBe(15);
+    expect(updated.totalQuantity).toBe(4);
   });
 
   it("maps SQL cic_license.contracts & contract_items snake_case rows 1-to-1", () => {

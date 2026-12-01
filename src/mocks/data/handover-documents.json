@@ -19,7 +19,7 @@
     "senderAuthNote": null,
     "receiverRepName": "Lê Hữu Đức",
     "receiverRepTitle": "Giám đốc",
-    "receiverItContact": "Trần Văn Minh – it.admin@pctiengiang.vn",
+    "receiverItContact": "Phạm Hoàng Nam – it.admin@pctiengiang.vn",
     "customerSnapshot": {
       "companyName": "CÔNG TY ĐIỆN LỰC TIỀN GIANG",
       "taxCode": "0300942001-020",
@@ -84,7 +84,7 @@
     "senderAuthNote": null,
     "receiverRepName": "Nguyễn Minh Dũng",
     "receiverRepTitle": "Phó Giám đốc Ban",
-    "receiverItContact": "banqlda2@hanoi.gov.vn",
+    "receiverItContact": "Lê Thị Mai – vanthu@banqlda2.gov.vn",
     "customerSnapshot": {
       "companyName": "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2",
       "taxCode": "0107565690",
@@ -101,13 +101,16 @@
         "version": "2025",
         "licenseTypeLabel": "Standalone (Đơn máy)",
         "unitLabel": "Bộ",
-        "quantity": 8,
+        "quantity": 2,
         "keyDisplay": null,
         "validityLabel": "Vĩnh viễn",
         "warrantyInfo": "Bảo trì 12 tháng"
       }
     ],
-    "licenseKeyIds": [],
+    "licenseKeyIds": [
+      "66666666-6666-4666-8666-666666666604",
+      "66666666-6666-4666-8666-666666666606"
+    ],
     "docStatus": "revoked",
     "revokedReason": "Cập nhật lại họ tên Giám đốc Ban ký nhận theo quyết định bổ nhiệm mới",
     "revokedAt": "2026-10-08T09:15:00.000Z",
@@ -135,7 +138,7 @@
     "senderAuthNote": null,
     "receiverRepName": "Trần Quang Vinh",
     "receiverRepTitle": "Giám đốc Ban",
-    "receiverItContact": "banqlda2@hanoi.gov.vn",
+    "receiverItContact": "Lê Thị Mai – vanthu@banqlda2.gov.vn",
     "customerSnapshot": {
       "companyName": "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG SỐ 2",
       "taxCode": "0107565690",
@@ -152,13 +155,16 @@
         "version": "2025",
         "licenseTypeLabel": "Standalone (Đơn máy)",
         "unitLabel": "Bộ",
-        "quantity": 8,
+        "quantity": 2,
         "keyDisplay": null,
         "validityLabel": "Vĩnh viễn",
         "warrantyInfo": "Bảo trì 12 tháng"
       }
     ],
-    "licenseKeyIds": ["66666666-6666-4666-8666-666666666604"],
+    "licenseKeyIds": [
+      "66666666-6666-4666-8666-666666666604",
+      "66666666-6666-4666-8666-666666666606"
+    ],
     "docStatus": "issued",
     "revokedReason": null,
     "revokedAt": null,

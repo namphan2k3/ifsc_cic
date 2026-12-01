@@ -20,17 +20,23 @@ import {
   type EntityType,
 } from "@/features/customers/schema";
 import type { CustomerContact } from "@/features/customer-contacts/schema";
+import type { ContractListItem } from "@/features/contracts/schema";
+import type { LicenseKeyListItem } from "@/features/license-keys/schema";
 import { Customer360Drawer } from "./customer-360-drawer";
 
 interface AdminCustomersClientProps {
   initialCustomers: Customer[];
   contactsByCustomer: Record<string, CustomerContact[]>;
+  contractsByCustomer: Record<string, ContractListItem[]>;
+  keysByCustomer: Record<string, LicenseKeyListItem[]>;
   canManage: boolean;
 }
 
 export function AdminCustomersClient({
   initialCustomers,
   contactsByCustomer,
+  contractsByCustomer,
+  keysByCustomer,
   canManage,
 }: AdminCustomersClientProps) {
   const [customers, setCustomers] = React.useState<Customer[]>(initialCustomers);
@@ -422,6 +428,8 @@ export function AdminCustomersClient({
         onOpenChange={setDrawerOpen}
         editingCustomer={editingCustomer}
         contacts={editingCustomer ? (contactsByCustomer[editingCustomer.id] ?? []) : []}
+        contracts={editingCustomer ? (contractsByCustomer[editingCustomer.id] ?? []) : []}
+        licenseKeys={editingCustomer ? (keysByCustomer[editingCustomer.id] ?? []) : []}
         canManage={canManage}
         onSaved={handleSaved}
       />

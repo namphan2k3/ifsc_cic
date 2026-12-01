@@ -2,6 +2,7 @@ import "server-only";
 import {
   getContractRepository,
   getCustomerRepository,
+  getHandoverDocumentRepository,
   getKeyPoolRepository,
   getLicenseKeyRepository,
   getProductRepository,
@@ -26,11 +27,12 @@ function toSafeKey(key: LicenseKey) {
 }
 
 async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
-  const [customers, contracts, products, poolItems] = await Promise.all([
+  const [customers, contracts, products, poolItems, issuedDocs] = await Promise.all([
     getCustomerRepository().findAll(),
     getContractRepository().findAll(),
     getProductRepository().findAll(),
     getKeyPoolRepository().findAll(),
+    getHandoverDocumentRepository().findAll({ docStatus: "issued" }),
   ]);
 
   const customerMap = new Map(customers.map((c) => [c.id, c]));
@@ -40,6 +42,15 @@ async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
   for (const p of poolItems) {
     if (p.allocatedLicenseKeyId) {
       poolByKeyId.set(p.allocatedLicenseKeyId, p.id);
+    }
+  }
+
+  const issuedDocsByKeyId = new Map<string, string[]>();
+  for (const doc of issuedDocs) {
+    for (const kid of doc.licenseKeyIds) {
+      const list = issuedDocsByKeyId.get(kid) ?? [];
+      list.push(doc.docNumber);
+      issuedDocsByKeyId.set(kid, list);
     }
   }
 
@@ -53,8 +64,10 @@ async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
       key.vendorStatus === "initialized" &&
       key.activatedAt === null;
 
+    const liveLinkedDocs = issuedDocsByKeyId.get(key.id) ?? [];
+
     return {
-      key: toSafeKey(key),
+      key: toSafeKey({ ...key, linkedIssuedDocs: liveLinkedDocs }),
       companyName: customer?.companyName ?? "Khách hàng không xác định",
       taxCode: customer?.taxCode ?? "—",
       contractCode: contract?.contractCode ?? null,
