@@ -45,7 +45,7 @@ const INITIAL_ROLE_MATRIX: RoleConfig[] = [
         delete: true,
         exportDoc: true,
         special: true,
-        specialTooltip: "Kiểm tra trực tiếp OpenAPI hãng GstarCAD / enjiCAD",
+        specialTooltip: "Kiểm tra trực tiếp qua OpenAPI hãng (khi bật tích hợp)",
       },
       {
         moduleKey: "pool",
@@ -119,7 +119,7 @@ const INITIAL_ROLE_MATRIX: RoleConfig[] = [
         delete: false,
         exportDoc: true,
         special: true,
-        specialTooltip: "Kiểm tra trực tiếp OpenAPI hãng GstarCAD / enjiCAD",
+        specialTooltip: "Kiểm tra trực tiếp qua OpenAPI hãng (khi bật tích hợp)",
       },
       {
         moduleKey: "pool",

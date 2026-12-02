@@ -22,22 +22,26 @@ Việc đồng bộ với `CIC ERP` sẽ được thực hiện ở giai đoạn
 
 ---
 
-## 2. Tích Hợp Kiểm Tra Hạn Bản Quyền Đa Hãng (Chạy Ngay Từ Giai Đoạn Đầu)
+## 2. Cơ Chế Tính Hạn Bản Quyền Thực Tế (Vận Hành Độc Lập 100%, Không Phụ Thuộc API Hãng)
 
-### 2.1. Nhóm 1 – Tích hợp OpenAPI Hãng (Tùy chọn Bật/Tắt – `expiry_mode = 'vendor_api'`)
-- **Công tắc Bật/Tắt độc lập (`BD-18`)**: Lưu tại `cic_license.system_settings` (`vendor_gstarcad_config.enabled`). Nếu công ty không còn phân phối GstarCAD hoặc không dùng bất kỳ OpenAPI hãng nào, chỉ cần gạt **Tắt (`enabled = false`)** tại `/admin/integrations`: hệ thống tự động ẩn các nút gọi API hãng trên UI, bỏ qua Pha A trong Cron Worker và vẫn chạy trọn vẹn Pha B (tính hạn theo ngày nội bộ + nhắc hạn Email).
-- **Endpoints của hãng (khi bật cho GstarCAD / enjiCAD)**:
-  - Lấy khóa công khai RSA: `https://openapi.gstarcad.net/openapi/v1/sn/clientrsa`
-  - Truy vấn thông tin Serial Key: `https://openapi.gstarcad.net/openapi/v1/sn/query`
-- **Thông tin cấu hình**: `accessKeyId` và `accessKeySecret` (mã hóa AES-256-GCM trong `system_settings`).
-- **Ánh xạ dữ liệu trả về**:
-  - Cập nhật vào `license_keys` (hoặc `key_pool`): `vendor_status` (`Initialized` $\rightarrow$ `initialized`, `Activated` $\rightarrow$ `activated`, `Expired` $\rightarrow$ `expired`), `activated_at` (`firstActiveTime`), `expired_at` (`invalidTime`), `last_checked_at`.
-  - Lưu trọn bộ >20 trường thông số kỹ thuật hãng trả về (`licenseType`, `encryptionType`, `nodeCount`, `servicePeriod`, `inventoryArchiveCode`, `productCode`, `versionCode`, `languageCodes`, `freeUpgrade`, `downwardToVersion`, `remainderYears`, `createTime`, `firstActiveTime`, `invalidTime`...) vào `key_check_logs.raw_payload` để hiển thị trên tab **Lịch sử Key**.
+> [!IMPORTANT]
+> **Nguyên tắc thực tế thương mại (`BD-16` & `BD-18`):**
+> - Trên **Hợp đồng thương mại** lúc ký chỉ ghi **thời lượng gói** (VD: *12 tháng / 24 tháng*), chưa chốt ngày bắt đầu và ngày kết thúc cụ thể.
+> - **Web Quản lý License** là nơi chốt lịch hạn thực tế tại thời điểm bàn giao Key & lập Biên bản bàn giao (`Ngày bàn giao + số tháng gói = Ngày hết hạn`).
+> - Hệ thống **không phụ thuộc bất kỳ API hãng nào** và **không gắn cứng tên phần mềm/hãng cụ thể**; cổng OpenAPI bên thứ 3 là tính năng mở rộng **tắt mặc định** (`vendor_api_config.enabled = false`).
 
-### 2.2. Nhóm 2 – Các Hãng Tính Hạn Theo Gói Hợp Đồng (`expiry_mode = 'fixed_months'`)
-- Áp dụng cho *Trimble (SketchUp), Bentley (Plaxis), HTRI, Rowbyte, Autodesk...*:
-  - Khi cấp Key mới mà không nhập tay ngày hết hạn cụ thể, hệ thống tự tính `expired_at = issued_at + default_duration_months` (VD: `+12 tháng`).
-  - Hàng ngày Worker tự động chuyển `vendor_status` sang `expiring_soon` khi còn `<= 30 ngày` và `expired` khi quá hạn.
+### 2.1. Nhóm 1 – Thuê Bao Tính Hạn Từ Ngày Bàn Giao (`expiry_mode = 'fixed_months'` – Mặc định chính)
+- Áp dụng cho các phần mềm thuê bao theo năm/tháng (đồng hồ hạn chạy liên tục kể từ ngày phát hành/bàn giao bản quyền, không phụ thuộc thời điểm người dùng mở máy cài đặt thực tế):
+  - Khi bàn giao Key mà không sửa tay ngày hết hạn, hệ thống tự tính `expired_at = issued_at + default_duration_months` (kẹp ngày cuối tháng chuẩn lịch `BD-11`, luôn cho phép nhân viên điều chỉnh tay trước khi lưu).
+  - Trên **Biên bản bàn giao (`BBBG-CIC`)** và **Trang QR (`/verify/[code]`)** bắt buộc in rõ `Từ DD/MM/YYYY đến DD/MM/YYYY` kèm chú thích pháp lý để tránh hiểu nhầm khi khách cài muộn.
+  - Hàng ngày Worker (Pha B) tự động đồng bộ `vendor_status` sang `expiring_soon` khi còn `<= 30 ngày` và `expired` khi quá hạn, cấp dữ liệu cho Email nhắc gia hạn.
 
-### 2.3. Nhóm 3 – Bản Quyền Vĩnh Viễn (`expiry_mode = 'perpetual'`)
-- Không đặt hạn khóa key; hệ thống theo dõi mốc `365 ngày` và `730 ngày` kể từ `activated_at` (hoặc `issued_at`) để gửi Email chăm sóc và giới thiệu nâng cấp phiên bản mới.
+### 2.2. Nhóm 2 – Bản Quyền Mua Đứt Vĩnh Viễn (`expiry_mode = 'perpetual'`)
+- Áp dụng cho phần mềm mua đứt vĩnh viễn / khóa cứng USB Dongle:
+  - Không đặt hạn khóa phần mềm (`expired_at = NULL`, in `Vĩnh viễn` kèm hạn bảo trì/nâng cấp nếu có).
+  - Hệ thống theo dõi mốc `+365 ngày` và `+730 ngày` kể từ ngày bàn giao/kích hoạt để gửi Email chăm sóc khách hàng và giới thiệu nâng cấp phiên bản mới.
+
+### 2.3. Nhóm 3 – Cổng OpenAPI Hãng Bên Thứ 3 (`expiry_mode = 'vendor_api'` – Tùy chọn, Tắt mặc định)
+- **Công tắc Bật/Tắt độc lập (`BD-18`)**: Lưu tại `cic_license.system_settings` (`vendor_api_config.enabled`, mặc định `false`).
+- Khi **Tắt** (trạng thái mặc định): ẩn hoàn toàn nút kiểm tra hãng trên Kho Keys, khóa nút kiểm tra trên Chi tiết Key kèm thông báo, Dashboard hiển thị *Tính hạn nội bộ (OpenAPI hãng: Tắt)*, Cron Worker tự bỏ qua Pha A và vẫn chạy trọn vẹn Pha B.
+- Khi **Bật** (nếu trong tương lai có hãng đối tác hoặc phần mềm tự phát triển cung cấp API kiểm tra trạng thái): hỗ trợ cấu hình Base URL + khóa xác thực mã hóa AES-256-GCM trong `/admin/integrations`, lưu log phản hồi vào `key_check_logs.raw_payload` và tuân thủ `No-Null-Overwrite` (`BR-5.2.1`).

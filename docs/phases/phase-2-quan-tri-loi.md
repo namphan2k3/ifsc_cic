@@ -31,7 +31,7 @@
   - `BR-2.2.2`: **Ràng buộc logic Cơ chế hạn (`expiryMode`)**:
     - Nếu chọn `perpetual` (*Vĩnh viễn*): tự động ẩn/xóa `defaultDurationMonths = null`.
     - Nếu chọn `fixed_months` (*Tự tính theo số tháng*): khuyến nghị/bắt buộc nhập `defaultDurationMonths` (gợi ý nhanh `12`, `24`, `36` tháng lấy từ `catalogs.duration_preset`).
-    - Nếu chọn `vendor_api` (*OpenAPI Hãng*): hiện nhãn giải thích qua `<InfoTooltip />` rằng hệ thống tự đối chiếu hạn thực tế từ API hãng (GstarCAD/enjiCAD).
+    - Nếu chọn `vendor_api` (*OpenAPI Hãng — Tùy chọn*): hiện nhãn giải thích qua `<InfoTooltip />` rằng chỉ dùng khi bật tích hợp OpenAPI đối tác trong Kết nối & Cấu hình.
   - `BR-2.2.3`: **Bảo mật URL Download Hub**: `installerUrl` và `guideUrl` nếu có nhập **bắt buộc bắt đầu bằng `https://`** (chặn `http://`, `javascript:`, link sai định dạng). Cho phép để trống (`null`).
   - `BR-2.2.4`: **Chống mất dữ liệu khi danh mục cũ bị ẩn**: Nếu sản phẩm đang gắn một `vendorName` đã bị tạm ẩn ở `/admin/catalogs`, khi mở form Sửa vẫn giữ giá trị cũ trong dropdown (kèm chú thích `(đã ẩn)`) để không làm trắng trường khi lưu.
 - **RBAC:** `super_admin`, `license_operator` (Xem + Thêm/Sửa/Ẩn-Hiện); `sales_viewer` (Chỉ xem).

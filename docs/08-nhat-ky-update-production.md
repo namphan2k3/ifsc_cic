@@ -30,10 +30,10 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
-## [2026-12-02] – Triển khai Mốc 5.2 (OpenAPI GstarCAD/enjiCAD, Mã hóa AES-256-GCM, `key-check-logs` & Cron Worker Quét Hạn Đa Hãng)
+## [2026-12-02] – Triển khai Mốc 5.2 (Cổng OpenAPI Hãng Tùy Chọn Tắt Mặc Định `BD-18`, Mã hóa AES-256-GCM, `key-check-logs` & Cron Worker Quét Hạn)
 - **Phạm vi thay đổi:**
   - Xây dựng tiện ích mã hóa bí mật `src/lib/crypto-settings.ts` (AES-256-GCM ngẫu nhiên IV 12B + AuthTag 16B, chống ghi đè chuỗi che `••••` `BR-5.2.3`) và xác thực Cron Bearer token theo thời gian hằng `crypto.timingSafeEqual` (`Chốt chặn 10`).
-  - Xây dựng tầng Adapter `src/lib/integrations/vendor-api/` gồm `GstarCadHttpAdapter` (gọi `openapi.gstarcad.net/openapi/v1/sn/{clientrsa,query}`, cache khóa RSA 15 phút, timeout cứng 8s, retry tối đa 1 lần với 429/502/503/504) và `GstarCadMockAdapter` (mô phỏng đầy đủ 4 kịch bản + 22 trường kỹ thuật).
+  - Xây dựng tầng Adapter trung lập `src/lib/integrations/vendor-api/` gồm `VendorOpenApiHttpAdapter` (cache khóa RSA 15 phút, timeout cứng 8s, retry tối đa 1 lần với 429/502/503/504) và `VendorOpenApiMockAdapter` (mô phỏng 4 kịch bản) — **mặc định TẮT (`vendor_api_config.enabled = false`)** để hệ thống chạy độc lập hoàn toàn theo ngày hạn chốt lúc bàn giao (`BD-18`).
   - Xây dựng 3 thực thể 5 file chuẩn `system-settings`, `key-check-logs`, `integration-sync-logs` và các API: `GET/POST /api/admin/customer-keys/[id]/{check-logs,check-vendor}`, `POST /api/admin/key-pool/[id]/check-vendor`, `POST /api/admin/integrations/run-vendor-sync` (`202 Accepted`), `GET /api/admin/integrations/sync-logs/[id]`, và Worker định kỳ `POST /api/internal/jobs/sync-vendor-keys` (chặn cứng `404 JSON` trên `PORTAL_HOSTNAME` bởi `src/middleware.ts`).
   - Áp dụng đồng bộ toàn bộ chốt chặn nghiệp vụ: `BR-5.2.1` (`No-Null-Overwrite`), `BR-5.2.2` (chặn Key thu hồi / tự quản lý / không phải `vendor_api`), `BR-5.2.4` (khóa chống chạy chồng chéo `409 Conflict` + tự dọn lock treo > 15 phút), và `BR-5.2.5` (`Smart Diff Logging` không ghi dòng lặp khi Cron không có biến động).
 - **Biến môi trường (`.env.production`):** Bắt buộc thiết lập cố định `SETTINGS_ENCRYPTION_KEY` (`>= 32` ký tự, không tự ý đổi sau khi đã lưu secret) và `CRON_SECRET` (`>= 32` ký tự) để lịch Cron hệ thống gọi nội bộ `POST /api/internal/jobs/sync-vendor-keys`.

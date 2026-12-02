@@ -1,17 +1,20 @@
 import "server-only";
-import { GstarCadHttpAdapter } from "./gstarcad-http.adapter";
-import { GstarCadMockAdapter } from "./gstarcad-mock.adapter";
-import type { GstarCadAdapterConfig, VendorKeyCheckAdapter } from "./types";
+import { VendorOpenApiHttpAdapter } from "./vendor-openapi-http.adapter";
+import { VendorOpenApiMockAdapter } from "./vendor-openapi-mock.adapter";
+import type { VendorKeyCheckAdapter, VendorOpenApiConfig } from "./types";
 
-export function createGstarCadAdapter(
-  config: GstarCadAdapterConfig,
+export function createVendorOpenApiAdapter(
+  config: VendorOpenApiConfig,
 ): VendorKeyCheckAdapter {
   if (config.mode === "live") {
-    return new GstarCadHttpAdapter(config);
+    return new VendorOpenApiHttpAdapter(config);
   }
-  return new GstarCadMockAdapter(config);
+  return new VendorOpenApiMockAdapter(config);
 }
 
 export * from "./types";
-export { GstarCadHttpAdapter, clearGstarCadRsaCacheForTest } from "./gstarcad-http.adapter";
-export { GstarCadMockAdapter } from "./gstarcad-mock.adapter";
+export {
+  VendorOpenApiHttpAdapter,
+  clearVendorOpenApiRsaCacheForTest,
+} from "./vendor-openapi-http.adapter";
+export { VendorOpenApiMockAdapter } from "./vendor-openapi-mock.adapter";

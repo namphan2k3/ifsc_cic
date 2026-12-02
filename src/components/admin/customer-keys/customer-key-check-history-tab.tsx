@@ -171,7 +171,7 @@ export function CustomerKeyCheckHistoryTab({
           <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
             <History className="h-4 w-4 text-slate-500" strokeWidth={1.75} />
             <span>Đối chiếu trạng thái qua OpenAPI hãng</span>
-            <InfoTooltip content="Chỉ các sản phẩm cấu hình cơ chế OpenAPI hãng (VD: enjiCAD / GstarCAD) và chưa bị thu hồi mới hỗ trợ truy vấn trực tiếp. Mọi lượt kiểm tra thủ công đều lưu đầy đủ thông số kỹ thuật vào lịch sử." />
+            <InfoTooltip content="Tính năng tùy chọn: chỉ áp dụng khi bật tích hợp OpenAPI hãng trong Kết nối & Cấu hình và sản phẩm thuộc nhóm đồng bộ OpenAPI. Nếu không dùng API hãng, hệ thống vận hành hoàn toàn theo ngày hạn chốt lúc bàn giao." />
           </div>
 
           <button

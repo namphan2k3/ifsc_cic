@@ -139,7 +139,7 @@ describe("Contracts Service, BR-2.5.1..6 Guards & SQL Mapping (Mốc 2.5)", () =
           contract_id: "66666666-6666-4666-8666-666666666601",
           product_id: "11111111-1111-4111-8111-111111111101",
           product_name_snapshot: "enjiCAD 2025 PRO",
-          vendor_supplier: "Gstarsoft",
+          vendor_supplier: "enjiCAD Software",
           delivery_method: "Điện tử",
           version: "2025",
           license_duration_label: "Vĩnh viễn",

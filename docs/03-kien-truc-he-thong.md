@@ -21,7 +21,7 @@ flowchart TB
     subgraph Storage["Tầng Lưu trữ & Tích hợp Ngoài"]
         MockJSON["Mock JSON\n(src/mocks/data/*.json)"]
         Postgres["PostgreSQL / Supabase\n(Schema cô lập: cic_license)"]
-        GstarAPI["OpenAPI Hãng GstarCAD\n(openapi.gstarcad.net)"]
+        VendorAPI["OpenAPI Hãng Bên Thứ 3\n(Tùy chọn — Tắt mặc định)"]
         ErpAPI["CIC ERP API (Tùy chọn Phase 2)\n(01 API Hợp đồng Phần mềm)"]
         SMTP["SMTP Mail Server"]
     end
@@ -32,7 +32,7 @@ flowchart TB
     Services --> RepoFactory
     RepoFactory -->|mock| MockJSON
     RepoFactory -->|db| Postgres
-    Services <--> GstarAPI
+    Services <--> VendorAPI
     Services <-- ErpAPI
     Services --> SMTP
 ```
@@ -62,7 +62,7 @@ flowchart TB
 
 ## 4. Ba Tác Vụ Chạy Ngầm (`Background Workers`)
 1. **Worker 1 – Kiểm tra Trạng thái & Hạn Bản quyền (`key-expiry-checker`)**:
-   - Với các key thuộc sản phẩm có `expiry_mode = 'vendor_api'` (GstarCAD/enjiCAD) và chưa kết thúc vòng đời: Chia theo lô nhỏ (batch 20–30 key/lần, có delay chống Rate Limit) gọi RSA OpenAPI `openapi.gstarcad.net`, cập nhật `vendor_status`, `activated_at`, `expired_at` và ghi vào `key_check_logs`.
+   - **Pha B (luôn chạy mặc định)**: Quét toàn bộ Key CIC có `expired_at` theo gói hợp đồng, tự động chuyển trạng thái `activated` → `expiring_soon` → `expired` phục vụ nhắc hạn. **Pha A (chỉ chạy khi bật `vendor_api_config.enabled = true`)**: Quét theo lô đối chiếu OpenAPI hãng bên thứ 3 nếu đối tác cung cấp API.
    - Với các key có `expiry_mode = 'fixed_months'` (SketchUp, Plaxis, HTRI...): Tự động cập nhật `vendor_status` sang `expiring_soon` (khi còn `<= 30` ngày) hoặc `expired` (khi `now() > expired_at`).
 2. **Worker 2 – Gom nhóm & Gửi Email Nhắc hạn (`email-digest-dispatcher`)**:
    - Chạy hàng tối theo lịch cấu hình. Quét các key chạm mốc ngày nhắc hạn (`-60, -30, 0, +30` ngày so với `expired_at`, hoặc `+365, +730` ngày sau `activated_at`) mà chưa gửi thông báo ở mốc đó.

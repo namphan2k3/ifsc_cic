@@ -318,7 +318,7 @@ export function KeyPoolSmartPasteDrawer({
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="VD: Lô nhập Gstarsoft đợt 2"
+                placeholder="VD: Lô nhập kho đợt 2"
                 className="input-cic"
               />
             </div>

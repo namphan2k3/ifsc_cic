@@ -1,5 +1,5 @@
 import "server-only";
-import { createGstarCadAdapter } from "@/lib/integrations/vendor-api";
+import { createVendorOpenApiAdapter } from "@/lib/integrations/vendor-api";
 import { computeEffectiveVendorStatus } from "@/lib/license-status";
 import {
   getKeyCheckLogRepository,
@@ -76,18 +76,18 @@ export const keyCheckLogsService = {
 
     if (!product || product.expiryMode !== "vendor_api") {
       throw new VendorCheckBadRequestError(
-        "Sản phẩm này không dùng cơ chế đồng bộ OpenAPI hãng (chỉ áp dụng cho sản phẩm loại OpenAPI hãng như enjiCAD / GstarCAD).",
+        "Sản phẩm này không dùng cơ chế đồng bộ OpenAPI hãng (chỉ áp dụng cho sản phẩm cấu hình OpenAPI hãng).",
       );
     }
 
-    const runtime = await systemSettingsService.getRuntimeGstarCadAdapterConfig();
+    const runtime = await systemSettingsService.getRuntimeVendorApiAdapterConfig();
     if (!runtime.enabled) {
       throw new VendorCheckBadRequestError(
-        "Kết nối OpenAPI hãng GstarCAD / enjiCAD hiện đang tạm tắt trong Cài đặt Tích hợp.",
+        "Tích hợp OpenAPI hãng hiện đang Tắt trong Kết nối & Cấu hình (Hệ thống đang vận hành theo ngày hạn nội bộ).",
       );
     }
 
-    const adapter = createGstarCadAdapter(runtime.adapterConfig);
+    const adapter = createVendorOpenApiAdapter(runtime.adapterConfig);
     const result = await adapter.querySerialKey(key.keyCode);
     const checkedAt = new Date().toISOString();
 
@@ -171,14 +171,14 @@ export const keyCheckLogsService = {
       );
     }
 
-    const runtime = await systemSettingsService.getRuntimeGstarCadAdapterConfig();
+    const runtime = await systemSettingsService.getRuntimeVendorApiAdapterConfig();
     if (!runtime.enabled) {
       throw new VendorCheckBadRequestError(
-        "Kết nối OpenAPI hãng GstarCAD / enjiCAD hiện đang tạm tắt trong Cài đặt Tích hợp.",
+        "Tích hợp OpenAPI hãng hiện đang Tắt trong Kết nối & Cấu hình.",
       );
     }
 
-    const adapter = createGstarCadAdapter(runtime.adapterConfig);
+    const adapter = createVendorOpenApiAdapter(runtime.adapterConfig);
     const result = await adapter.querySerialKey(item.keyCode);
 
     if (result.ok && result.vendorStatus) {

@@ -165,7 +165,7 @@ export function CatalogDrawer({
               <FilledInput
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="VD: GSTARCAD"
+                placeholder="VD: VENDOR_CODE"
                 required
                 className="uppercase tabular-nums"
               />
@@ -190,7 +190,7 @@ export function CatalogDrawer({
             <FilledInput
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VD: Gstarsoft (GstarCAD / enjiCAD)"
+              placeholder="VD: Tên hãng / Nhà cung cấp phần mềm"
               required
             />
           </FieldGroup>

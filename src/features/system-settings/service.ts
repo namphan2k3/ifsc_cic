@@ -6,25 +6,25 @@ import {
   maskSecret,
 } from "@/lib/crypto-settings";
 import { getSystemSettingRepository } from "@/lib/repo-factory";
-import type { GstarCadAdapterConfig } from "@/lib/integrations/vendor-api";
+import type { VendorOpenApiConfig } from "@/lib/integrations/vendor-api";
 import {
-  VendorGstarCadStoredConfigSchema,
-  VendorGstarCadUpdateInputSchema,
-  type VendorGstarCadPublicConfig,
-  type VendorGstarCadStoredConfig,
+  VendorApiStoredConfigSchema,
+  VendorApiUpdateInputSchema,
+  type VendorApiPublicConfig,
+  type VendorApiStoredConfig,
 } from "./schema";
 
-async function loadStoredGstarCad(): Promise<{
-  stored: VendorGstarCadStoredConfig;
+async function loadStoredVendorApi(): Promise<{
+  stored: VendorApiStoredConfig;
   updatedBy: string | null;
   updatedAt: string | null;
 }> {
-  const row = await getSystemSettingRepository().findByKey("vendor_gstarcad_config");
-  const parsed = VendorGstarCadStoredConfigSchema.safeParse(row?.valueJson ?? {});
+  const row = await getSystemSettingRepository().findByKey("vendor_api_config");
+  const parsed = VendorApiStoredConfigSchema.safeParse(row?.valueJson ?? {});
   return {
     stored: parsed.success
       ? parsed.data
-      : VendorGstarCadStoredConfigSchema.parse({}),
+      : VendorApiStoredConfigSchema.parse({}),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -32,10 +32,10 @@ async function loadStoredGstarCad(): Promise<{
 
 export const systemSettingsService = {
   /**
-   * Returns masked GstarCAD OpenAPI settings safe for Admin UI (`BR-5.2.3`).
+   * Returns masked optional Vendor OpenAPI settings safe for Admin UI (`BR-5.2.3`, `BD-18`).
    */
-  async getPublicGstarCadConfig(): Promise<VendorGstarCadPublicConfig> {
-    const { stored, updatedBy, updatedAt } = await loadStoredGstarCad();
+  async getPublicVendorApiConfig(): Promise<VendorApiPublicConfig> {
+    const { stored, updatedBy, updatedAt } = await loadStoredVendorApi();
     return {
       enabled: stored.enabled,
       mode: stored.mode,
@@ -53,15 +53,15 @@ export const systemSettingsService = {
   },
 
   /**
-   * Returns decrypted runtime config for server-side Vendor API adapter ONLY.
+   * Returns decrypted runtime config for server-side Vendor OpenAPI adapter ONLY.
    */
-  async getRuntimeGstarCadAdapterConfig(): Promise<{
+  async getRuntimeVendorApiAdapterConfig(): Promise<{
     enabled: boolean;
     batchLimit: number;
     concurrency: number;
-    adapterConfig: GstarCadAdapterConfig;
+    adapterConfig: VendorOpenApiConfig;
   }> {
-    const { stored } = await loadStoredGstarCad();
+    const { stored } = await loadStoredVendorApi();
     return {
       enabled: stored.enabled,
       batchLimit: stored.batchLimit,
@@ -77,20 +77,20 @@ export const systemSettingsService = {
   },
 
   /**
-   * Updates GstarCAD config with AES-256-GCM encryption and mask-overwrite guard (`BR-5.2.3`).
+   * Updates optional Vendor OpenAPI config with AES-256-GCM encryption and mask-overwrite guard (`BR-5.2.3`).
    */
-  async updateGstarCadConfig(
+  async updateVendorApiConfig(
     rawInput: unknown,
     actorName: string,
-  ): Promise<VendorGstarCadPublicConfig> {
-    const parsed = VendorGstarCadUpdateInputSchema.safeParse(rawInput);
+  ): Promise<VendorApiPublicConfig> {
+    const parsed = VendorApiUpdateInputSchema.safeParse(rawInput);
     if (!parsed.success) {
       throw new Error(
-        parsed.error.issues[0]?.message ?? "Cấu hình OpenAPI GstarCAD không hợp lệ.",
+        parsed.error.issues[0]?.message ?? "Cấu hình OpenAPI hãng không hợp lệ.",
       );
     }
     const input = parsed.data;
-    const { stored: existing } = await loadStoredGstarCad();
+    const { stored: existing } = await loadStoredVendorApi();
 
     const nextKeyIdEncrypted = isMaskedSecretPlaceholder(input.accessKeyId)
       ? existing.accessKeyIdEncrypted
@@ -100,7 +100,7 @@ export const systemSettingsService = {
       ? existing.accessKeySecretEncrypted
       : encryptSecret(input.accessKeySecret ?? "");
 
-    const nextStored: VendorGstarCadStoredConfig = {
+    const nextStored: VendorApiStoredConfig = {
       enabled: input.enabled,
       mode: input.mode,
       baseUrl: input.baseUrl.replace(/\/+$/, ""),
@@ -112,11 +112,11 @@ export const systemSettingsService = {
     };
 
     await getSystemSettingRepository().upsert(
-      "vendor_gstarcad_config",
+      "vendor_api_config",
       nextStored,
       actorName,
     );
 
-    return this.getPublicGstarCadConfig();
+    return this.getPublicVendorApiConfig();
   },
 };

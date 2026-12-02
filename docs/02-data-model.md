@@ -45,7 +45,7 @@ erDiagram
 ### 3.1. Nhóm Danh Mục & Sản Phẩm
 1. **`cic_license.license_catalogs` (Danh mục thuộc tính động – Màn hình `/admin/catalogs`)**:
    - Kế thừa từ hệ thống cũ nhưng chuẩn hóa vào 1 bảng danh mục có phân loại `catalog_type`:
-     - `'vendor'` (*Hãng phần mềm: GstarCAD, Trimble, Bentley, HTRI...*)
+     - `'vendor'` (*Danh mục Hãng phần mềm / Nhà sản xuất quản lý động*)
      - `'software_category'` (*Loại phần mềm: CAD/CAM, Kết cấu/Địa kỹ thuật, BIM/3D...*)
      - `'license_type'` (*Kiểu license: BQ Đơn / Standalone, BQ Mạng / Network, Theo Email, USB Dongle...*)
      - `'duration_preset'` (*Thời hạn license: Vĩnh viễn, 12 tháng, 24 tháng, 36 tháng, Dùng thử 90 ngày...*)
@@ -87,7 +87,7 @@ erDiagram
    - *Cụm trường phân bổ nội bộ (IT Khách hàng cập nhật qua Inline Edit hoặc Kỹ sư điền qua Self-Checkin)*: `usage_status` (`unused` \| `in_use` \| `maintenance`), `pc_name` (*Tên máy/Mã tài sản*), `mac_address` (*Mã MAC*), `end_user_name`, `end_user_email`, `end_user_phone`, `department` (*Phòng ban*), `customer_note`, `updated_by_actor`.
    - *Cụm Token Kỹ sư Tự khai báo máy 1 lần (`Self-Checkin Link`)*: `checkin_token_hash` (`UNIQUE NULL` – băm SHA-256, tự xóa về `NULL` ngay khi kỹ sư gửi xong), `checkin_expires_at` (`TIMESTAMPTZ NULL`), `checkin_completed_at` (`TIMESTAMPTZ NULL`), `created_at`, `updated_at`.
 9. **`cic_license.key_check_logs` (Lịch sử kiểm tra API hãng)**:
-   - `id`, `license_key_id` (`FK`), `vendor_status`, `raw_payload` (`JSONB` lưu trọn bộ >20 trường phản hồi từ GstarCAD OpenAPI), `checked_by`, `checked_at`.
+   - `id`, `license_key_id` (`FK`), `vendor_status`, `raw_payload` (`JSONB` lưu phản hồi kỹ thuật khi bật cổng OpenAPI hãng tùy chọn), `checked_by`, `checked_at`.
 10. **`cic_license.support_requests` (Yêu cầu Hỗ trợ / Đổi máy – `/portal/support` & `/admin/support-requests`)**:
     - `id`, `ticket_code` (`UNIQUE`), `customer_id` (`FK`), `contact_id` (`FK NULL`), `license_key_id` (`FK NULL`), `request_type` (`deactivate_transfer` \| `activation_error` \| `renewal_quote` \| `other`), `subject`, `description`, `old_pc_info`, `new_pc_info`, `status` (`open` \| `processing` \| `resolved` \| `closed`), `admin_reply`, `handled_by`, `resolved_at`, `created_at`, `updated_at`.
 
@@ -274,4 +274,4 @@ erDiagram
 | `audit_logs.actor_type` / `actor_id` / `actor_name` | `actorType` / `actorId` / `actorName` | `admin`\|`portal`\|`system` | Đối tượng thực hiện |
 | `audit_logs.action` / `entity_type` / `entity_id` / `diff_summary` / `ip_address` | `action` / `entityType` / `entityId` / `diffSummary` / `ipAddress` | `TEXT` / `JSONB` (đã lọc ẩn mật khẩu/secret) | Hành động, Thực thể & Chi tiết thay đổi |
 | `integration_sync_logs.provider` / `sync_mode` / `status` / `records_*` / `error_details` / `triggered_by` | `provider` / `syncMode` / `status` / `recordsProcessed`... | `manual`\|`scheduled` / `running`\|`success`\|`partial`\|`failed` | Lịch sử chạy Cron OpenAPI / Email / ERP & Lock chống chồng chéo |
-| `system_settings.key` / `value_json` / `updated_by` / `updated_at` | `key` / `valueJson` / `updatedBy` / `updatedAt` | `TEXT PK` / `JSONB` (khóa nhạy cảm mã hóa AES-256-GCM) | Cấu hình SMTP, OpenAPI GstarCAD, CIC ERP & Cron |
+| `system_settings.key` / `value_json` / `updated_by` / `updated_at` | `key` / `valueJson` / `updatedBy` / `updatedAt` | `TEXT PK` / `JSONB` (khóa nhạy cảm mã hóa AES-256-GCM) | Cấu hình SMTP, OpenAPI hãng (tùy chọn), CIC ERP & Cron |

@@ -56,7 +56,7 @@ export default async function AdminCustomerKeysPage({
     keyPoolService.listKeyPool({ status: "in_stock" }, { maskKeys: !canManage }),
     catalogsService.listCatalogs({ catalogType: "license_type" }),
     customerContactsService.listPortalAccounts(),
-    systemSettingsService.getPublicGstarCadConfig(),
+    systemSettingsService.getPublicVendorApiConfig(),
   ]);
 
   return (

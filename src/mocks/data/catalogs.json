@@ -2,8 +2,8 @@
   {
     "id": "c1000000-0000-4000-8000-000000000001",
     "catalogType": "vendor",
-    "code": "GSTARCAD",
-    "name": "Gstarsoft (GstarCAD / enjiCAD)",
+    "code": "ENJICAD_VENDOR",
+    "name": "enjiCAD Software",
     "metaJson": { "note": "Hỗ trợ đối chiếu hạn trực tiếp qua OpenAPI hãng" },
     "sortOrder": 1,
     "isActive": true,

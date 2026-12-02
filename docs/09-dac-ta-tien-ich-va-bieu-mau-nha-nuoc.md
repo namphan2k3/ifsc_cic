@@ -93,8 +93,8 @@ với chi tiết như sau:
 ┌────┬──────────────────────┬─────────────┬─────┬────┬──────────────────┬──────────────┐
 │ TT │ Tên phần mềm & PB    │ Hãng / Kiểu │ ĐVT │ SL │ Mã License / TK  │ Thời hạn BQ  │
 ├────┼──────────────────────┼─────────────┼─────┼────┼──────────────────┼──────────────┤
-│ 01 │ Phần mềm enjiCAD     │ GstarCAD    │ Bộ  │ 05 │ [Full hoặc Che   │ Vĩnh viễn    │
-│    │ 2025 PRO             │ BQ Đơn      │     │    │  theo tùy chọn]  │ (BH 12 tháng)│
+│ 01 │ Phần mềm bản quyền   │ Hãng SX     │ Bộ  │ 05 │ [Full hoặc Che   │ Vĩnh viễn    │
+│    │ chuyên ngành v2026   │ BQ Đơn      │     │    │  theo tùy chọn]  │ (BH 12 tháng)│
 └────┴──────────────────────┴─────────────┴─────┴────┴──────────────────┴──────────────┘
 
 IV. THÔNG TIN CỔNG QUẢN LÝ TÀI SẢN BẢN QUYỀN & BỘ CÀI ĐẶT CHÍNH HÃNG

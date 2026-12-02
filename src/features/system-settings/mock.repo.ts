@@ -2,13 +2,18 @@ import "server-only";
 import type { SystemSettingRepository } from "./repository";
 import type { SystemSettingKey, SystemSettingRecord } from "./schema";
 
+/**
+ * Default standalone configuration (`BD-18`):
+ * Third-party Vendor OpenAPI is OFF by default so the system operates 100% independently
+ * using handover-based expiry (`fixed_months`) and perpetual tracking (`perpetual`).
+ */
 const DEFAULT_SETTINGS: SystemSettingRecord[] = [
   {
-    key: "vendor_gstarcad_config",
+    key: "vendor_api_config",
     valueJson: {
-      enabled: true,
+      enabled: false,
       mode: "sandbox",
-      baseUrl: "https://openapi.gstarcad.net",
+      baseUrl: "",
       accessKeyIdEncrypted: "",
       accessKeySecretEncrypted: "",
       timeoutMs: 8000,

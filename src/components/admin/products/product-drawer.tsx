@@ -247,7 +247,7 @@ export function ProductDrawer({
             <FilledInput
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VD: Phần mềm GstarCAD 2025 Professional"
+              placeholder="VD: Phần mềm kỹ thuật chuyên ngành 2026"
               required
             />
           </FieldGroup>
@@ -324,7 +324,7 @@ export function ProductDrawer({
             <FieldGroup
               label="Cơ chế theo dõi hạn"
               required
-              tooltip="OpenAPI Hãng dùng cho GstarCAD/enjiCAD để đồng bộ hạn thực tế tự động; Tự tính theo số tháng cộng hạn theo kỳ HĐ; Vĩnh viễn bỏ qua số tháng."
+              tooltip="Theo gói hợp đồng (mặc định): chốt hạn ngay = Ngày bàn giao + số tháng; Vĩnh viễn: bản quyền mua đứt không giới hạn thời gian; OpenAPI Hãng (tùy chọn): chỉ dùng khi đối tác có API kiểm tra trạng thái."
             >
               <FilledSelect
                 value={expiryMode}

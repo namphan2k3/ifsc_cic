@@ -3,8 +3,8 @@
 > [!IMPORTANT]
 > - **Trạng thái:** 🟢 **ĐÃ CHỐT BA SPEC CHI TIẾT** (Chờ duyệt rà soát cuối & dựng HTML Prototype trước khi lập trình).
 > - **Chiến lược triển khai đã chốt:**
->   1. **Đợt 1 — Hoàn thiện 100% Mock Demo vận hành đầy đủ (`Mốc 5.1 → 5.3 + Mốc 5.4A`)**: Dựng trọn bộ giao diện, dịch vụ, cơ chế kiểm tra hãng giả lập (`MockGstarCadAdapter`), máy gửi Email mô phỏng (`SimulatedMailer` có ghi `email_logs` & xem trước HTML) và Nhật ký Audit + Cấu hình Tích hợp để demo chốt toàn bộ nghiệp vụ với khách hàng.
->   2. **Đợt 2 — Chuyển đổi Hạ tầng Production (`Mốc 5.4B` — mở ngay sau khi khách chốt)**: Bật `DATA_SOURCE=db`, hoàn thiện 100% tầng `db.repo.ts` trên PostgreSQL schema `cic_license`, cắm adapter thật (`GstarCadHttpAdapter`, `NodemailerSmtpAdapter`) và công cụ Migrate từ file Excel/CSV xuất ra từ web CUBA `:8080` cũ.
+>   1. **Đợt 1 — Hoàn thiện 100% Mock Demo vận hành đầy đủ (`Mốc 5.1 → 5.3 + Mốc 5.4A`)**: Dựng trọn bộ giao diện, dịch vụ, cổng OpenAPI hãng tùy chọn có công tắc bật/tắt (`VendorOpenApiMockAdapter`, tắt mặc định theo `BD-18`), máy gửi Email mô phỏng (`SimulatedMailer` có ghi `email_logs` & xem trước HTML) và Nhật ký Audit + Cấu hình Tích hợp để demo chốt toàn bộ nghiệp vụ với khách hàng.
+>   2. **Đợt 2 — Chuyển đổi Hạ tầng Production (`Mốc 5.4B` — mở ngay sau khi khách chốt)**: Bật `DATA_SOURCE=db`, hoàn thiện 100% tầng `db.repo.ts` trên PostgreSQL schema `cic_license`, cắm adapter thật (`NodemailerSmtpAdapter`, `VendorOpenApiHttpAdapter` tùy chọn) và công cụ Migrate từ file Excel/CSV xuất ra từ web CUBA `:8080` cũ.
 > - **Tài liệu gốc dùng chung:** Xem Sổ Quyết Định (`BD-01` → `BD-16`) tại [`docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`](../10-dac-ta-nghiep-vu-tung-man-hinh.md), [`docs/02-data-model.md`](../02-data-model.md), [`docs/04-ui-design-system.md`](../04-ui-design-system.md), [`docs/05-bao-mat-va-kiem-soat-loi.md`](../05-bao-mat-va-kiem-soat-loi.md) và [`docs/06-tich-hop-erp-va-hang.md`](../06-tich-hop-erp-va-hang.md).
 
 ---
@@ -46,13 +46,13 @@
 
 ---
 
-## 2. Mốc 5.2 — Tích Hợp OpenAPI Hãng (GstarCAD / enjiCAD) & Worker Quét Hạn Đa Hãng
+## 2. Mốc 5.2 — Cổng OpenAPI Hãng Tùy Chọn (Tắt Mặc Định `BD-18`) & Worker Quét Hạn Định Kỳ
 
 ### 2.1. Kiến trúc Adapter & Thực thể `key-check-logs`
-- Tách tầng giao tiếp theo Adapter Pattern tại `src/lib/integrations/vendor-api/`:
+- Tách tầng giao tiếp theo Adapter Pattern tại `src/lib/integrations/vendor-api/` (**tắt mặc định `vendor_api_config.enabled = false`** để hệ thống chạy độc lập hoàn toàn không phụ thuộc API hãng nào):
   - `types.ts`: interface `VendorKeyCheckAdapter` (`testConnection()`, `querySerialKey(keyCode)`).
-  - `gstarcad-http.adapter.ts`: gọi `/openapi/v1/sn/clientrsa` (cache khóa RSA 15 phút) và `/openapi/v1/sn/query` với mã hóa payload RSA/HMAC theo tài liệu GstarCAD OpenAPI, timeout cứng `8.000 ms`, retry tối đa `1` lần khi gặp `429 / 502 / 503 / 504`.
-  - `gstarcad-mock.adapter.ts`: mô phỏng đầy đủ 4 kịch bản thực tế cho chế độ Mock/Sandbox (*Chờ kích hoạt*, *Đã kích hoạt + trả >20 trường kỹ thuật*, *Sắp hết hạn / Đã hết hạn*, *Lỗi kết nối hãng*).
+  - `vendor-openapi-http.adapter.ts`: adapter chuẩn RSA/HMAC tùy chọn cho đối tác có API kiểm tra serial (cache khóa RSA 15 phút, timeout cứng `8.000 ms`, retry tối đa `1` lần khi gặp `429 / 502 / 503 / 504`).
+  - `vendor-openapi-mock.adapter.ts`: mô phỏng đầy đủ 4 kịch bản thực tế cho chế độ Mock/Sandbox (*Chờ kích hoạt*, *Đã kích hoạt + trả 20 trường kỹ thuật*, *Sắp hết hạn / Đã hết hạn*, *Lỗi kết nối*).
 - Thực thể 5 file `src/features/key-check-logs/` (`schema.ts`, `repository.ts`, `mock.repo.ts`, `db.repo.ts`, `service.ts`) lưu lịch sử vào `cic_license.key_check_logs`.
 
 ### 2.2. Hai Luồng Thực Thi & API
@@ -73,7 +73,7 @@
   - Tuyệt đối không lấy `null` từ API hãng ghi đè làm mất `expired_at` đã chốt theo hợp đồng. Với Key vĩnh viễn có check hãng (như `enjiCAD Perpetual`), hãng trả `invalidTime = null` & `status = Activated` $\rightarrow$ chỉ cập nhật `activated_at = firstActiveTime`, `vendor_status = 'activated'`, `last_checked_at = NOW()`.
 - **`BR-5.2.2` — Cấm đụng vào Key đã thu hồi & Key tự quản lý**: Bỏ qua 100% bản ghi có `vendor_status === 'revoked'` hoặc `is_cic_provided === false`. Nếu nhân viên bấm *Kiểm tra ngay* trên sản phẩm không phải `vendor_api` (`fixed_months` / `perpetual`), trả `400 Bad Request` kèm thông báo rõ ràng.
 - **`BR-5.2.3` — Mã hóa bí mật AES-256-GCM & Chống ghi đè chuỗi che**:
-  - `accessKeyId` & `accessKeySecret` lưu trong `cic_license.system_settings` (key `vendor_gstarcad_config`) mã hóa bằng `src/lib/crypto-settings.ts` (**AES-256-GCM**, IV 12 bytes ngẫu nhiên, AuthTag 16 bytes, khóa dẫn xuất từ `SETTINGS_ENCRYPTION_KEY`).
+  - `accessKeyId` & `accessKeySecret` lưu trong `cic_license.system_settings` (key `vendor_api_config`, mặc định `enabled = false`) mã hóa bằng `src/lib/crypto-settings.ts` (**AES-256-GCM**, IV 12 bytes ngẫu nhiên, AuthTag 16 bytes, khóa dẫn xuất từ `SETTINGS_ENCRYPTION_KEY`).
   - API trả về UI chỉ trả dạng che (`••••1234`, kèm cờ `hasSecretConfigured: true`). Khi Admin lưu cấu hình mà để trống hoặc giữ nguyên chuỗi che `••••`, server **bắt buộc giữ nguyên secret cũ**, cấm ghi đè chuỗi mask vào DB.
 - **`BR-5.2.4` — Khóa chống chạy chồng chéo Nguyên tử ở tầng DB (`Partial Unique Index`)**:
   - Đánh **Partial Unique Index** trực tiếp lên `cic_license.integration_sync_logs` trong Migration `0004`:
@@ -156,7 +156,7 @@ Chia làm 2 đợt rõ ràng đúng chiến lược đã chốt:
    - Thực thể 5 file `src/features/system-settings/` (dùng chung bảng `cic_license.system_settings` + `integration_sync_logs`) kết hợp mã hóa **AES-256-GCM** (`src/lib/crypto-settings.ts`).
    - 4 khối cấu hình gọn, trực quan:
      - **SMTP Email Server**: Host, Port, Secure TLS, Username, Password (masked), From Name/Email, Test Redirect Email, nút **`Kiểm tra kết nối & Gửi email thử`**.
-     - **OpenAPI GstarCAD / enjiCAD**: Base URL, `accessKeyId`, `accessKeySecret` (masked), công tắc bật/tắt tự động & chế độ Sandbox, nút **`Kiểm tra RSA`** & **`Chạy đồng bộ ngay`**.
+     - **Cổng OpenAPI Hãng (Tùy chọn — Tắt mặc định)**: Công tắc Bật/Tắt, chế độ Sandbox/Live, Base URL, `accessKeyId`, `accessKeySecret` (masked), nút **`Kiểm tra kết nối`** & **`Chạy đồng bộ hạn ngay`**.
      - **Kết nối `CIC ERP` (Chờ sẵn Phase 6)**: công tắc *Chế độ Độc lập (Tắt)* / *Kết nối ERP*, API URL, Read-only Token (masked) — khóa chỉ lưu cấu hình chuẩn bị cho Phase 6.
      - **Lịch sử Chạy Đồng bộ (`integration_sync_logs`)**: bảng 20 lần chạy gần nhất (provider, manual/scheduled, status, số bản ghi xử lý/cập nhật, chi tiết lỗi).
 2. **Màn hình Nhật ký Audit (`/admin/audit-logs` — `super_admin`)**:
@@ -176,7 +176,7 @@ Chia làm 2 đợt rõ ràng đúng chiến lược đã chốt:
    - Đặt `options: "-c search_path=cic_license"` kèm tiền tố tường minh `cic_license.<table_name>` trên 100% câu SQL (`AGENTS.md` Mục 0).
    - Helper `withTransaction(fn)` chạy `BEGIN / COMMIT / ROLLBACK` trên cùng 1 `PoolClient` (dùng cho `withdrawFifo` với `FOR UPDATE SKIP LOCKED` `BD-08`, `Quick Handover`, `Import Commit`, và `One-Time Burn` `/checkin/[token]`).
 2. **Hoàn thiện 100% 14 `db.repo.ts`** & nâng cấp `GET /api/health` kiểm tra `SELECT 1` trên `cic_license` khi `DATA_SOURCE=db` (không lộ connection string).
-3. **Cắm Adapter Thật**: `GstarCadHttpAdapter` (RSA + `/sn/query`) và `NodemailerSmtpAdapter` (SMTP TLS/STARTTLS), cấu hình cron job gọi `/api/internal/jobs/sync-vendor-keys` (02:00) & `/api/internal/jobs/send-alert-emails` (07:30) bằng `CRON_SECRET`.
+3. **Cắm Adapter Thật**: `NodemailerSmtpAdapter` (SMTP TLS/STARTTLS) và `VendorOpenApiHttpAdapter` (chỉ bật nếu có đối tác cung cấp API), cấu hình cron job gọi `/api/internal/jobs/sync-vendor-keys` (02:00) & `/api/internal/jobs/send-alert-emails` (07:30) bằng `CRON_SECRET`.
 4. **Công cụ Migrate dữ liệu từ Excel/CSV Export của hệ thống CUBA `:8080` cũ (`scripts/migrate-legacy-8080.mjs`)**:
    - **`BR-5.4.3` — Bắt buộc 2 bước `--dry-run` $\rightarrow$ `--apply` & 100% Idempotent**:
      - Đọc thư mục chuẩn gồm 4 file CSV/Excel export từ web cũ: `products.csv`, `customers.csv`, `contacts.csv`, `license_keys.csv` (hỗ trợ cả Key CIC lẫn Key khách tự quản lý).

@@ -129,7 +129,7 @@ describe("Support Requests 2-Way Workflow, Anti-Duplicate, Capability RBAC & Key
       SUPER_ADMIN,
       {
         status: "resolved",
-        adminReply: "Đã reset kích hoạt thành công trên máy chủ Gstarsoft. Mời cài máy mới.",
+        adminReply: "Đã reset kích hoạt thành công trên máy chủ hãng. Mời cài máy mới.",
         keySyncAction: "clear_to_unused",
       },
     );

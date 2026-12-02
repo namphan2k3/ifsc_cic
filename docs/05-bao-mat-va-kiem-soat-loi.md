@@ -43,7 +43,7 @@ Tài liệu này đúc kết toàn bộ bài học kiểm toán bảo mật từ
 - Trong `src/lib/env.ts`, khi `NODE_ENV === "production"`: bắt buộc `DATA_SOURCE === "db"` và khai báo đủ `DATABASE_URL`, `ADMIN_SESSION_SECRET` (`>= 32` ký tự), `PORTAL_SESSION_SECRET` (`>= 32` ký tự, khác `ADMIN_SESSION_SECRET`). Thiếu bất kỳ biến nào phải dừng khởi động ngay, cấm fallback sang Mock.
 
 ### Chốt chặn 9 – Bảo Vệ Khóa Bí Mật Tích Hợp & An Toàn Partial Update
-- Khóa nhạy cảm trong `cic_license.system_settings` (SMTP password, GstarCAD secret, ERP token) mã hóa đối xứng **AES-256-GCM** bằng `SETTINGS_ENCRYPTION_KEY`.
+- Khóa nhạy cảm trong `cic_license.system_settings` (SMTP password, khóa OpenAPI đối tác tùy chọn, ERP token) mã hóa đối xứng **AES-256-GCM** bằng `SETTINGS_ENCRYPTION_KEY`.
 - Mọi thao tác `PATCH` (đặc biệt là `Inline Grid Editing` trên bảng Portal) chỉ cập nhật đúng trường gửi lên, cấm ghi đè `NULL` làm mất dữ liệu các cột khác.
 
 ### Chốt chặn 10 – Bảo Vệ Tác Vụ Ngầm (`/api/internal/jobs/**`)

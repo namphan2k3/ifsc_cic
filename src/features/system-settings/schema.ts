@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const SystemSettingKeyEnum = z.enum([
-  "vendor_gstarcad_config",
+  "vendor_api_config",
   "smtp_config",
   "cic_erp_config",
   "cron_config",
@@ -18,10 +18,10 @@ export const SystemSettingRecordSchema = z.object({
 
 export type SystemSettingRecord = z.infer<typeof SystemSettingRecordSchema>;
 
-export const VendorGstarCadStoredConfigSchema = z.object({
-  enabled: z.boolean().default(true),
+export const VendorApiStoredConfigSchema = z.object({
+  enabled: z.boolean().default(false),
   mode: z.enum(["sandbox", "live"]).default("sandbox"),
-  baseUrl: z.string().url().default("https://openapi.gstarcad.net"),
+  baseUrl: z.string().default(""),
   accessKeyIdEncrypted: z.string().default(""),
   accessKeySecretEncrypted: z.string().default(""),
   timeoutMs: z.number().int().min(1000).max(30000).default(8000),
@@ -29,14 +29,19 @@ export const VendorGstarCadStoredConfigSchema = z.object({
   concurrency: z.number().int().min(1).max(10).default(5),
 });
 
-export type VendorGstarCadStoredConfig = z.infer<
-  typeof VendorGstarCadStoredConfigSchema
->;
+export type VendorApiStoredConfig = z.infer<typeof VendorApiStoredConfigSchema>;
 
-export const VendorGstarCadUpdateInputSchema = z.object({
+export const VendorApiUpdateInputSchema = z.object({
   enabled: z.boolean(),
   mode: z.enum(["sandbox", "live"]),
-  baseUrl: z.string().trim().url("URL OpenAPI hãng không hợp lệ."),
+  baseUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^https?:\/\/.+/i.test(v),
+      "URL OpenAPI hãng phải bắt đầu bằng http:// hoặc https:// (hoặc để trống nếu chưa dùng).",
+    )
+    .default(""),
   accessKeyId: z.string().optional(),
   accessKeySecret: z.string().optional(),
   timeoutMs: z.number().int().min(1000).max(30000).optional(),
@@ -44,7 +49,7 @@ export const VendorGstarCadUpdateInputSchema = z.object({
   concurrency: z.number().int().min(1).max(10).optional(),
 });
 
-export interface VendorGstarCadPublicConfig {
+export interface VendorApiPublicConfig {
   enabled: boolean;
   mode: "sandbox" | "live";
   baseUrl: string;

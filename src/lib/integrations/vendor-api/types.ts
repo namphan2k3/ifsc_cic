@@ -2,7 +2,7 @@ export type VendorAdapterMode = "sandbox" | "live";
 
 export type VendorNormalizedStatus = "initialized" | "activated" | "expired";
 
-export interface GstarCadAdapterConfig {
+export interface VendorOpenApiConfig {
   mode: VendorAdapterMode;
   baseUrl: string;
   accessKeyId: string;
@@ -12,7 +12,7 @@ export interface GstarCadAdapterConfig {
 
 export interface VendorKeyCheckResult {
   ok: boolean;
-  provider: "gstarcad";
+  provider: "vendor_openapi";
   mode: VendorAdapterMode;
   vendorStatus: VendorNormalizedStatus | null;
   activatedAt: string | null;
@@ -24,7 +24,7 @@ export interface VendorKeyCheckResult {
 
 export interface VendorConnectionTestResult {
   ok: boolean;
-  provider: "gstarcad";
+  provider: "vendor_openapi";
   mode: VendorAdapterMode;
   endpoint: string;
   latencyMs: number;

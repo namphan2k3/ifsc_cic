@@ -30,7 +30,7 @@
 ### Nhóm 4 – SẢN PHẨM & DANH MỤC *(Tách riêng Sản phẩm và Danh mục thuộc tính động)*
 | Màn hình | Đường dẫn | Đối chiếu Hệ thống Cũ & Chức năng |
 | :--- | :--- | :--- |
-| **9. Sản phẩm Phần mềm** | `/admin/products` | *(Kế thừa `Sản phẩm`)*: Khai báo phần mềm đa hãng, cơ chế tính hạn (*API GstarCAD* / *Theo số tháng* / *Vĩnh viễn*) và cấu hình **`Download & Setup Hub`** (*Link bộ cài `https://`, tài liệu hướng dẫn, lưu ý nhả key khi đổi máy*). |
+| **9. Sản phẩm Phần mềm** | `/admin/products` | *(Kế thừa `Sản phẩm`)*: Khai báo phần mềm đa hãng, cơ chế tính hạn (*Theo gói hợp đồng* / *Vĩnh viễn* / *OpenAPI hãng tùy chọn*) và cấu hình **`Download & Setup Hub`** (*Link bộ cài `https://`, tài liệu hướng dẫn, lưu ý nhả key khi đổi máy*). |
 | **10. Danh mục Thuộc tính** | `/admin/catalogs` | *(Kế thừa `Loại phần mềm`, `Kiểu license`, `Thời hạn license`, `Hình thức chuyển giao`)*: Quản trị động các danh mục chuẩn mà không cần sửa code. |
 
 ### Nhóm 5 – EMAIL & CẢNH BÁO TỰ ĐỘNG *(Tách rõ Mẫu mail, Luật nhắc hạn và Lịch sử gửi)*
@@ -44,7 +44,7 @@
 | Màn hình | Đường dẫn | Chức năng chuyên biệt |
 | :--- | :--- | :--- |
 | **14. Tài khoản & Phân quyền** | `/admin/users` | Gồm **2 Tab chuyên sâu**: (1) *Danh sách Nhân sự* (quản lý tài khoản, phạm vi dữ liệu *Toàn công ty / Theo Đơn vị / Theo HĐ phụ trách*, lịch sử đăng nhập, khóa/reset mật khẩu, ghi đè quyền riêng) và (2) *Vai trò & Ma trận Phân quyền* (bảng công tắc gạt `Xem / Tạo-Sửa / Xóa / Xuất Biên bản NĐ30 / Check API hãng` chi tiết theo từng phân hệ, hỗ trợ tạo thêm vai trò tùy chỉnh). |
-| **15. Kết nối & Nhật ký Audit**| `/admin/integrations`<br/>`/admin/audit-logs` | Cấu hình SMTP, khóa OpenAPI hãng GstarCAD, thông tin pháp nhân người ký mặc định CIC cho Biên bản NĐ30, **cổng chờ kết nối `CIC ERP`**, và tra cứu `Audit Logs`. |
+| **15. Kết nối & Nhật ký Audit**| `/admin/integrations`<br/>`/admin/audit-logs` | Cấu hình SMTP, công tắc Bật/Tắt OpenAPI hãng (tắt mặc định), thông tin pháp nhân người ký mặc định CIC cho Biên bản NĐ30, **cổng chờ kết nối `CIC ERP`**, và tra cứu `Audit Logs`. |
 
 ---
 

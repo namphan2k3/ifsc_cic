@@ -1,12 +1,12 @@
 import "server-only";
 import type {
-  GstarCadAdapterConfig,
   VendorConnectionTestResult,
   VendorKeyCheckAdapter,
   VendorKeyCheckResult,
+  VendorOpenApiConfig,
 } from "./types";
 
-function buildRichGstarPayload(params: {
+function buildRichVendorPayload(params: {
   keyCode: string;
   status: "Initialized" | "Activated" | "Expired";
   firstActiveTime: string | null;
@@ -23,8 +23,8 @@ function buildRichGstarPayload(params: {
   return {
     serialNumber: params.keyCode,
     status: params.status,
-    productCode: "ENJICAD_PRO",
-    productName: `enjiCAD ${versionCode} Professional`,
+    productCode: "CAD_PRO_LICENSE",
+    productName: `Phần mềm bản quyền kỹ thuật v${versionCode}`,
     versionCode,
     licenseType: params.licenseType,
     encryptionType: "SoftLock (Online Cloud Activation)",
@@ -32,7 +32,7 @@ function buildRichGstarPayload(params: {
     maxActivationCount: 2,
     activationCount: params.activationCount,
     servicePeriod: params.servicePeriod,
-    inventoryArchiveCode: `CIC-GSTAR-${versionCode}-VN`,
+    inventoryArchiveCode: `CIC-VN-${versionCode}`,
     languageCodes: "vi-VN, en-US",
     freeUpgrade: params.servicePeriod === "Perpetual" ? "Yes (12 months)" : "Included",
     downwardToVersion: `${Number(versionCode) - 2}`,
@@ -44,7 +44,7 @@ function buildRichGstarPayload(params: {
     invalidTime: params.invalidTime,
     lastOnlineTime: params.firstActiveTime ? new Date().toISOString() : null,
     _meta: {
-      provider: "gstarcad",
+      provider: "vendor_openapi",
       mode: "sandbox",
       simulated: true,
     },
@@ -52,28 +52,27 @@ function buildRichGstarPayload(params: {
 }
 
 /**
- * Deterministic Sandbox adapter covering all 4 real-world vendor scenarios (`Mốc 5.2`):
- * 1. Network / API Error (`ERR` or `TIMEOUT` in keyCode)
- * 2. Expired key (`DEMO` or `EXPIRED` in keyCode)
- * 3. Expiring soon / active subscription (`SOON` or `SUB` in keyCode)
- * 4. Initialized unactivated pool key (`91A4`, `77C2`, `INIT`, `NEW`) vs Activated perpetual key
+ * Deterministic Sandbox adapter covering 4 standard vendor API scenarios when optional
+ * third-party OpenAPI integration is enabled (`BR-5.2.*`).
  */
-export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
+export class VendorOpenApiMockAdapter implements VendorKeyCheckAdapter {
   private readonly baseUrl: string;
 
-  constructor(config?: Partial<GstarCadAdapterConfig>) {
-    this.baseUrl = (config?.baseUrl ?? "https://openapi.gstarcad.net").replace(/\/+$/, "");
+  constructor(config?: Partial<VendorOpenApiConfig>) {
+    this.baseUrl = (config?.baseUrl ?? "").replace(/\/+$/, "");
   }
 
   async testConnection(): Promise<VendorConnectionTestResult> {
     return {
       ok: true,
-      provider: "gstarcad",
+      provider: "vendor_openapi",
       mode: "sandbox",
-      endpoint: `${this.baseUrl}/openapi/v1/sn/clientrsa`,
+      endpoint: this.baseUrl
+        ? `${this.baseUrl}/openapi/v1/sn/clientrsa`
+        : "sandbox://vendor-openapi",
       latencyMs: 42,
       message:
-        "Sandbox OpenAPI GstarCAD / enjiCAD hoạt động ổn định (mô phỏng đầy đủ 22 trường kỹ thuật).",
+        "Sandbox OpenAPI hãng hoạt động ổn định (mô phỏng đầy đủ 20 trường thông số kỹ thuật).",
       rsaKeyCached: true,
     };
   }
@@ -81,11 +80,10 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
   async querySerialKey(keyCode: string): Promise<VendorKeyCheckResult> {
     const upper = keyCode.trim().toUpperCase();
 
-    // Scenario 4: Simulated Vendor API connection / timeout error
     if (upper.includes("ERR") || upper.includes("TIMEOUT")) {
       return {
         ok: false,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "sandbox",
         vendorStatus: null,
         activatedAt: null,
@@ -95,26 +93,25 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
           httpStatus: 503,
           rescode: 50301,
           resmsg: "Vendor upstream service temporarily unavailable (Sandbox simulation)",
-          _meta: { provider: "gstarcad", mode: "sandbox", simulated: true },
+          _meta: { provider: "vendor_openapi", mode: "sandbox", simulated: true },
         },
         errorMessage:
-          "Lỗi kết nối tạm thời tới OpenAPI GstarCAD (HTTP 503 - Sandbox simulation).",
+          "Lỗi kết nối tạm thời tới cổng OpenAPI hãng (HTTP 503 - Sandbox simulation).",
         latencyMs: 120,
       };
     }
 
-    // Scenario 3: Expired trial / demo key
     if (upper.includes("DEMO") || upper.includes("EXPIRED")) {
       const firstActive = "2026-09-02T08:00:00.000Z";
       const invalidTime = "2026-10-01T00:00:00.000Z";
       return {
         ok: true,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "sandbox",
         vendorStatus: "expired",
         activatedAt: firstActive,
         expiredAt: invalidTime,
-        rawPayload: buildRichGstarPayload({
+        rawPayload: buildRichVendorPayload({
           keyCode: upper,
           status: "Expired",
           firstActiveTime: firstActive,
@@ -130,19 +127,18 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
       };
     }
 
-    // Scenario 3b: Expiring soon subscription key (+15 days from now)
     if (upper.includes("SOON") || upper.includes("SUB")) {
       const now = new Date();
       const firstActive = new Date(now.getTime() - 350 * 86_400_000).toISOString();
       const invalidTime = new Date(now.getTime() + 15 * 86_400_000).toISOString();
       return {
         ok: true,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "sandbox",
         vendorStatus: "activated",
         activatedAt: firstActive,
         expiredAt: invalidTime,
-        rawPayload: buildRichGstarPayload({
+        rawPayload: buildRichVendorPayload({
           keyCode: upper,
           status: "Activated",
           firstActiveTime: firstActive,
@@ -158,7 +154,6 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
       };
     }
 
-    // Scenario 1: Unactivated / Initialized stock key (e.g. pool stock keys)
     if (
       upper.includes("91A4") ||
       upper.includes("77C2") ||
@@ -167,12 +162,12 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
     ) {
       return {
         ok: true,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "sandbox",
         vendorStatus: "initialized",
         activatedAt: null,
         expiredAt: null,
-        rawPayload: buildRichGstarPayload({
+        rawPayload: buildRichVendorPayload({
           keyCode: upper,
           status: "Initialized",
           firstActiveTime: null,
@@ -188,16 +183,15 @@ export class GstarCadMockAdapter implements VendorKeyCheckAdapter {
       };
     }
 
-    // Scenario 2: Activated Perpetual key (`invalidTime = null` -> verifies BR-5.2.1 No-Null-Overwrite)
     const firstActive = "2026-11-17T08:45:00.000Z";
     return {
       ok: true,
-      provider: "gstarcad",
+      provider: "vendor_openapi",
       mode: "sandbox",
       vendorStatus: "activated",
       activatedAt: firstActive,
       expiredAt: null,
-      rawPayload: buildRichGstarPayload({
+      rawPayload: buildRichVendorPayload({
         keyCode: upper,
         status: "Activated",
         firstActiveTime: firstActive,

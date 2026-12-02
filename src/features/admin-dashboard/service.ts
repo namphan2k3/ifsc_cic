@@ -112,7 +112,7 @@ export const adminDashboardService = {
       getKeyPoolRepository().findAll(),
       getSupportRequestRepository().findAll(),
       getIntegrationSyncLogRepository().findAll("vendor_multi_sync", 1),
-      systemSettingsService.getPublicGstarCadConfig(),
+      systemSettingsService.getPublicVendorApiConfig(),
     ]);
 
     const actor = {

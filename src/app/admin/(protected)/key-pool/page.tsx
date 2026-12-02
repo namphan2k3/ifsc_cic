@@ -33,7 +33,7 @@ export default async function AdminKeyPoolPage({
     keyPoolService.listKeyPool(undefined, { maskKeys: !canManage }),
     productsService.listProducts(),
     catalogsService.listCatalogs({ catalogType: "license_type" }),
-    systemSettingsService.getPublicGstarCadConfig(),
+    systemSettingsService.getPublicVendorApiConfig(),
   ]);
 
   return (

@@ -1,11 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import type {
-  GstarCadAdapterConfig,
   VendorConnectionTestResult,
   VendorKeyCheckAdapter,
   VendorKeyCheckResult,
   VendorNormalizedStatus,
+  VendorOpenApiConfig,
 } from "./types";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
@@ -19,13 +19,13 @@ interface CachedRsaKey {
 
 const rsaCache = new Map<string, CachedRsaKey>();
 
-interface GstarEnvelope {
+interface VendorApiEnvelope {
   rescode?: number | string;
   resmsg?: string;
   rs?: unknown;
 }
 
-function normalizeGstarStatus(raw: unknown): VendorNormalizedStatus | null {
+function normalizeVendorStatus(raw: unknown): VendorNormalizedStatus | null {
   if (typeof raw !== "string") return null;
   const lower = raw.trim().toLowerCase();
   if (lower === "activated" || lower === "active" || lower === "1") return "activated";
@@ -41,7 +41,7 @@ function normalizeGstarStatus(raw: unknown): VendorNormalizedStatus | null {
   return null;
 }
 
-function parseGstarTimestamp(raw: unknown): string | null {
+function parseVendorTimestamp(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
   if (!trimmed || trimmed === "0000-00-00 00:00:00") return null;
@@ -78,7 +78,7 @@ async function fetchJsonWithRetry(
   url: string,
   body: Record<string, unknown>,
   timeoutMs: number,
-): Promise<{ status: number; data: GstarEnvelope }> {
+): Promise<{ status: number; data: VendorApiEnvelope }> {
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -99,9 +99,9 @@ async function fetchJsonWithRetry(
       }
 
       const text = await res.text();
-      let parsed: GstarEnvelope = {};
+      let parsed: VendorApiEnvelope = {};
       try {
-        parsed = JSON.parse(text) as GstarEnvelope;
+        parsed = JSON.parse(text) as VendorApiEnvelope;
       } catch {
         parsed = { rescode: res.status, resmsg: text.slice(0, 200), rs: null };
       }
@@ -115,16 +115,16 @@ async function fetchJsonWithRetry(
 
   throw lastError instanceof Error
     ? lastError
-    : new Error("Không thể kết nối tới OpenAPI GstarCAD.");
+    : new Error("Không thể kết nối tới cổng OpenAPI hãng.");
 }
 
-export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
+export class VendorOpenApiHttpAdapter implements VendorKeyCheckAdapter {
   private readonly baseUrl: string;
   private readonly accessKeyId: string;
   private readonly accessKeySecret: string;
   private readonly timeoutMs: number;
 
-  constructor(config: GstarCadAdapterConfig) {
+  constructor(config: VendorOpenApiConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.accessKeyId = config.accessKeyId.trim();
     this.accessKeySecret = config.accessKeySecret.trim();
@@ -150,11 +150,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
     const url = `${this.baseUrl}/openapi/v1/sn/clientrsa`;
     const { status, data } = await fetchJsonWithRetry(
       url,
-      {
-        accessKeyId: this.accessKeyId,
-        timestamp,
-        sign,
-      },
+      { accessKeyId: this.accessKeyId, timestamp, sign },
       this.timeoutMs,
     );
 
@@ -174,7 +170,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
 
     if (status >= 400 || !rawKey || (code !== 0 && code !== 200)) {
       throw new Error(
-        `GstarCAD clientrsa lỗi (HTTP ${status}, rescode=${String(data.rescode ?? "n/a")}): ${data.resmsg ?? "Thiếu khóa RSA"}`,
+        `Cổng OpenAPI hãng trả lỗi (HTTP ${status}, code=${String(data.rescode ?? "n/a")}): ${data.resmsg ?? "Thiếu khóa công khai RSA"}`,
       );
     }
 
@@ -188,16 +184,18 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
 
   async testConnection(): Promise<VendorConnectionTestResult> {
     const start = Date.now();
-    const endpoint = `${this.baseUrl}/openapi/v1/sn/clientrsa`;
+    const endpoint = this.baseUrl
+      ? `${this.baseUrl}/openapi/v1/sn/clientrsa`
+      : "(Chưa cấu hình URL)";
 
-    if (!this.accessKeyId || !this.accessKeySecret) {
+    if (!this.baseUrl || !this.accessKeyId || !this.accessKeySecret) {
       return {
         ok: false,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         endpoint,
         latencyMs: Date.now() - start,
-        message: "Chưa cấu hình AccessKeyId / AccessKeySecret cho OpenAPI GstarCAD.",
+        message: "Chưa cấu hình đầy đủ URL, AccessKeyId hoặc AccessKeySecret cho OpenAPI hãng.",
         rsaKeyCached: false,
       };
     }
@@ -206,24 +204,24 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
       const { cached } = await this.fetchClientRsaKey();
       return {
         ok: true,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         endpoint,
         latencyMs: Date.now() - start,
-        message: "Kết nối OpenAPI GstarCAD thành công và đã lấy khóa công khai RSA.",
+        message: "Kết nối OpenAPI hãng thành công và đã nhận khóa công khai RSA.",
         rsaKeyCached: cached,
       };
     } catch (err) {
       return {
         ok: false,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         endpoint,
         latencyMs: Date.now() - start,
         message:
           err instanceof Error
             ? err.message
-            : "Không thể kết nối OpenAPI GstarCAD.",
+            : "Không thể kết nối tới cổng OpenAPI hãng.",
         rsaKeyCached: false,
       };
     }
@@ -232,16 +230,16 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
   async querySerialKey(keyCode: string): Promise<VendorKeyCheckResult> {
     const start = Date.now();
 
-    if (!this.accessKeyId || !this.accessKeySecret) {
+    if (!this.baseUrl || !this.accessKeyId || !this.accessKeySecret) {
       return {
         ok: false,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         vendorStatus: null,
         activatedAt: null,
         expiredAt: null,
         rawPayload: { error: "MISSING_CREDENTIALS" },
-        errorMessage: "Chưa cấu hình AccessKeyId / AccessKeySecret cho OpenAPI GstarCAD.",
+        errorMessage: "Chưa cấu hình đầy đủ URL hoặc khóa xác thực OpenAPI hãng.",
         latencyMs: Date.now() - start,
       };
     }
@@ -260,7 +258,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
           )
           .toString("base64");
       } catch {
-        // Fallback base64 payload when vendor returns non-PEM mock key during UAT
+        // Fallback base64 payload when upstream returns non-PEM format during UAT
       }
 
       const sign = buildHmacSignature(
@@ -287,7 +285,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
       if (status >= 400 || (code !== 0 && code !== 200)) {
         return {
           ok: false,
-          provider: "gstarcad",
+          provider: "vendor_openapi",
           mode: "live",
           vendorStatus: null,
           activatedAt: null,
@@ -308,13 +306,13 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
           : {};
 
       const vendorStatus =
-        normalizeGstarStatus(rs.status ?? rs.snStatus ?? rs.state) ?? "initialized";
-      const activatedAt = parseGstarTimestamp(rs.firstActiveTime ?? rs.activatedAt);
-      const expiredAt = parseGstarTimestamp(rs.invalidTime ?? rs.expiredAt);
+        normalizeVendorStatus(rs.status ?? rs.snStatus ?? rs.state) ?? "initialized";
+      const activatedAt = parseVendorTimestamp(rs.firstActiveTime ?? rs.activatedAt);
+      const expiredAt = parseVendorTimestamp(rs.invalidTime ?? rs.expiredAt);
 
       return {
         ok: true,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         vendorStatus,
         activatedAt,
@@ -322,7 +320,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
         rawPayload: {
           ...rs,
           _meta: {
-            provider: "gstarcad",
+            provider: "vendor_openapi",
             mode: "live",
             httpStatus: status,
             rescode: code,
@@ -334,7 +332,7 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
     } catch (err) {
       return {
         ok: false,
-        provider: "gstarcad",
+        provider: "vendor_openapi",
         mode: "live",
         vendorStatus: null,
         activatedAt: null,
@@ -345,13 +343,13 @@ export class GstarCadHttpAdapter implements VendorKeyCheckAdapter {
         errorMessage:
           err instanceof Error
             ? err.message
-            : "Lỗi mạng khi truy vấn OpenAPI GstarCAD.",
+            : "Lỗi mạng khi truy vấn cổng OpenAPI hãng.",
         latencyMs: Date.now() - start,
       };
     }
   }
 }
 
-export function clearGstarCadRsaCacheForTest(): void {
+export function clearVendorOpenApiRsaCacheForTest(): void {
   rsaCache.clear();
 }

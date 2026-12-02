@@ -15,9 +15,9 @@ describe("Catalogs Service & SQL Mapping (Mốc 2.1)", () => {
 
     const searched = await catalogsService.listCatalogs({
       catalogType: "vendor",
-      search: "Gstar",
+      search: "enji",
     });
-    expect(searched.some((v) => v.code === "GSTARCAD")).toBe(true);
+    expect(searched.some((v) => v.code === "ENJICAD_VENDOR")).toBe(true);
   });
 
   it("creates, rejects duplicate (catalogType, code), and updates soft status", async () => {

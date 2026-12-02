@@ -29,7 +29,7 @@ npm run ci:gate      # Chạy trọn bộ cổng kiểm định bảo mật + co
 | **03** | `docs/03-kien-truc-he-thong.md` | Kiến trúc 3 lớp, 2 phiên đăng nhập độc lập, Import 2 bước & Background Workers. |
 | **04** | `docs/04-ui-design-system.md` | Bộ Design Tokens, Font, Bảng `.cic-grid-*`, Slide-over Form & Recharts. |
 | **05** | `docs/05-bao-mat-va-kiem-soat-loi.md` | Các chốt chặn chống lọt Auth, khóa trường Key gốc, bảo mật QR & Self-Checkin 1 lần. |
-| **06** | `docs/06-tich-hop-erp-va-hang.md` | Đặc tả 01 API đọc Hợp đồng từ `CIC ERP` & RSA OpenAPI hãng GstarCAD. |
+| **06** | `docs/06-tich-hop-erp-va-hang.md` | Đặc tả cổng chờ 01 API đọc Hợp đồng từ `CIC ERP` & cơ chế tính hạn 3 chế độ (không phụ thuộc API hãng, OpenAPI tùy chọn tắt mặc định). |
 | **07** | `docs/07-task-board.md` | Lộ trình triển khai theo từng Phase & danh sách Task chi tiết (đã gắn đủ 8 tiện ích). |
 | **08** | `docs/08-nhat-ky-update-production.md` | Quy tắc an toàn Database dùng chung & nhật ký cập nhật Production. |
 | **09** | `docs/09-dac-ta-tien-ich-va-bieu-mau-nha-nuoc.md` | **Đặc tả sâu biểu mẫu hành chính Nhà nước (`Nghị định 30/2020/NĐ-CP`) & logic 8 tiện ích "chống lười".** |

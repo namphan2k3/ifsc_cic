@@ -8,7 +8,7 @@ import { systemSettingsService } from "@/features/system-settings/service";
 export async function GET(request: Request) {
   try {
     await requireAdminSession(request, ["super_admin", "license_operator"]);
-    const config = await systemSettingsService.getPublicGstarCadConfig();
+    const config = await systemSettingsService.getPublicVendorApiConfig();
     return NextResponse.json({ data: config });
   } catch (err) {
     if (err instanceof UnauthorizedAdminError) {
@@ -25,7 +25,7 @@ export async function PATCH(request: Request) {
   try {
     const session = await requireAdminSession(request, ["super_admin"]);
     const body: unknown = await request.json();
-    const updated = await systemSettingsService.updateGstarCadConfig(
+    const updated = await systemSettingsService.updateVendorApiConfig(
       body,
       session.fullName,
     );

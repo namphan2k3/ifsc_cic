@@ -1,5 +1,5 @@
 import "server-only";
-import { createGstarCadAdapter } from "@/lib/integrations/vendor-api";
+import { createVendorOpenApiAdapter } from "@/lib/integrations/vendor-api";
 import { computeEffectiveVendorStatus } from "@/lib/license-status";
 import {
   getIntegrationSyncLogRepository,
@@ -56,7 +56,7 @@ async function executeVendorSyncInsideLock(
     const [allKeys, products, runtime] = await Promise.all([
       keyRepo.findAll({ isCicProvided: true }),
       productRepo.findAll(),
-      systemSettingsService.getRuntimeGstarCadAdapterConfig(),
+      systemSettingsService.getRuntimeVendorApiAdapterConfig(),
     ]);
 
     const productMap = new Map(products.map((p) => [p.id, p]));
@@ -85,7 +85,7 @@ async function executeVendorSyncInsideLock(
         })
         .slice(0, runtime.batchLimit);
 
-      const adapter = createGstarCadAdapter(runtime.adapterConfig);
+      const adapter = createVendorOpenApiAdapter(runtime.adapterConfig);
 
       await runWithConcurrency(
         vendorApiCandidates,
