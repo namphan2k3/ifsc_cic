@@ -148,7 +148,9 @@ export function AdminDashboardCharts({
                   fill={DASHBOARD_CHART_COLORS.issuedBar}
                   radius={[6, 6, 0, 0]}
                   barSize={18}
-                  isAnimationActive={false}
+                  isAnimationActive={true}
+                  animationDuration={550}
+                  animationEasing="ease-out"
                 />
                 <Area
                   type="monotone"
@@ -159,7 +161,9 @@ export function AdminDashboardCharts({
                   fill="url(#cicExpiringGradient)"
                   dot={{ r: 3, fill: DASHBOARD_CHART_COLORS.expiringArea }}
                   activeDot={{ r: 5 }}
-                  isAnimationActive={false}
+                  isAnimationActive={true}
+                  animationDuration={550}
+                  animationEasing="ease-out"
                 />
                 <Line
                   type="monotone"
@@ -169,7 +173,9 @@ export function AdminDashboardCharts({
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: DASHBOARD_CHART_COLORS.supportLine }}
                   activeDot={{ r: 4.5 }}
-                  isAnimationActive={false}
+                  isAnimationActive={true}
+                  animationDuration={550}
+                  animationEasing="ease-out"
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -213,7 +219,10 @@ export function AdminDashboardCharts({
                     outerRadius={92}
                     paddingAngle={2}
                     strokeWidth={0}
-                    isAnimationActive={false}
+                    isAnimationActive={true}
+                    animationBegin={0}
+                    animationDuration={550}
+                    animationEasing="ease-out"
                   >
                     {productDistribution.map((entry, idx) => (
                       <Cell key={entry.productId} fill={getDonutSliceColor(idx)} />

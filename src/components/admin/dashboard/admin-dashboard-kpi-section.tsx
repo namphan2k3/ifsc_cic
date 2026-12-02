@@ -6,6 +6,7 @@ import {
   Archive,
   Building2,
   CheckCircle2,
+  ChevronRight,
   Clock,
   KeyRound,
   LifeBuoy,
@@ -59,8 +60,13 @@ export function AdminDashboardKpiSection({
       </div>
       <div className="space-y-1.5 pt-0.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500">
-            {kpis.canNavigateKeyPool ? "Tồn kho / Tổng nhập" : "Chỉ xem tồn kho"}
+          <span className="inline-flex items-center gap-0.5 text-slate-500">
+            <span>
+              {kpis.canNavigateKeyPool ? "Tồn kho / Tổng nhập" : "Chỉ xem tồn kho"}
+            </span>
+            {kpis.canNavigateKeyPool ? (
+              <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+            ) : null}
           </span>
           <span className="font-semibold text-indigo-600 tabular-nums">
             {kpis.inStockPoolCount}/{kpis.totalPoolCount}
@@ -98,7 +104,10 @@ export function AdminDashboardKpiSection({
           </div>
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Đã gán máy</span>
+              <span className="inline-flex items-center gap-0.5 text-slate-500">
+                <span>Đã gán máy</span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-500" />
+              </span>
               <span className="font-semibold text-brand-600 tabular-nums">
                 {kpis.assignedCicKeysCount} ({kpis.assignedCicKeysPct}%)
               </span>
@@ -127,7 +136,10 @@ export function AdminDashboardKpiSection({
           </div>
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Đã quá hạn</span>
+              <span className="inline-flex items-center gap-0.5 text-slate-500">
+                <span>Đã quá hạn</span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-amber-500" />
+              </span>
               <span className="font-semibold text-rose-600 tabular-nums">
                 {kpis.expiredCount} key
               </span>
@@ -174,7 +186,10 @@ export function AdminDashboardKpiSection({
           </div>
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Mới / Đang xử lý</span>
+              <span className="inline-flex items-center gap-0.5 text-slate-500">
+                <span>Mới / Đang xử lý</span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-rose-500" />
+              </span>
               <span className="font-semibold text-slate-700 tabular-nums">
                 {kpis.openTicketsNewCount} / {kpis.openTicketsProcessingCount}
               </span>
@@ -203,7 +218,10 @@ export function AdminDashboardKpiSection({
           </div>
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Đã bật Portal</span>
+              <span className="inline-flex items-center gap-0.5 text-slate-500">
+                <span>Đã bật Portal</span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+              </span>
               <span className="font-semibold text-emerald-600 tabular-nums">
                 {kpis.enabledPortalAccountsCount} TK ({portalCoveragePct}%)
               </span>

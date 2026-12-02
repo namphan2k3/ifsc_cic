@@ -70,7 +70,7 @@ export function PortalOverviewClient({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 tabular-nums">
         <Link
           href={toHref("/portal/cic-keys")}
-          className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300"
+          className="cic-kpi-glow-orange group rounded-xl border border-slate-200 bg-white p-4 transition-[border-color,box-shadow] duration-150"
         >
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <span>Bản quyền CIC hiệu lực</span>
@@ -83,15 +83,18 @@ export function PortalOverviewClient({
             <span className="text-slate-500">
               {kpis.activeContractsCount} hợp đồng đang cấp
             </span>
-            <span className="font-semibold text-brand-600 group-hover:underline">
-              Xem tất cả →
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600">
+              <span>Xem tất cả</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">
+                →
+              </span>
             </span>
           </div>
         </Link>
 
         <Link
           href={`${toHref("/portal/cic-keys")}?unassigned=1`}
-          className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300"
+          className="cic-kpi-glow-orange group rounded-xl border border-slate-200 bg-white p-4 transition-[border-color,box-shadow] duration-150"
         >
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <span>Chưa khai báo máy trạm</span>
@@ -102,15 +105,18 @@ export function PortalOverviewClient({
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[12px]">
             <span className="text-slate-500">Chưa điền Tên máy / MAC</span>
-            <span className="font-semibold text-brand-600 group-hover:underline">
-              Gán máy →
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600">
+              <span>Gán máy</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">
+                →
+              </span>
             </span>
           </div>
         </Link>
 
         <Link
           href={`${toHref("/portal/cic-keys")}?status=expiring_soon`}
-          className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300"
+          className="cic-kpi-glow-amber group rounded-xl border border-slate-200 bg-white p-4 transition-[border-color,box-shadow] duration-150"
         >
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <span>Sắp hết hạn (≤ 30 ngày)</span>
@@ -121,15 +127,18 @@ export function PortalOverviewClient({
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[12px]">
             <span className="text-amber-700">Cần theo dõi gia hạn</span>
-            <span className="font-semibold text-brand-600 group-hover:underline">
-              Gia hạn →
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600">
+              <span>Gia hạn</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">
+                →
+              </span>
             </span>
           </div>
         </Link>
 
         <Link
           href={toHref("/portal/support")}
-          className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300"
+          className="cic-kpi-glow-sky group rounded-xl border border-slate-200 bg-white p-4 transition-[border-color,box-shadow] duration-150"
         >
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <span>Yêu cầu hỗ trợ đang mở</span>
@@ -140,8 +149,11 @@ export function PortalOverviewClient({
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[12px]">
             <span className="text-slate-500">Đổi máy / Gia hạn</span>
-            <span className="font-semibold text-brand-600 group-hover:underline">
-              Theo dõi →
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600">
+              <span>Theo dõi</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">
+                →
+              </span>
             </span>
           </div>
         </Link>

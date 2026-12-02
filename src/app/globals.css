@@ -169,27 +169,37 @@ body.slide-panel-open {
   }
 
   .cic-kpi-card-interactive {
-    @apply block space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition-colors duration-150 hover:border-slate-300 sm:p-5;
+    @apply group block space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition-[border-color,box-shadow] duration-150 sm:p-5;
   }
 
   .cic-kpi-glow-orange:hover {
     border-color: rgb(253 186 116);
+    box-shadow: 0 8px 22px -10px rgb(249 115 22 / 0.24);
   }
 
   .cic-kpi-glow-amber:hover {
     border-color: rgb(252 211 77);
+    box-shadow: 0 8px 22px -10px rgb(245 158 11 / 0.24);
   }
 
   .cic-kpi-glow-indigo:hover {
     border-color: rgb(165 180 252);
+    box-shadow: 0 8px 22px -10px rgb(99 102 241 / 0.22);
   }
 
   .cic-kpi-glow-rose:hover {
     border-color: rgb(253 164 175);
+    box-shadow: 0 8px 22px -10px rgb(244 63 94 / 0.22);
   }
 
   .cic-kpi-glow-emerald:hover {
     border-color: rgb(110 231 183);
+    box-shadow: 0 8px 22px -10px rgb(16 185 129 / 0.22);
+  }
+
+  .cic-kpi-glow-sky:hover {
+    border-color: rgb(125 211 252);
+    box-shadow: 0 8px 22px -10px rgb(14 165 233 / 0.22);
   }
 
   .cic-page-title {
