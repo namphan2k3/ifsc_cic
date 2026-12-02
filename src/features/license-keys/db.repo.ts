@@ -2,6 +2,8 @@ import "server-only";
 import {
   LicenseKeySchema,
   type CreateLicenseKeyEntry,
+  type InternalKeyCreateEntry,
+  type InternalKeyUpdatePatch,
   type LicenseKey,
   type PortalAllocationPatch,
   type SelfCheckinOverwritePayload,
@@ -172,6 +174,40 @@ export class DbLicenseKeyRepository implements LicenseKeyRepository {
     _nowIso: string,
     _payload: SelfCheckinOverwritePayload,
   ): Promise<LicenseKey | null> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async countInternalKeysByCustomer(_customerId: string): Promise<number> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async createInternalKeysBatch(
+    _customerId: string,
+    _entries: InternalKeyCreateEntry[],
+    _actorName: string,
+  ): Promise<LicenseKey[]> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async updateInternalKey(
+    _id: string,
+    _customerId: string,
+    _patch: InternalKeyUpdatePatch,
+    _actorName: string,
+  ): Promise<LicenseKey> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async deleteInternalKey(_id: string, _customerId: string): Promise<void> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async applyAdminSupportKeySync(
+    _id: string,
+    _customerId: string,
+    _action: "set_maintenance" | "clear_to_unused",
+    _actorName: string,
+  ): Promise<LicenseKey> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 }

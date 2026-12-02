@@ -6,6 +6,7 @@ import {
   getHandoverDocumentRepository,
   getLicenseKeyRepository,
   getProductRepository,
+  getSupportRequestRepository,
 } from "@/lib/repo-factory";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
@@ -24,16 +25,18 @@ import {
 
 export const portalWorkspaceService = {
   async getPortalOverview(customerId: string): Promise<PortalOverviewData> {
-    const [customer, keys, products, contracts, docs] = await Promise.all([
-      getCustomerRepository().findById(customerId),
-      getLicenseKeyRepository().findAll({ customerId, isCicProvided: true }),
-      getProductRepository().findAll(),
-      getContractRepository().findAll(),
-      getHandoverDocumentRepository().findAll({
-        customerId,
-        docStatus: "issued",
-      }),
-    ]);
+    const [customer, keys, products, contracts, docs, openSupportCount] =
+      await Promise.all([
+        getCustomerRepository().findById(customerId),
+        getLicenseKeyRepository().findAll({ customerId, isCicProvided: true }),
+        getProductRepository().findAll(),
+        getContractRepository().findAll(),
+        getHandoverDocumentRepository().findAll({
+          customerId,
+          docStatus: "issued",
+        }),
+        getSupportRequestRepository().countOpenByCustomer(customerId),
+      ]);
 
     if (!customer) {
       throw new Error("Không tìm thấy hồ sơ pháp nhân của đơn vị.");
@@ -132,7 +135,7 @@ export const portalWorkspaceService = {
         activeKeysCount: activeKeys.length,
         unassignedKeysCount: unassignedKeys.length,
         expiringSoonCount,
-        openSupportCount: 0, // Populated live once support-requests entity lands in Mốc 4.4
+        openSupportCount,
         activeContractsCount: activeContractIds.size,
       },
       expiringOrExpiredKeys: expiringOrExpiredKeys.slice(0, 5),

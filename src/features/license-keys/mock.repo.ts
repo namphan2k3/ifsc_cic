@@ -1,33 +1,25 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import seedData from "@/mocks/data/license-keys.json";
 import { canonicalKeyCode } from "@/lib/erp-seam";
 import {
   LicenseKeySchema,
   type CreateLicenseKeyEntry,
+  type InternalKeyCreateEntry,
+  type InternalKeyUpdatePatch,
   type LicenseKey,
   type PortalAllocationPatch,
   type SelfCheckinOverwritePayload,
   type UpdateCustomerKeyInput,
 } from "./schema";
 import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
+import {
+  buildInternalKeyRecord,
+  loadLicenseKeysStore as loadStore,
+  patchInternalKeyRecord,
+  resetMockLicenseKeysStoreForTest,
+} from "./mock-store";
 
-const globalForLicenseKeys = globalThis as typeof globalThis & {
-  __cicLicenseKeysStore?: LicenseKey[];
-};
-
-function loadStore(): LicenseKey[] {
-  if (!globalForLicenseKeys.__cicLicenseKeysStore) {
-    globalForLicenseKeys.__cicLicenseKeysStore = (seedData as unknown[]).map((row) =>
-      LicenseKeySchema.parse(row),
-    );
-  }
-  return globalForLicenseKeys.__cicLicenseKeysStore;
-}
-
-export function resetMockLicenseKeysStoreForTest(): void {
-  globalForLicenseKeys.__cicLicenseKeysStore = undefined;
-}
+export { resetMockLicenseKeysStoreForTest };
 
 export class MockLicenseKeyRepository implements LicenseKeyRepository {
   async findAll(filter?: LicenseKeyFilter): Promise<LicenseKey[]> {
@@ -390,6 +382,99 @@ export class MockLicenseKeyRepository implements LicenseKeyRepository {
       updatedByActor: "self_checkin",
       updatedAt: nowIso,
     };
+    store[index] = updated;
+    return updated;
+  }
+
+  async countInternalKeysByCustomer(customerId: string): Promise<number> {
+    return loadStore().filter(
+      (item) => item.customerId === customerId && !item.isCicProvided,
+    ).length;
+  }
+
+  async createInternalKeysBatch(
+    customerId: string,
+    entries: InternalKeyCreateEntry[],
+    actorName: string,
+  ): Promise<LicenseKey[]> {
+    const store = loadStore();
+    const baseTime = Date.now();
+    const created = entries.map((entry, idx) =>
+      buildInternalKeyRecord(
+        customerId,
+        entry,
+        actorName,
+        new Date(baseTime + idx).toISOString(),
+      ),
+    );
+    store.push(...created);
+    return created;
+  }
+
+  async updateInternalKey(
+    id: string,
+    customerId: string,
+    patch: InternalKeyUpdatePatch,
+    actorName: string,
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing || existing.customerId !== customerId || existing.isCicProvided) {
+      throw new Error(
+        "Không tìm thấy phần mềm tự quản lý hợp lệ thuộc đơn vị của bạn.",
+      );
+    }
+    const updated = patchInternalKeyRecord(existing, patch, actorName);
+    store[index] = updated;
+    return updated;
+  }
+
+  async deleteInternalKey(id: string, customerId: string): Promise<void> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing || existing.customerId !== customerId || existing.isCicProvided) {
+      throw new Error(
+        "Không tìm thấy phần mềm tự quản lý hợp lệ thuộc đơn vị của bạn.",
+      );
+    }
+    store.splice(index, 1);
+  }
+
+  async applyAdminSupportKeySync(
+    id: string,
+    customerId: string,
+    action: "set_maintenance" | "clear_to_unused",
+    actorName: string,
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing || existing.customerId !== customerId || !existing.isCicProvided) {
+      throw new Error("Không tìm thấy bản quyền CIC liên kết với yêu cầu hỗ trợ.");
+    }
+    const now = new Date().toISOString();
+    const updated: LicenseKey =
+      action === "set_maintenance"
+        ? {
+            ...existing,
+            usageStatus: "maintenance",
+            updatedByActor: actorName,
+            updatedAt: now,
+          }
+        : {
+            ...existing,
+            usageStatus: "unused",
+            pcName: null,
+            macAddress: null,
+            endUserName: null,
+            endUserEmail: null,
+            endUserPhone: null,
+            department: null,
+            updatedByActor: actorName,
+            updatedAt: now,
+          };
     store[index] = updated;
     return updated;
   }

@@ -50,10 +50,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "Hợp đồng / Đợt cấp", href: "/admin/contracts", icon: FileSpreadsheet },
       { label: "Biên bản & Giấy XN", href: "/admin/handover-docs", icon: FileCheck2 },
       {
-        label: "Yêu cầu Đổi máy",
+        label: "Yêu cầu Hỗ trợ",
         href: "/admin/support-requests",
         icon: Wrench,
-        allowedRoles: ["super_admin", "license_operator"],
       },
     ],
   },

@@ -40,12 +40,30 @@ export async function portalMutationFetch(
   });
 
   if (res.status === 409) {
-    toast.warning(
-      "Đơn vị làm việc vừa được chuyển đổi ở tab khác. Trang đang tải lại để đồng bộ...",
-    );
-    setTimeout(() => {
-      window.location.reload();
-    }, 900);
+    let isBusinessConflict = false;
+    try {
+      const cloned = (await res.clone().json()) as {
+        code?: string;
+        existingTicketCode?: string;
+      };
+      if (
+        cloned?.code === "DUPLICATE_ACTIVE_TICKET" ||
+        Boolean(cloned?.existingTicketCode)
+      ) {
+        isBusinessConflict = true;
+      }
+    } catch {
+      // Non-JSON 409 falls through to tenant conflict reload
+    }
+
+    if (!isBusinessConflict) {
+      toast.warning(
+        "Đơn vị làm việc vừa được chuyển đổi ở tab khác. Trang đang tải lại để đồng bộ...",
+      );
+      setTimeout(() => {
+        window.location.reload();
+      }, 900);
+    }
   } else if (res.status === 401) {
     toast.error("Phiên đăng nhập đã hết hạn hoặc tài khoản vừa bị khóa.");
     setTimeout(() => {

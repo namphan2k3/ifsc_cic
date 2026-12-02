@@ -48,6 +48,12 @@ import {
   resetMockHandoverDocsStoreForTest,
 } from "@/features/handover-documents/mock.repo";
 import { DbHandoverDocumentRepository } from "@/features/handover-documents/db.repo";
+import type { SupportRequestRepository } from "@/features/support-requests/repository";
+import {
+  MockSupportRequestRepository,
+  resetMockSupportRequestsStoreForTest,
+} from "@/features/support-requests/mock.repo";
+import { DbSupportRequestRepository } from "@/features/support-requests/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -58,6 +64,7 @@ let cachedContractRepo: ContractRepository | null = null;
 let cachedKeyPoolRepo: KeyPoolRepository | null = null;
 let cachedLicenseKeyRepo: LicenseKeyRepository | null = null;
 let cachedHandoverDocRepo: HandoverDocumentRepository | null = null;
+let cachedSupportRequestRepo: SupportRequestRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -139,6 +146,16 @@ export function getHandoverDocumentRepository(): HandoverDocumentRepository {
   return cachedHandoverDocRepo;
 }
 
+export function getSupportRequestRepository(): SupportRequestRepository {
+  if (cachedSupportRequestRepo) return cachedSupportRequestRepo;
+  const env = loadServerEnv();
+  cachedSupportRequestRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbSupportRequestRepository()
+      : new MockSupportRequestRepository();
+  return cachedSupportRequestRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -149,6 +166,7 @@ export function resetRepositoriesForTest(): void {
   cachedKeyPoolRepo = null;
   cachedLicenseKeyRepo = null;
   cachedHandoverDocRepo = null;
+  cachedSupportRequestRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
@@ -156,4 +174,5 @@ export function resetRepositoriesForTest(): void {
   resetMockKeyPoolStoreForTest();
   resetMockLicenseKeysStoreForTest();
   resetMockHandoverDocsStoreForTest();
+  resetMockSupportRequestsStoreForTest();
 }

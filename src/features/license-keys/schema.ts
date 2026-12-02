@@ -234,3 +234,43 @@ export interface SelfCheckinOverwritePayload {
   endUserPhone: string | null;
   department: string | null;
 }
+
+export interface InternalKeyCreateEntry {
+  customProductName: string;
+  customVendorName: string | null;
+  customVendorContact: string | null;
+  keyCode: string;
+  version: string | null;
+  licenseTypeLabel: string | null;
+  issuedAt: string | null;
+  expiredAt: string | null;
+  usageStatus: LicenseUsageStatus;
+  pcName: string | null;
+  macAddress: string | null;
+  endUserName: string | null;
+  endUserEmail: string | null;
+  endUserPhone: string | null;
+  department: string | null;
+  customerNote: string | null;
+}
+
+export interface InternalKeyUpdatePatch {
+  customProductName?: string;
+  customVendorName?: string | null;
+  customVendorContact?: string | null;
+  keyCode?: string;
+  version?: string | null;
+  licenseTypeLabel?: string | null;
+  issuedAt?: string | null;
+  expiredAt?: string | null;
+  usageStatus?: LicenseUsageStatus;
+  pcName?: string | null;
+  macAddress?: string | null;
+  endUserName?: string | null;
+  endUserEmail?: string | null;
+  endUserPhone?: string | null;
+  department?: string | null;
+  customerNote?: string | null;
+}
+
+export type AdminSupportKeySyncAction = "keep" | "set_maintenance" | "clear_to_unused";

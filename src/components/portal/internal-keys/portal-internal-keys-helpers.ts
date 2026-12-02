@@ -1,0 +1,83 @@
+import { buildCsvDocument } from "@/lib/csv-utils";
+import {
+  PORTAL_LEGAL_STATUS_BADGE,
+  PORTAL_LEGAL_STATUS_LABELS,
+  resolvePortalLegalStatus,
+} from "@/lib/license-status";
+import { USAGE_STATUS_LABELS } from "@/features/license-keys/schema";
+import type { PortalInternalKeyItem } from "@/features/portal-internal-keys/schema";
+
+export { PORTAL_LEGAL_STATUS_BADGE, PORTAL_LEGAL_STATUS_LABELS, resolvePortalLegalStatus };
+
+export function formatInternalDate(iso: string | null): string {
+  if (!iso) return "Vĩnh viễn";
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function toDateInput(iso: string | null): string {
+  if (!iso) return "";
+  return iso.slice(0, 10);
+}
+
+export function downloadInternalKeysCsv(
+  items: PortalInternalKeyItem[],
+  companyName: string,
+): void {
+  const headers = [
+    "Tên phần mềm",
+    "Nhà cung cấp",
+    "Liên hệ NCC",
+    "Mã Key",
+    "Phiên bản",
+    "Kiểu bản quyền",
+    "Ngày mua",
+    "Ngày hết hạn",
+    "Trạng thái máy",
+    "Tên máy PC",
+    "Địa chỉ MAC",
+    "Người dùng",
+    "Email người dùng",
+    "SĐT người dùng",
+    "Phòng ban",
+    "Ghi chú",
+  ];
+
+  const rows = items.map((item) => [
+    item.customProductName,
+    item.customVendorName ?? "",
+    item.customVendorContact ?? "",
+    item.keyCode,
+    item.version ?? "",
+    item.licenseTypeLabel ?? "",
+    item.issuedAt ? item.issuedAt.slice(0, 10) : "",
+    item.expiredAt ? item.expiredAt.slice(0, 10) : "",
+    USAGE_STATUS_LABELS[item.usageStatus],
+    item.pcName ?? "",
+    item.macAddress ?? "",
+    item.endUserName ?? "",
+    item.endUserEmail ?? "",
+    item.endUserPhone ?? "",
+    item.department ?? "",
+    item.customerNote ?? "",
+  ]);
+
+  const csv = buildCsvDocument(headers, rows);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const slug = companyName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 32);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `phan-mem-tu-quan-ly-${slug || "don-vi"}-${new Date()
+    .toISOString()
+    .slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

@@ -11,7 +11,7 @@
 | :---: | :--- | :--- | :--- |
 | **Phase 2** | [`docs/phases/phase-2-quan-tri-loi.md`](./phases/phase-2-quan-tri-loi.md) | `/admin/catalogs`, `/admin/products`, `/admin/customers`, `/admin/portal-accounts`, `/admin/contracts` | ✅ Hoàn thành 5/5 |
 | **Phase 3** | [`docs/phases/phase-3-kho-key-va-bieu-mau-nd30.md`](./phases/phase-3-kho-key-va-bieu-mau-nd30.md) | `/admin/key-pool`, `/admin/customer-keys`, `⚡ Bàn giao Key nhanh`, `/admin/handover-docs`, `/verify/[code]` | ✅ Hoàn thành 100% |
-| **Phase 4** | [`docs/phases/phase-4-cong-khach-hang-portal.md`](./phases/phase-4-cong-khach-hang-portal.md) | `/portal`, `/portal/profile`, `/portal/cic-keys`, `/checkin/[token]`, `/portal/internal-keys`, `/portal/support`, `/admin/support-requests` | 🟢 Đã chốt BA Spec |
+| **Phase 4** | [`docs/phases/phase-4-cong-khach-hang-portal.md`](./phases/phase-4-cong-khach-hang-portal.md) | `/portal`, `/portal/profile`, `/portal/cic-keys`, `/checkin/[token]`, `/portal/internal-keys`, `/portal/support`, `/admin/support-requests` | ✅ Hoàn thành 100% |
 | **Phase 5** | [`docs/phases/phase-5-dashboard-openapi-email-db.md`](./phases/phase-5-dashboard-openapi-email-db.md) | `/admin` Dashboard, OpenAPI GstarCAD/enjiCAD, Email Tự động, PostgreSQL `cic_license` & Migrate `:8080` | 🟡 Khung nghiệp vụ |
 
 ---

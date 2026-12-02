@@ -1,5 +1,7 @@
 import type {
   CreateLicenseKeyEntry,
+  InternalKeyCreateEntry,
+  InternalKeyUpdatePatch,
   LicenseKey,
   LicenseVendorStatus,
   PortalAllocationPatch,
@@ -86,4 +88,38 @@ export interface LicenseKeyRepository {
     nowIso: string,
     payload: SelfCheckinOverwritePayload,
   ): Promise<LicenseKey | null>;
+  /**
+   * Counts self-managed internal keys (`is_cic_provided = false`) for quota enforcement (`BR-4.4.2`).
+   */
+  countInternalKeysByCustomer(customerId: string): Promise<number>;
+  /**
+   * Batch creates self-managed internal keys (`is_cic_provided = false`) for `customerId` (`BR-4.4.1`, `BR-4.4.2`).
+   */
+  createInternalKeysBatch(
+    customerId: string,
+    entries: InternalKeyCreateEntry[],
+    actorName: string,
+  ): Promise<LicenseKey[]>;
+  /**
+   * Updates a self-managed internal key ONLY if `customerId` matches AND `isCicProvided === false` (`BR-4.4.2`).
+   */
+  updateInternalKey(
+    id: string,
+    customerId: string,
+    patch: InternalKeyUpdatePatch,
+    actorName: string,
+  ): Promise<LicenseKey>;
+  /**
+   * Deletes a self-managed internal key ONLY if `customerId` matches AND `isCicProvided === false` (`BR-4.4.2`).
+   */
+  deleteInternalKey(id: string, customerId: string): Promise<void>;
+  /**
+   * Admin 1-click machine-state sync when handling a `deactivate_transfer` ticket (`BR-4.4.5`).
+   */
+  applyAdminSupportKeySync(
+    id: string,
+    customerId: string,
+    action: "set_maintenance" | "clear_to_unused",
+    actorName: string,
+  ): Promise<LicenseKey>;
 }

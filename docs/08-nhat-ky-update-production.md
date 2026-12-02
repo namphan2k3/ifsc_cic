@@ -30,6 +30,15 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-02] – Triển khai Mốc 4.4 (Phần mềm Tự quản lý `/portal/internal-keys`, Yêu cầu Hỗ trợ 2 Chiều `/portal/support` ↔ `/admin/support-requests`, Capability RBAC & Migration `0003`)
+- **Phạm vi thay đổi:**
+  - Bổ sung file migration `supabase/migrations/0003_phase4_portal_guardrails.sql` (cô lập 100% trong `cic_license.*`): tạo Partial Unique Index `uq_active_key_ticket` chống race-condition trùng ticket đang mở trên cùng `(license_key_id, request_type)` (`BR-4.4.3`), và các index tối ưu truy vấn `support_requests` & phần mềm tự quản lý (`is_cic_provided = FALSE`).
+  - Triển khai thực thể 5 file chuẩn `src/features/support-requests/` (`schema.ts`, `repository.ts`, `mock.repo.ts`, `db.repo.ts`, `service.ts`) + module phân quyền động theo Capability & Data Scope `src/lib/auth/rbac-capabilities.ts` (`support.view`, `support.handle_technical`, `support.handle_renewal` — không hardcode tên vai trò cố định ngoài `super_admin`, `BD-04` / `BR-4.4.4`).
+  - Triển khai đầy đủ API & UI cho `/portal/internal-keys` (toàn quyền CRUD, Inline Edit, Xuất/Nhập Excel 2 bước, hỗ trợ Volume Key/MAK với cảnh báo trùng mềm `(keyCode, pcName)`, hạn mức bảo vệ `3.000` bản ghi/đơn vị, khóa cứng không cho chạm `isCicProvided = true`), `/portal/support` (tự điền `oldPcInfo` + nhắc `deactivationNote`, chặn trùng `409 Conflict`, đóng yêu cầu) và `/admin/support-requests` (phản hồi, đồng bộ 1 chạm trạng thái máy của Key `BR-4.4.5`, nối số `openSupportCount` trực tiếp vào KPI `/portal`).
+- **Biến môi trường (`.env.production`):** Không đổi.
+- **Database (`cic_license`):** Chạy tuần tự `0001_init_cic_license_schema.sql` $\rightarrow$ `0002_phase3_key_pool_and_nd30_guardrails.sql` $\rightarrow$ `0003_phase4_portal_guardrails.sql` (100% idempotent, cô lập trong `cic_license`).
+- **Kiểm tra sau deploy:** Chạy `npm run ci:gate`, kiểm tra tạo/sửa/xóa/import phần mềm tự quản lý tại `/portal/internal-keys`, kiểm tra gửi ticket `Đổi máy` từ `/portal/support` → xử lý & dọn máy cũ trên `/admin/support-requests` → xác nhận KPI `Yêu cầu đang mở` trên `/portal` cập nhật đúng theo thời gian thực.
+
 ## [2026-12-02] – Triển khai Mốc 4.1 (Middleware Tách Domain `qlkh.cic.com.vn`, Live Revocation, Tenant Switcher Đa Tab, Tổng Quan `/portal` & Hồ Sơ `/portal/profile`)
 - **Phạm vi thay đổi:**
   - Bổ sung `src/middleware.ts` ánh xạ domain `PORTAL_HOSTNAME` (`qlkh.cic.com.vn`), xử lý `x-forwarded-host` nhiều lớp (`.split(",")[0]` + bỏ `:port`), Allowlist API chặt (`/api/portal/**`, `/api/public/**`, `/api/health`; chặn `404 JSON` mọi `/api/**` khác), chặn `/admin/**` và `308 Redirect` sạch `/portal/**` về đường dẫn ngắn + helper `portalHref()`.

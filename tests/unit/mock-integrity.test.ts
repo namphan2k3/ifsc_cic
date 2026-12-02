@@ -6,6 +6,7 @@ import contractsData from "@/mocks/data/contracts.json";
 import keyPoolData from "@/mocks/data/key-pool.json";
 import licenseKeysData from "@/mocks/data/license-keys.json";
 import handoverDocsData from "@/mocks/data/handover-documents.json";
+import supportRequestsData from "@/mocks/data/support-requests.json";
 
 /**
  * Automated Referential Integrity Guardrail (`BD-15` in `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`):
@@ -99,6 +100,43 @@ describe("Mock Data Cross-Entity Referential Integrity (BD-15)", () => {
         expect(oldDoc).toBeDefined();
         expect(oldDoc?.customerId).toBe(doc.customerId);
         expect(oldDoc?.docStatus).toBe("revoked");
+      }
+    }
+  });
+
+  it("ensures internal self-managed keys and support_requests satisfy full referential integrity (Mốc 4.4)", () => {
+    const contactMap = new Map(contactsData.map((c) => [c.id, c]));
+
+    const internalKeys = licenseKeysData.filter((k) => !k.isCicProvided);
+    expect(internalKeys.length).toBeGreaterThanOrEqual(2);
+    for (const key of internalKeys) {
+      expect(customerIds.has(key.customerId)).toBe(true);
+      expect(key.productId).toBeNull();
+      expect(key.contractId).toBeNull();
+      expect(key.customProductName && key.customProductName.trim().length > 0).toBe(true);
+    }
+
+    const ticketCodes = new Set<string>();
+    const activeKeyTypePairs = new Set<string>();
+    for (const ticket of supportRequestsData) {
+      expect(ticketCodes.has(ticket.ticketCode)).toBe(false);
+      ticketCodes.add(ticket.ticketCode);
+      expect(customerIds.has(ticket.customerId)).toBe(true);
+      if (ticket.contactId) {
+        const contact = contactMap.get(ticket.contactId);
+        expect(contact).toBeDefined();
+        expect(contact?.customerId).toBe(ticket.customerId);
+      }
+      if (ticket.licenseKeyId) {
+        const key = licenseKeyMap.get(ticket.licenseKeyId);
+        expect(key).toBeDefined();
+        expect(key?.customerId).toBe(ticket.customerId);
+        expect(key?.isCicProvided).toBe(true);
+        if (ticket.status === "open" || ticket.status === "processing") {
+          const pair = `${ticket.licenseKeyId}:${ticket.requestType}`;
+          expect(activeKeyTypePairs.has(pair)).toBe(false);
+          activeKeyTypePairs.add(pair);
+        }
       }
     }
   });
