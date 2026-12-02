@@ -96,6 +96,7 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/portal/support/[id]/close/route.ts",
   "src/app/api/admin/support-requests/route.ts",
   "src/app/api/admin/support-requests/[id]/route.ts",
+  "src/app/api/admin/dashboard/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {

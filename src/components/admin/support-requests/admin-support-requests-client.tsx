@@ -18,16 +18,18 @@ import { AdminSupportHandleDrawer } from "./admin-support-handle-drawer";
 
 interface AdminSupportRequestsClientProps {
   initialItems: SupportRequestListItem[];
+  initialStatusFilter?: SupportRequestStatus | "all";
 }
 
 export function AdminSupportRequestsClient({
   initialItems,
+  initialStatusFilter = "all",
 }: AdminSupportRequestsClientProps) {
   const [items, setItems] = React.useState<SupportRequestListItem[]>(initialItems);
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<
     SupportRequestStatus | "all"
-  >("all");
+  >(initialStatusFilter);
   const [typeFilter, setTypeFilter] = React.useState<SupportRequestType | "all">(
     "all",
   );

@@ -31,6 +31,7 @@ interface AdminKeyPoolClientProps {
   products: Product[];
   licenseTypeOptions: string[];
   canManage: boolean;
+  initialStatusFilter?: KeyPoolStatus | "all";
 }
 
 const STATUS_BADGE_CLASS: Record<KeyPoolStatus, string> = {
@@ -44,11 +45,14 @@ export function AdminKeyPoolClient({
   products,
   licenseTypeOptions,
   canManage,
+  initialStatusFilter = "all",
 }: AdminKeyPoolClientProps) {
   const [items, setItems] = React.useState<KeyPoolListItem[]>(initialItems);
   const [search, setSearch] = React.useState("");
   const [productFilter, setProductFilter] = React.useState("all");
-  const [statusFilter, setStatusFilter] = React.useState<KeyPoolStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = React.useState<KeyPoolStatus | "all">(
+    initialStatusFilter,
+  );
   const [pasteOpen, setPasteOpen] = React.useState(false);
   const [noteTarget, setNoteTarget] = React.useState<KeyPoolListItem | null>(null);
   const [retireTarget, setRetireTarget] = React.useState<KeyPoolListItem | null>(null);

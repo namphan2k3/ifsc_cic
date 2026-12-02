@@ -67,9 +67,17 @@ async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
       key.usageStatus === "unused";
 
     const liveLinkedDocs = issuedDocsByKeyId.get(key.id) ?? [];
+    const effectiveVendorStatus = computeEffectiveVendorStatus(
+      key.vendorStatus,
+      key.expiredAt,
+    );
 
     return {
-      key: toSafeKey({ ...key, linkedIssuedDocs: liveLinkedDocs }),
+      key: toSafeKey({
+        ...key,
+        vendorStatus: effectiveVendorStatus,
+        linkedIssuedDocs: liveLinkedDocs,
+      }),
       companyName: customer?.companyName ?? "Khách hàng không xác định",
       taxCode: customer?.taxCode ?? "—",
       contractCode: contract?.contractCode ?? null,

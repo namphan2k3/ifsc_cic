@@ -169,6 +169,35 @@ body.slide-panel-open {
     @apply space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 transition-all;
   }
 
+  .cic-kpi-card-interactive {
+    @apply block space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 sm:p-5;
+  }
+
+  .cic-kpi-glow-orange:hover {
+    border-color: rgb(253 186 116);
+    box-shadow: 0 10px 24px -10px rgb(249 115 22 / 0.24);
+  }
+
+  .cic-kpi-glow-amber:hover {
+    border-color: rgb(252 211 77);
+    box-shadow: 0 10px 24px -10px rgb(245 158 11 / 0.24);
+  }
+
+  .cic-kpi-glow-indigo:hover {
+    border-color: rgb(165 180 252);
+    box-shadow: 0 10px 24px -10px rgb(99 102 241 / 0.22);
+  }
+
+  .cic-kpi-glow-rose:hover {
+    border-color: rgb(253 164 175);
+    box-shadow: 0 10px 24px -10px rgb(244 63 94 / 0.22);
+  }
+
+  .cic-kpi-glow-emerald:hover {
+    border-color: rgb(110 231 183);
+    box-shadow: 0 10px 24px -10px rgb(16 185 129 / 0.22);
+  }
+
   .cic-page-title {
     @apply text-[22px] font-bold tracking-tight text-slate-900;
   }
@@ -199,6 +228,12 @@ body.slide-panel-open {
 
   .cic-filter-pill-active {
     @apply rounded-lg bg-brand-600 px-3.5 py-1.5 text-xs font-semibold text-white;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cic-shell-main {
+    padding-left: var(--sidebar-width, 216px);
   }
 }
 

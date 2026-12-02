@@ -171,7 +171,7 @@ export function ResizableWorkspaceShell({
       {/* Main Column Synchronized with --sidebar-width */}
       <div
         className={cn(
-          "flex min-h-screen flex-col lg:pl-[var(--sidebar-width)]",
+          "cic-shell-main flex min-h-screen flex-col",
           !isDragging && "lg:transition-[padding-left] lg:duration-200 lg:ease-out",
         )}
       >

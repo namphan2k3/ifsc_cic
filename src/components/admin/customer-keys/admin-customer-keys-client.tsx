@@ -43,6 +43,8 @@ interface AdminCustomerKeysClientProps {
   licenseTypeOptions: string[];
   canManage: boolean;
   initialQuickHandoverOpen?: boolean;
+  initialStatusFilter?: LicenseVendorStatus | "all";
+  initialSearch?: string;
 }
 
 export function AdminCustomerKeysClient({
@@ -55,6 +57,8 @@ export function AdminCustomerKeysClient({
   licenseTypeOptions,
   canManage,
   initialQuickHandoverOpen = false,
+  initialStatusFilter = "all",
+  initialSearch = "",
 }: AdminCustomerKeysClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,10 +69,12 @@ export function AdminCustomerKeysClient({
   const [portalAccounts, setPortalAccounts] = React.useState<PortalAccountListItem[]>(
     initialPortalAccounts,
   );
-  const [search, setSearch] = React.useState("");
+  const [search, setSearch] = React.useState(initialSearch);
   const [productFilter, setProductFilter] = React.useState("all");
   const [contractFilter, setContractFilter] = React.useState("all");
-  const [statusFilter, setStatusFilter] = React.useState<LicenseVendorStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = React.useState<LicenseVendorStatus | "all">(
+    initialStatusFilter,
+  );
   const [issueOpen, setIssueOpen] = React.useState(false);
   const [quickOpen, setQuickOpen] = React.useState(initialQuickHandoverOpen);
   const [detailTarget, setDetailTarget] = React.useState<LicenseKeyListItem | null>(null);

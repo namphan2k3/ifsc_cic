@@ -7,11 +7,17 @@ import { productsService } from "@/features/products/service";
 import { keyPoolService } from "@/features/key-pool/service";
 import { catalogsService } from "@/features/catalogs/service";
 import { customerContactsService } from "@/features/customer-contacts/service";
+import {
+  LicenseVendorStatusEnum,
+  type LicenseVendorStatus,
+} from "@/features/license-keys/schema";
 import { AdminCustomerKeysClient } from "@/components/admin/customer-keys/admin-customer-keys-client";
 
 interface AdminCustomerKeysPageProps {
   searchParams?: {
     quickHandover?: string;
+    status?: string;
+    search?: string;
   };
 }
 
@@ -25,6 +31,12 @@ export default async function AdminCustomerKeysPage({
 
   const canManage =
     session.role === "super_admin" || session.role === "license_operator";
+
+  const parsedStatus = LicenseVendorStatusEnum.safeParse(searchParams?.status);
+  const initialStatusFilter: LicenseVendorStatus | "all" = parsedStatus.success
+    ? parsedStatus.data
+    : "all";
+  const initialSearch = searchParams?.search?.trim() ?? "";
 
   const [
     initialKeys,
@@ -55,6 +67,8 @@ export default async function AdminCustomerKeysPage({
       licenseTypeOptions={licenseTypes.filter((c) => c.isActive).map((c) => c.name)}
       canManage={canManage}
       initialQuickHandoverOpen={canManage && searchParams?.quickHandover === "1"}
+      initialStatusFilter={initialStatusFilter}
+      initialSearch={initialSearch}
     />
   );
 }

@@ -48,7 +48,7 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 ---
 
 ## Phase 5 – Dashboard `Recharts`, Check OpenAPI Hãng, Email Tự Động & PostgreSQL
-- [ ] **T5.1**: Màn hình **Tổng quan Quản trị** (`/admin` – 5 thẻ KPI có glow, dải thẻ trạng thái Vòng đời Key nền pastel, biểu đồ `Recharts` cột cam + miền gradient cyan/hồng & Donut 7 màu).
+- [x] **T5.1**: Màn hình **Tổng quan Quản trị** (`/admin` – 5 thẻ KPI có glow & progress bar, dải 6 thẻ trạng thái Vòng đời Key nền pastel đồng bộ `BD-16`, biểu đồ `Recharts` 12+3 tháng cột cam + miền gradient cyan/hồng & Donut 7 màu, Top 10 Key sắp hết hạn + Yêu cầu hỗ trợ chờ xử lý, lọc Data Scope chuẩn `BD-04` và deep-link `?status=`/`?search=` sang các màn hình con).
 - [ ] **T5.2**: Tích hợp **OpenAPI hãng GstarCAD/enjiCAD** (`openapi.gstarcad.net`) + nút *Kiểm tra Key ngay* + Worker quét hạn định kỳ & tự tính hạn theo gói cho các hãng khác.
 - [ ] **T5.3**: Bộ 3 màn hình Email tách biệt: **Mẫu Email** (`/admin/email-templates`), **Cấu hình Lịch nhắc hạn** (`/admin/alert-rules`), **Lịch sử Email** (`/admin/email-logs`) + Worker gửi Digest Email gom theo khách hàng & báo Email Sale phụ trách.
 - [ ] **T5.4A**: Màn hình **Kết nối & Cấu hình** (`/admin/integrations` – AES-256-GCM cho bí mật, Sandbox OpenAPI/SMTP, Test Redirect Email, `integration_sync_logs`) & **Nhật ký Audit** (`/admin/audit-logs` – bất biến, tự ẩn secret/OTP, Xuất CSV) + Migration `0004_phase5_automation_and_audit.sql` (hoàn thiện 100% Mock Demo cho khách duyệt).
