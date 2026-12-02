@@ -2,6 +2,7 @@ import type {
   CreateLicenseKeyEntry,
   LicenseKey,
   LicenseVendorStatus,
+  PortalAllocationPatch,
   UpdateCustomerKeyInput,
 } from "./schema";
 
@@ -32,4 +33,21 @@ export interface LicenseKeyRepository {
    * Marks key as `revoked`, appends reason into `adminNote`, and burns `checkinTokenHash = null` (`BR-3.2.5`).
    */
   revoke(id: string, reason: string, actorName: string): Promise<LicenseKey>;
+  /**
+   * Updates ONLY the 8 customer allocation fields on a CIC-provided active key belonging to `customerId` (`BD-06`).
+   */
+  updatePortalAllocation(
+    id: string,
+    customerId: string,
+    patch: PortalAllocationPatch,
+    actorName: string,
+  ): Promise<LicenseKey>;
+  /**
+   * Atomic batch allocation update for Portal Excel/CSV Import (`BR-4.2.3`).
+   */
+  updatePortalAllocationBatch(
+    customerId: string,
+    updates: Array<{ id: string; patch: PortalAllocationPatch }>,
+    actorName: string,
+  ): Promise<LicenseKey[]>;
 }

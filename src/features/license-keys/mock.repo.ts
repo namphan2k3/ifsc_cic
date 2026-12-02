@@ -6,6 +6,7 @@ import {
   LicenseKeySchema,
   type CreateLicenseKeyEntry,
   type LicenseKey,
+  type PortalAllocationPatch,
   type UpdateCustomerKeyInput,
 } from "./schema";
 import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
@@ -214,5 +215,61 @@ export class MockLicenseKeyRepository implements LicenseKeyRepository {
     };
     store[index] = updated;
     return updated;
+  }
+
+  async updatePortalAllocation(
+    id: string,
+    customerId: string,
+    patch: PortalAllocationPatch,
+    actorName: string,
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (
+      !existing ||
+      existing.customerId !== customerId ||
+      !existing.isCicProvided ||
+      existing.vendorStatus === "revoked"
+    ) {
+      throw new Error("Không tìm thấy bản quyền CIC hợp lệ thuộc đơn vị của bạn.");
+    }
+
+    const updated: LicenseKey = {
+      ...existing,
+      usageStatus: patch.usageStatus ?? existing.usageStatus,
+      pcName: patch.pcName !== undefined ? patch.pcName : existing.pcName,
+      macAddress: patch.macAddress !== undefined ? patch.macAddress : existing.macAddress,
+      endUserName: patch.endUserName !== undefined ? patch.endUserName : existing.endUserName,
+      endUserEmail:
+        patch.endUserEmail !== undefined ? patch.endUserEmail : existing.endUserEmail,
+      endUserPhone:
+        patch.endUserPhone !== undefined ? patch.endUserPhone : existing.endUserPhone,
+      department: patch.department !== undefined ? patch.department : existing.department,
+      customerNote:
+        patch.customerNote !== undefined ? patch.customerNote : existing.customerNote,
+      updatedByActor: actorName,
+      updatedAt: new Date().toISOString(),
+    };
+    store[index] = updated;
+    return updated;
+  }
+
+  async updatePortalAllocationBatch(
+    customerId: string,
+    updates: Array<{ id: string; patch: PortalAllocationPatch }>,
+    actorName: string,
+  ): Promise<LicenseKey[]> {
+    const results: LicenseKey[] = [];
+    for (const item of updates) {
+      const updated = await this.updatePortalAllocation(
+        item.id,
+        customerId,
+        item.patch,
+        actorName,
+      );
+      results.push(updated);
+    }
+    return results;
   }
 }

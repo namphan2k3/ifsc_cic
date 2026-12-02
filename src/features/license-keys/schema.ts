@@ -205,3 +205,18 @@ export interface CreateLicenseKeyEntry {
   adminNote: string | null;
   updatedByActor: string;
 }
+
+/**
+ * Strict 8-field internal allocation patch allowed on CIC-provided keys (`BD-06`).
+ * NEVER includes any CIC-owned fields (`keyCode`, `productId`, `contractId`, `expiredAt`, `vendorStatus`, `adminNote`).
+ */
+export interface PortalAllocationPatch {
+  usageStatus?: LicenseUsageStatus;
+  pcName?: string | null;
+  macAddress?: string | null;
+  endUserName?: string | null;
+  endUserEmail?: string | null;
+  endUserPhone?: string | null;
+  department?: string | null;
+  customerNote?: string | null;
+}

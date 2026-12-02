@@ -34,6 +34,7 @@ const CRITICAL_APP_ROUTES = [
   "src/app/portal/(auth)/reset-password/page.tsx",
   "src/app/portal/(protected)/layout.tsx",
   "src/app/portal/(protected)/page.tsx",
+  "src/app/portal/(protected)/cic-keys/page.tsx",
   "src/app/portal/(protected)/profile/page.tsx",
 ];
 
@@ -76,6 +77,10 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/portal/profile/route.ts",
   "src/app/api/portal/profile/change-password/route.ts",
   "src/app/api/portal/handover-docs/[id]/docx/route.ts",
+  "src/app/api/portal/cic-keys/route.ts",
+  "src/app/api/portal/cic-keys/[id]/route.ts",
+  "src/app/api/portal/cic-keys/import-preview/route.ts",
+  "src/app/api/portal/cic-keys/import-commit/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {

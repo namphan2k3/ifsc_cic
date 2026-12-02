@@ -3,6 +3,7 @@ import {
   LicenseKeySchema,
   type CreateLicenseKeyEntry,
   type LicenseKey,
+  type PortalAllocationPatch,
   type UpdateCustomerKeyInput,
 } from "./schema";
 import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
@@ -120,6 +121,23 @@ export class DbLicenseKeyRepository implements LicenseKeyRepository {
   }
 
   async revoke(_id: string, _reason: string, _actorName: string): Promise<LicenseKey> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async updatePortalAllocation(
+    _id: string,
+    _customerId: string,
+    _patch: PortalAllocationPatch,
+    _actorName: string,
+  ): Promise<LicenseKey> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async updatePortalAllocationBatch(
+    _customerId: string,
+    _updates: Array<{ id: string; patch: PortalAllocationPatch }>,
+    _actorName: string,
+  ): Promise<LicenseKey[]> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 }
