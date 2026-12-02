@@ -21,7 +21,7 @@ export const siteConfig = {
     defaultSenderRepTitle: "Giám đốc Trung tâm Giải pháp Phần mềm",
   },
   defaults: {
-    expiryAlertMilestonesDays: [-60, -30, 0, 30] as readonly number[],
+    expiryAlertMilestonesDays: [-30, 0, 30, 60] as readonly number[],
     postActivationCareDays: [365, 730] as readonly number[],
     expiringSoonThresholdDays: 30,
   },

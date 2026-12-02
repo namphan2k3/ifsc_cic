@@ -51,7 +51,8 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 - [ ] **T5.1**: Màn hình **Tổng quan Quản trị** (`/admin` – 5 thẻ KPI có glow, dải thẻ trạng thái Vòng đời Key nền pastel, biểu đồ `Recharts` cột cam + miền gradient cyan/hồng & Donut 7 màu).
 - [ ] **T5.2**: Tích hợp **OpenAPI hãng GstarCAD/enjiCAD** (`openapi.gstarcad.net`) + nút *Kiểm tra Key ngay* + Worker quét hạn định kỳ & tự tính hạn theo gói cho các hãng khác.
 - [ ] **T5.3**: Bộ 3 màn hình Email tách biệt: **Mẫu Email** (`/admin/email-templates`), **Cấu hình Lịch nhắc hạn** (`/admin/alert-rules`), **Lịch sử Email** (`/admin/email-logs`) + Worker gửi Digest Email gom theo khách hàng & báo Email Sale phụ trách.
-- [ ] **T5.4**: Màn hình **Kết nối & Nhật ký Audit** (`/admin/integrations`, `/admin/audit-logs`), hoàn thiện toàn bộ `db.repo.ts` trên PostgreSQL schema `cic_license` & công cụ Migrate dữ liệu từ hệ thống `:8080` cũ.
+- [ ] **T5.4A**: Màn hình **Kết nối & Cấu hình** (`/admin/integrations` – AES-256-GCM cho bí mật, Sandbox OpenAPI/SMTP, Test Redirect Email, `integration_sync_logs`) & **Nhật ký Audit** (`/admin/audit-logs` – bất biến, tự ẩn secret/OTP, Xuất CSV) + Migration `0004_phase5_automation_and_audit.sql` (hoàn thiện 100% Mock Demo cho khách duyệt).
+- [ ] **T5.4B**: *(Sau khi khách chốt Demo)* Chuyển đổi **PostgreSQL schema `cic_license`** (`src/lib/db/pool.ts` + hoàn thiện 14 `db.repo.ts`, `FOR UPDATE SKIP LOCKED`, `GET /api/health` kiểm tra DB thật), cắm adapter thật (`GstarCadHttpAdapter`, `NodemailerSmtpAdapter`) & công cụ Migrate 2 bước `--dry-run`/`--apply` từ file Excel/CSV Export của hệ thống `:8080` cũ (`password_hash = NULL`).
 
 ---
 

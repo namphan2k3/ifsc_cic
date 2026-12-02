@@ -247,3 +247,31 @@ erDiagram
 | `status` | `status` | `open` \| `processing` \| `resolved` \| `closed` | Trạng thái xử lý |
 | `admin_reply` / `handled_by` / `resolved_at` | `adminReply` / `handledBy` / `resolvedAt` | `TEXT NULL` / `TEXT NULL` / `TIMESTAMPTZ NULL` | Phản hồi từ CIC / Người xử lý / Thời điểm xong |
 | `created_at` / `updated_at` | `createdAt` / `updatedAt` | `TIMESTAMPTZ NOT NULL` | Thời điểm tạo & cập nhật |
+
+### 4.10. `cic_license.key_check_logs` (Lịch sử kiểm tra OpenAPI hãng — Phase 5)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` / `license_key_id` | `id` / `licenseKeyId` | `UUID PK` / `UUID FK → license_keys(id) ON DELETE CASCADE` | Định danh & Key liên kết |
+| `vendor_status` | `vendorStatus` | `TEXT NOT NULL` | Trạng thái hãng trả về |
+| `raw_payload` | `rawPayload` | `JSONB NOT NULL DEFAULT '{}'` | Toàn bộ thông số kỹ thuật OpenAPI (>20 trường) |
+| `checked_by` / `checked_at` | `checkedBy` / `checkedAt` | `TEXT NULL` / `TIMESTAMPTZ NOT NULL` | Người kiểm tra (`system_cron` / Họ tên) & Thời điểm |
+
+### 4.11. `cic_license.email_templates`, `alert_rules`, `email_logs` & `email_alert_dispatches` (Phase 5)
+| Bảng & Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `email_templates.id` / `code` / `name` / `template_type` | `id` / `code` / `name` / `templateType` | `UUID PK` / `TEXT UNIQUE` | Mã & Tên mẫu email |
+| `email_templates.subject_template` / `body_html_template` / `is_active` | `subjectTemplate` / `bodyHtmlTemplate` / `isActive` | `TEXT NOT NULL` / `BOOLEAN` | Tiêu đề, Nội dung HTML & Trạng thái bật |
+| `alert_rules.id` / `name` / `rule_type` / `offset_days` | `id` / `name` / `ruleType` / `offsetDays` | `UNIQUE (rule_type, offset_days)` (`-30, 0, +30, +60` / `+365, +730`) | Loại mốc & Số ngày lệch chuẩn dấu |
+| `alert_rules.template_id` / `notify_customer` / `notify_sale_owner` / `cc_emails` / `is_active` | `templateId` / `notifyCustomer` / `notifySaleOwner` / `ccEmails` / `isActive` | `UUID FK` / `BOOLEAN` / `TEXT NULL` | Mẫu email, Đối tượng nhận & Email CC |
+| `email_logs.id` / `customer_id` / `template_id` / `alert_rule_id` | `id` / `customerId` / `templateId` / `alertRuleId` | `UUID PK` / `UUID FK NULL` | Tham chiếu khách hàng, mẫu & rule |
+| `email_logs.recipient_to` / `recipient_cc` / `subject` / `body_html` | `recipientTo` / `recipientCc` / `subject` / `bodyHtml` | `TEXT` | Người nhận, CC, Tiêu đề & Nội dung HTML đã gửi |
+| `email_logs.trigger_type` / `trigger_milestone_days` / `status` / `retry_count` / `error_message` / `sent_at` | `triggerType` / `triggerMilestoneDays` / `status` / `retryCount` / `errorMessage` / `sentAt` | `pending`\|`sent`\|`failed` / `INT` / `TEXT` | Loại kích hoạt, Trạng thái, Số lần thử lại & Lỗi SMTP |
+| `email_alert_dispatches.license_key_id` / `alert_rule_id` / `target_date` / `email_log_id` | `licenseKeyId` / `alertRuleId` / `targetDate` / `emailLogId` | `UNIQUE (license_key_id, alert_rule_id, target_date)` (Migration `0004`) | Khóa chống gửi trùng Idempotent theo chu kỳ hạn |
+
+### 4.12. `cic_license.audit_logs`, `integration_sync_logs` & `system_settings` (Phase 5)
+| Bảng & Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `audit_logs.actor_type` / `actor_id` / `actor_name` | `actorType` / `actorId` / `actorName` | `admin`\|`portal`\|`system` | Đối tượng thực hiện |
+| `audit_logs.action` / `entity_type` / `entity_id` / `diff_summary` / `ip_address` | `action` / `entityType` / `entityId` / `diffSummary` / `ipAddress` | `TEXT` / `JSONB` (đã lọc ẩn mật khẩu/secret) | Hành động, Thực thể & Chi tiết thay đổi |
+| `integration_sync_logs.provider` / `sync_mode` / `status` / `records_*` / `error_details` / `triggered_by` | `provider` / `syncMode` / `status` / `recordsProcessed`... | `manual`\|`scheduled` / `running`\|`success`\|`partial`\|`failed` | Lịch sử chạy Cron OpenAPI / Email / ERP & Lock chống chồng chéo |
+| `system_settings.key` / `value_json` / `updated_by` / `updated_at` | `key` / `valueJson` / `updatedBy` / `updatedAt` | `TEXT PK` / `JSONB` (khóa nhạy cảm mã hóa AES-256-GCM) | Cấu hình SMTP, OpenAPI GstarCAD, CIC ERP & Cron |
