@@ -14,6 +14,7 @@ import {
   Send,
   ShieldCheck,
   Settings2,
+  History,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminRole } from "@/lib/auth/admin-session";
@@ -118,9 +119,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         allowedRoles: ["super_admin"],
       },
       {
-        label: "Kết nối & Audit Logs",
+        label: "Kết nối & Tích hợp",
         href: "/admin/integrations",
         icon: Settings2,
+        allowedRoles: ["super_admin"],
+      },
+      {
+        label: "Nhật ký Audit",
+        href: "/admin/audit-logs",
+        icon: History,
         allowedRoles: ["super_admin"],
       },
     ],

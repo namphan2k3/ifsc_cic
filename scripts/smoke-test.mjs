@@ -31,6 +31,8 @@ const CRITICAL_APP_ROUTES = [
   "src/app/admin/(protected)/email-templates/page.tsx",
   "src/app/admin/(protected)/alert-rules/page.tsx",
   "src/app/admin/(protected)/email-logs/page.tsx",
+  "src/app/admin/(protected)/integrations/page.tsx",
+  "src/app/admin/(protected)/audit-logs/page.tsx",
   "src/app/verify/[code]/page.tsx",
   "src/app/checkin/[token]/page.tsx",
   "src/middleware.ts",
@@ -119,6 +121,14 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/admin/email-logs/route.ts",
   "src/app/api/admin/email-logs/[id]/resend/route.ts",
   "src/app/api/admin/email-logs/retry-all-failed/route.ts",
+  "src/app/api/admin/integrations/route.ts",
+  "src/app/api/admin/integrations/smtp/route.ts",
+  "src/app/api/admin/integrations/smtp/test/route.ts",
+  "src/app/api/admin/integrations/vendor-api/test/route.ts",
+  "src/app/api/admin/integrations/cic-erp/route.ts",
+  "src/app/api/admin/integrations/sync-logs/route.ts",
+  "src/app/api/admin/audit-logs/route.ts",
+  "src/app/api/admin/audit-logs/export/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {

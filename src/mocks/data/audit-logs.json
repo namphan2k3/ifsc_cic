@@ -1,0 +1,119 @@
+[
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+    "actorType": "admin",
+    "actorId": "22222222-2222-4222-8222-222222222201",
+    "actorName": "Phạm Quốc Hưng",
+    "action": "auth.login",
+    "entityType": "auth",
+    "entityId": "22222222-2222-4222-8222-222222222201",
+    "diffSummary": {
+      "username": "admin",
+      "role": "super_admin",
+      "method": "password"
+    },
+    "ipAddress": "10.10.2.15",
+    "createdAt": "2026-12-02T01:15:00.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
+    "actorType": "admin",
+    "actorId": "22222222-2222-4222-8222-222222222201",
+    "actorName": "Phạm Quốc Hưng",
+    "action": "system_setting.update_smtp",
+    "entityType": "system_setting",
+    "entityId": "smtp_config",
+    "diffSummary": {
+      "mode": "simulated",
+      "host": "smtp.gmail.com",
+      "port": 465,
+      "pass": "[REDACTED]",
+      "fromAddress": "noreply@cic.com.vn"
+    },
+    "ipAddress": "10.10.2.15",
+    "createdAt": "2026-12-01T09:40:00.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
+    "actorType": "admin",
+    "actorId": "22222222-2222-4222-8222-222222222202",
+    "actorName": "Nguyễn Văn An",
+    "action": "handover_document.issue",
+    "entityType": "handover_document",
+    "entityId": "77777777-7777-4777-8777-777777777701",
+    "diffSummary": {
+      "docNumber": "001/2026/BBBG-CIC",
+      "customerId": "33333333-3333-4333-8333-333333333301",
+      "keyCount": 2,
+      "keyDisplayMode": "masked"
+    },
+    "ipAddress": "10.10.3.22",
+    "createdAt": "2026-11-30T08:30:00.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee04",
+    "actorType": "admin",
+    "actorId": "22222222-2222-4222-8222-222222222202",
+    "actorName": "Nguyễn Văn An",
+    "action": "support_request.update",
+    "entityType": "support_request",
+    "entityId": "78787878-7878-4787-8787-787878787801",
+    "diffSummary": {
+      "ticketCode": "SR-2026-0001",
+      "statusBefore": "open",
+      "statusAfter": "processing"
+    },
+    "ipAddress": "10.10.3.22",
+    "createdAt": "2026-11-29T04:10:00.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee05",
+    "actorType": "portal",
+    "actorId": "44444444-4444-4444-8444-444444444401",
+    "actorName": "Phạm Hoàng Nam",
+    "action": "license_key.portal_assign",
+    "entityType": "license_key",
+    "entityId": "66666666-6666-4666-8666-666666666603",
+    "diffSummary": {
+      "customerId": "33333333-3333-4333-8333-333333333301",
+      "pcName": "PC-TK-11",
+      "usageStatus": "in_use",
+      "endUserName": "Nguyễn Hoài Nam"
+    },
+    "ipAddress": "113.161.82.41",
+    "createdAt": "2026-11-28T07:20:00.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee06",
+    "actorType": "system",
+    "actorId": "cron:sync-vendor-keys",
+    "actorName": "Cron định kỳ (02:00)",
+    "action": "integration_sync.completed",
+    "entityType": "integration_sync",
+    "entityId": "99999999-9999-4999-8999-999999999901",
+    "diffSummary": {
+      "provider": "vendor_multi_sync",
+      "status": "success",
+      "recordsProcessed": 5,
+      "recordsUpdated": 1
+    },
+    "ipAddress": "127.0.0.1",
+    "createdAt": "2026-11-30T02:00:05.000Z"
+  },
+  {
+    "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee07",
+    "actorType": "admin",
+    "actorId": "22222222-2222-4222-8222-222222222201",
+    "actorName": "Phạm Quốc Hưng",
+    "action": "alert_rule.seed_verified",
+    "entityType": "alert_rule",
+    "entityId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+    "diffSummary": {
+      "ruleName": "Nhắc gia hạn trước 30 ngày",
+      "offsetDays": -30,
+      "isActive": true
+    },
+    "ipAddress": "10.10.2.15",
+    "createdAt": "2026-11-25T03:00:00.000Z"
+  }
+]

@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-02] – Triển khai Mốc 5.4A (Màn hình Kết nối & Tích hợp `/admin/integrations`, Nhật ký Audit bất biến `/admin/audit-logs` & Migration `0004`)
+- **Phạm vi thay đổi:**
+  - Mở rộng `system-settings` bổ sung cấu hình `cic_erp_config` (chế độ Độc lập / Cầu nối Read-only chờ sẵn Phase 6) cùng mã hóa AES-256-GCM & chống ghi đè chuỗi che `••••` (`BR-5.2.3`).
+  - Xây dựng thực thể 5 file chuẩn `src/features/audit-logs/` (chỉ đọc & ghi mới bất biến `BR-5.4.2`), tiện ích lọc bí mật đệ quy `redactSensitiveAuditFields` (`BR-5.4.1`), xuất CSV đối soát UTF-8 BOM chống Formula Injection, và gắn ghi Audit tự động fail-safe vào các API trọng yếu (đăng nhập Admin, cập nhật SMTP/OpenAPI/CIC ERP, chạy đồng bộ, sửa mẫu Email, thu hồi Key & văn bản NĐ 30).
+  - Xây dựng 2 màn hình quản trị dành riêng cho `super_admin`: `/admin/integrations` (4 khối cấu hình SMTP + cảnh báo Go-Live `Test Redirect Email`, OpenAPI hãng tùy chọn tắt mặc định `BD-18`, CIC ERP Phase 6, bảng lịch sử đồng bộ tự động poll) và `/admin/audit-logs` (lọc đa chiều, xem JSON diff đã che bí mật, xuất CSV).
+  - Bổ sung file migration `supabase/migrations/0004_phase5_automation_and_audit.sql` (cô lập 100% trong `cic_license.*`, idempotent): bảng `cic_license.email_alert_dispatches` kèm khóa ngoại `email_log_id` và `UNIQUE (license_key_id, alert_rule_id, target_date)` (`BR-5.3.2`), Partial Unique Index `uq_running_sync_job` chống chạy chồng chéo Worker (`BR-5.2.4`), `uq_cic_alert_rules_type_offset`, và các index tối ưu cho `key_check_logs`, `email_logs`, `audit_logs`, `integration_sync_logs`.
+- **Biến môi trường (`.env.production`):** Không thêm biến mới (sử dụng lại `SETTINGS_ENCRYPTION_KEY`, `CRON_SECRET`, và nhóm biến SMTP đã bổ sung từ Mốc 5.2–5.3).
+- **Database (`cic_license`):** Chạy tuần tự `0001` $\rightarrow$ `0002` $\rightarrow$ `0003` $\rightarrow$ `0004_phase5_automation_and_audit.sql` (100% idempotent, tuyệt đối không chạm `public.*` / `auth.*`).
+- **Kiểm tra sau deploy:** Đăng nhập `super_admin` vào `/admin/integrations` kiểm tra lưu cấu hình SMTP/OpenAPI/CIC ERP giữ nguyên secret khi để trống, kiểm tra `Test Redirect Email` hiển thị băng rôn cảnh báo, chạy đồng bộ hạn trả `202 Accepted`, sang `/admin/audit-logs` xác nhận ghi đủ log với secret đã che `[REDACTED]` và tải thành công CSV đối soát.
+
 ## [2026-12-02] – Triển khai Mốc 5.3 (Hệ thống Email Tự Động: 3 Màn hình tách biệt, Digest Engine `Asia/Ho_Chi_Minh`, Nodemailer SMTP chuẩn `cic-web` & Cron `send-alert-emails`)
 - **Phạm vi thay đổi:**
   - Cài đặt `nodemailer` và xây dựng bộ động cơ Email tại `src/lib/email/` (`cic-email-wrapper.ts` đồng bộ nhận diện thương hiệu CIC, `template-renderer.ts` HTML-escape 100% chống XSS `BR-5.3.5`, `mailer.ts` hỗ trợ `SimulatedMailerAdapter` mặc định & `NodemailerSmtpAdapter` chuẩn `SMTP_HOST/PORT/SECURE/USER/PASS`, hỗ trợ `testRedirectEmail` chặn gửi nhầm khách thật lúc UAT).

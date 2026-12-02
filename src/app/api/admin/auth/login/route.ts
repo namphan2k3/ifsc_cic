@@ -5,6 +5,10 @@ import {
 } from "@/lib/auth/admin-session";
 import { buildCookieOptions } from "@/lib/auth/server-session";
 import { adminUsersService } from "@/features/admin-users/service";
+import {
+  auditLogsService,
+  extractRequestIp,
+} from "@/features/audit-logs/service";
 
 const ADMIN_SESSION_TTL = 60 * 60 * 12;
 
@@ -22,6 +26,20 @@ export async function POST(request: Request) {
       },
       ADMIN_SESSION_TTL,
     );
+
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: user.id,
+      actorName: user.fullName,
+      action: "auth.login",
+      entityType: "auth",
+      entityId: user.id,
+      diffSummary: {
+        username: user.username,
+        role: user.role,
+      },
+      ipAddress: extractRequestIp(request),
+    });
 
     const response = NextResponse.json({ data: user });
     response.cookies.set(

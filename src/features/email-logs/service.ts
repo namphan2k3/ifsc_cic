@@ -198,4 +198,52 @@ export const emailLogsService = {
       failed,
     };
   },
+
+  async sendAdHocTestEmail(params: {
+    to: string;
+    subject: string;
+    bodyHtml: string;
+  }): Promise<{
+    ok: boolean;
+    status: "sent" | "failed";
+    effectiveTo: string;
+    redirected: boolean;
+    errorMessage: string | null;
+  }> {
+    const repo = getEmailLogRepository();
+    const pending = await repo.createWithDispatches({
+      customerId: null,
+      templateId: null,
+      alertRuleId: null,
+      recipientTo: params.to.trim(),
+      recipientCc: null,
+      subject: params.subject,
+      bodyHtml: params.bodyHtml,
+      triggerType: "test",
+      triggerMilestoneDays: null,
+      status: "pending",
+    });
+
+    const outcome = await mailerService.sendEmail({
+      to: params.to.trim(),
+      subject: params.subject,
+      bodyHtml: params.bodyHtml,
+    });
+
+    await repo.markResult(pending.id, {
+      status: outcome.ok ? "sent" : "failed",
+      errorMessage: outcome.errorMessage,
+      sentAt: outcome.ok ? new Date().toISOString() : null,
+      recipientTo: outcome.effectiveTo,
+      subject: outcome.effectiveSubject,
+    });
+
+    return {
+      ok: outcome.ok,
+      status: outcome.ok ? "sent" : "failed",
+      effectiveTo: outcome.effectiveTo,
+      redirected: outcome.redirected,
+      errorMessage: outcome.errorMessage,
+    };
+  },
 };

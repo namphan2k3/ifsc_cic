@@ -9,10 +9,14 @@ import { loadServerEnv } from "@/lib/env";
 import { getSystemSettingRepository } from "@/lib/repo-factory";
 import type { VendorOpenApiConfig } from "@/lib/integrations/vendor-api";
 import {
+  CicErpStoredConfigSchema,
+  CicErpUpdateInputSchema,
   SmtpStoredConfigSchema,
   SmtpUpdateInputSchema,
   VendorApiStoredConfigSchema,
   VendorApiUpdateInputSchema,
+  type CicErpPublicConfig,
+  type CicErpStoredConfig,
   type SmtpPublicConfig,
   type SmtpRuntimeConfig,
   type SmtpStoredConfig,
@@ -213,5 +217,61 @@ export const systemSettingsService = {
 
     await getSystemSettingRepository().upsert("smtp_config", nextStored, actorName);
     return this.getPublicSmtpConfig();
+  },
+
+  async getPublicCicErpConfig(): Promise<CicErpPublicConfig> {
+    const row = await getSystemSettingRepository().findByKey("cic_erp_config");
+    const parsed = CicErpStoredConfigSchema.safeParse(row?.valueJson ?? {});
+    const stored = parsed.success
+      ? parsed.data
+      : CicErpStoredConfigSchema.parse({});
+
+    return {
+      enabled: stored.enabled,
+      apiUrl: stored.apiUrl,
+      readOnlyTokenMasked: maskSecret(stored.readOnlyTokenEncrypted),
+      hasTokenConfigured: Boolean(stored.readOnlyTokenEncrypted),
+      timeoutMs: stored.timeoutMs,
+      syncIntervalMinutes: stored.syncIntervalMinutes,
+      updatedBy: row?.updatedBy ?? null,
+      updatedAt: row?.updatedAt ?? null,
+    };
+  },
+
+  async updateCicErpConfig(
+    rawInput: unknown,
+    actorName: string,
+  ): Promise<CicErpPublicConfig> {
+    const parsed = CicErpUpdateInputSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(
+        parsed.error.issues[0]?.message ?? "Cấu hình kết nối CIC ERP không hợp lệ.",
+      );
+    }
+    const input = parsed.data;
+    const row = await getSystemSettingRepository().findByKey("cic_erp_config");
+    const existingParsed = CicErpStoredConfigSchema.safeParse(row?.valueJson ?? {});
+    const existing = existingParsed.success
+      ? existingParsed.data
+      : CicErpStoredConfigSchema.parse({});
+
+    const nextTokenEncrypted = isMaskedSecretPlaceholder(input.readOnlyToken)
+      ? existing.readOnlyTokenEncrypted
+      : encryptSecret(input.readOnlyToken ?? "");
+
+    const nextStored: CicErpStoredConfig = {
+      enabled: input.enabled,
+      apiUrl: input.apiUrl.replace(/\/+$/, ""),
+      readOnlyTokenEncrypted: nextTokenEncrypted,
+      timeoutMs: input.timeoutMs ?? existing.timeoutMs,
+      syncIntervalMinutes: input.syncIntervalMinutes ?? existing.syncIntervalMinutes,
+    };
+
+    await getSystemSettingRepository().upsert(
+      "cic_erp_config",
+      nextStored,
+      actorName,
+    );
+    return this.getPublicCicErpConfig();
   },
 };

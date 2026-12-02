@@ -4,6 +4,10 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { licenseKeysService } from "@/features/license-keys/service";
+import {
+  auditLogsService,
+  extractRequestIp,
+} from "@/features/audit-logs/service";
 
 export async function POST(
   request: Request,
@@ -20,6 +24,19 @@ export async function POST(
       rawBody,
       session.fullName,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "license_key.revoke",
+      entityType: "license_key",
+      entityId: context.params.id,
+      diffSummary:
+        typeof rawBody === "object" && rawBody !== null
+          ? (rawBody as Record<string, unknown>)
+          : {},
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: result });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

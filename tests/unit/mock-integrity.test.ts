@@ -7,6 +7,13 @@ import keyPoolData from "@/mocks/data/key-pool.json";
 import licenseKeysData from "@/mocks/data/license-keys.json";
 import handoverDocsData from "@/mocks/data/handover-documents.json";
 import supportRequestsData from "@/mocks/data/support-requests.json";
+import adminUsersData from "@/mocks/data/admin-users.json";
+import keyCheckLogsData from "@/mocks/data/key-check-logs.json";
+import emailTemplatesData from "@/mocks/data/email-templates.json";
+import alertRulesData from "@/mocks/data/alert-rules.json";
+import emailLogsData from "@/mocks/data/email-logs.json";
+import integrationSyncLogsData from "@/mocks/data/integration-sync-logs.json";
+import auditLogsData from "@/mocks/data/audit-logs.json";
 
 /**
  * Automated Referential Integrity Guardrail (`BD-15` in `docs/10-dac-ta-nghiep-vu-tung-man-hinh.md`):
@@ -138,6 +145,59 @@ describe("Mock Data Cross-Entity Referential Integrity (BD-15)", () => {
           activeKeyTypePairs.add(pair);
         }
       }
+    }
+  });
+
+  it("ensures all 6 Phase 5 mock datasets satisfy full cross-entity referential integrity (BD-15)", () => {
+    const adminIds = new Set(adminUsersData.map((u) => u.id));
+    const contactIds = new Set(contactsData.map((c) => c.id));
+    const templateIds = new Set(emailTemplatesData.map((t) => t.id));
+    const alertRuleIds = new Set(alertRulesData.map((r) => r.id));
+
+    // 1. key-check-logs -> license_keys
+    expect(keyCheckLogsData.length).toBeGreaterThanOrEqual(2);
+    for (const row of keyCheckLogsData) {
+      expect(licenseKeyMap.has(row.licenseKeyId)).toBe(true);
+    }
+
+    // 2. email-templates -> 8 system templates
+    expect(emailTemplatesData.length).toBe(8);
+    expect(new Set(emailTemplatesData.map((t) => t.code)).size).toBe(8);
+
+    // 3. alert-rules -> valid templateId & unique (ruleType, offsetDays)
+    expect(alertRulesData.length).toBe(6);
+    const seenOffsets = new Set<string>();
+    for (const rule of alertRulesData) {
+      expect(templateIds.has(rule.templateId)).toBe(true);
+      const pair = `${rule.ruleType}:${rule.offsetDays}`;
+      expect(seenOffsets.has(pair)).toBe(false);
+      seenOffsets.add(pair);
+    }
+
+    // 4. email-logs -> valid customerId, templateId, alertRuleId
+    expect(emailLogsData.length).toBeGreaterThanOrEqual(3);
+    for (const log of emailLogsData) {
+      if (log.customerId) expect(customerIds.has(log.customerId)).toBe(true);
+      if (log.templateId) expect(templateIds.has(log.templateId)).toBe(true);
+      if (log.alertRuleId) expect(alertRuleIds.has(log.alertRuleId)).toBe(true);
+    }
+
+    // 5. integration-sync-logs -> valid non-empty provider
+    expect(integrationSyncLogsData.length).toBeGreaterThanOrEqual(1);
+    for (const syncLog of integrationSyncLogsData) {
+      expect(syncLog.provider.length).toBeGreaterThan(0);
+    }
+
+    // 6. audit-logs -> valid actor references & zero raw secrets
+    expect(auditLogsData.length).toBeGreaterThanOrEqual(6);
+    for (const audit of auditLogsData) {
+      if (audit.actorType === "admin" && audit.actorId) {
+        expect(adminIds.has(audit.actorId)).toBe(true);
+      }
+      if (audit.actorType === "portal" && audit.actorId) {
+        expect(contactIds.has(audit.actorId)).toBe(true);
+      }
+      expect(JSON.stringify(audit.diffSummary)).not.toContain("enc:v1:");
     }
   });
 });

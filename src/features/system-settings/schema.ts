@@ -134,3 +134,39 @@ export interface SmtpRuntimeConfig {
   adminNotificationEmail: string;
   testRedirectEmail: string;
 }
+
+export const CicErpStoredConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  apiUrl: z.string().default(""),
+  readOnlyTokenEncrypted: z.string().default(""),
+  timeoutMs: z.number().int().min(1000).max(30000).default(10000),
+  syncIntervalMinutes: z.number().int().min(15).max(1440).default(60),
+});
+
+export type CicErpStoredConfig = z.infer<typeof CicErpStoredConfigSchema>;
+
+export const CicErpUpdateInputSchema = z.object({
+  enabled: z.boolean(),
+  apiUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^https?:\/\/.+/i.test(v),
+      "URL API CIC ERP phải bắt đầu bằng http:// hoặc https:// (hoặc để trống ở chế độ Độc lập).",
+    )
+    .default(""),
+  readOnlyToken: z.string().optional(),
+  timeoutMs: z.number().int().min(1000).max(30000).optional(),
+  syncIntervalMinutes: z.number().int().min(15).max(1440).optional(),
+});
+
+export interface CicErpPublicConfig {
+  enabled: boolean;
+  apiUrl: string;
+  readOnlyTokenMasked: string;
+  hasTokenConfigured: boolean;
+  timeoutMs: number;
+  syncIntervalMinutes: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}

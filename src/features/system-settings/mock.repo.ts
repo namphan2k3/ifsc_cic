@@ -40,6 +40,18 @@ const DEFAULT_SETTINGS: SystemSettingRecord[] = [
     updatedBy: "Hệ thống khởi tạo",
     updatedAt: "2026-11-30T08:00:00.000Z",
   },
+  {
+    key: "cic_erp_config",
+    valueJson: {
+      enabled: false,
+      apiUrl: "",
+      readOnlyTokenEncrypted: "",
+      timeoutMs: 10000,
+      syncIntervalMinutes: 60,
+    },
+    updatedBy: "Hệ thống khởi tạo",
+    updatedAt: "2026-11-30T08:00:00.000Z",
+  },
 ];
 
 const GLOBAL_STORE_KEY = "__CIC_LMS_MOCK_SYSTEM_SETTINGS__";

@@ -90,6 +90,12 @@ import {
   resetMockEmailLogsStoreForTest,
 } from "@/features/email-logs/mock.repo";
 import { DbEmailLogRepository } from "@/features/email-logs/db.repo";
+import type { AuditLogRepository } from "@/features/audit-logs/repository";
+import {
+  MockAuditLogRepository,
+  resetMockAuditLogsStoreForTest,
+} from "@/features/audit-logs/mock.repo";
+import { DbAuditLogRepository } from "@/features/audit-logs/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -107,6 +113,7 @@ let cachedIntegrationSyncLogRepo: IntegrationSyncLogRepository | null = null;
 let cachedEmailTemplateRepo: EmailTemplateRepository | null = null;
 let cachedAlertRuleRepo: AlertRuleRepository | null = null;
 let cachedEmailLogRepo: EmailLogRepository | null = null;
+let cachedAuditLogRepo: AuditLogRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -258,6 +265,16 @@ export function getEmailLogRepository(): EmailLogRepository {
   return cachedEmailLogRepo;
 }
 
+export function getAuditLogRepository(): AuditLogRepository {
+  if (cachedAuditLogRepo) return cachedAuditLogRepo;
+  const env = loadServerEnv();
+  cachedAuditLogRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbAuditLogRepository()
+      : new MockAuditLogRepository();
+  return cachedAuditLogRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -275,6 +292,7 @@ export function resetRepositoriesForTest(): void {
   cachedEmailTemplateRepo = null;
   cachedAlertRuleRepo = null;
   cachedEmailLogRepo = null;
+  cachedAuditLogRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
@@ -289,4 +307,5 @@ export function resetRepositoriesForTest(): void {
   resetMockEmailTemplatesStoreForTest();
   resetMockAlertRulesStoreForTest();
   resetMockEmailLogsStoreForTest();
+  resetMockAuditLogsStoreForTest();
 }

@@ -4,6 +4,10 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { systemSettingsService } from "@/features/system-settings/service";
+import {
+  auditLogsService,
+  extractRequestIp,
+} from "@/features/audit-logs/service";
 
 export async function GET(request: Request) {
   try {
@@ -29,6 +33,19 @@ export async function PATCH(request: Request) {
       body,
       session.fullName,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "system_setting.update_vendor_api",
+      entityType: "system_setting",
+      entityId: "vendor_api_config",
+      diffSummary:
+        typeof body === "object" && body !== null
+          ? (body as Record<string, unknown>)
+          : {},
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: updated });
   } catch (err) {
     if (err instanceof UnauthorizedAdminError) {
