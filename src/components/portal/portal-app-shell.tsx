@@ -235,7 +235,7 @@ export function PortalAppShell({
               <DropdownMenu.Content
                 align="end"
                 sideOffset={8}
-                className="z-50 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+                className="cic-popover-content z-50 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
               >
                 {renderCompanyMenuItems()}
               </DropdownMenu.Content>
@@ -268,7 +268,7 @@ export function PortalAppShell({
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="z-50 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+              className="cic-popover-content z-50 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
             >
               <div className="border-b border-slate-100 px-2.5 py-2">
                 <div className="text-[13px] font-semibold text-slate-900">

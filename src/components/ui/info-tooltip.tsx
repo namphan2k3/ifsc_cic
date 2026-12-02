@@ -26,7 +26,7 @@ export function InfoTooltip({ content, side = "top" }: InfoTooltipProps) {
           <Tooltip.Content
             side={side}
             sideOffset={6}
-            className="z-[100] max-w-[260px] rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal normal-case leading-relaxed tracking-normal text-white shadow-lg"
+            className="cic-popover-content z-[100] max-w-[260px] rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal normal-case leading-relaxed tracking-normal text-white shadow-lg"
           >
             {content}
             <Tooltip.Arrow className="fill-slate-900" />

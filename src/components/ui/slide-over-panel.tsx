@@ -80,13 +80,13 @@ export function SlideOverPanel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        {/* Scoped to right of sidebar on desktop just like CIC ERP */}
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/25 lg:left-[var(--sidebar-width)]" />
+        {/* Scoped to right of sidebar on desktop just like CIC ERP (fade-only, zero backdrop-blur) */}
+        <Dialog.Overlay className="cic-overlay fixed inset-0 z-40 bg-slate-900/30 lg:left-[var(--sidebar-width)]" />
 
         <Dialog.Content
           style={{ width: `min(100vw, ${panelWidth}px)` }}
           className={cn(
-            "slide-panel-stacked fixed inset-y-0 right-0 z-50 flex flex-col border-l border-slate-200 bg-white focus:outline-none lg:max-w-[calc(100vw-var(--sidebar-width)-24px)]",
+            "slide-panel-stacked cic-slide-over-right fixed inset-y-0 right-0 z-50 flex flex-col border-l border-slate-200 bg-white focus:outline-none lg:max-w-[calc(100vw-var(--sidebar-width)-24px)]",
             !isResizing && "transition-[width] duration-150 ease-out",
           )}
         >

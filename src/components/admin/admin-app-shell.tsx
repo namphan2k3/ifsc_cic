@@ -144,7 +144,7 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+              className="cic-popover-content z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
             >
               <div className="border-b border-slate-100 px-2.5 py-2">
                 <div className="text-[13px] font-semibold text-slate-900">
@@ -298,8 +298,8 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
       {/* Global Ctrl+K Command Palette */}
       <Dialog.Root open={cmdOpen} onOpenChange={setCmdOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/25" />
-          <Dialog.Content className="fixed left-1/2 top-[18%] z-50 w-[92vw] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl focus:outline-none">
+          <Dialog.Overlay className="cic-overlay fixed inset-0 z-50 bg-slate-900/30" />
+          <Dialog.Content className="cic-command-palette fixed left-1/2 top-[18%] z-50 w-[92vw] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl focus:outline-none">
             <Dialog.Title className="sr-only">Tìm kiếm toàn hệ thống</Dialog.Title>
             <Dialog.Description className="sr-only">Gõ tên màn hình để di chuyển nhanh</Dialog.Description>
             <Command label="Điều hướng nhanh">

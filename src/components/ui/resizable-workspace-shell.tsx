@@ -148,8 +148,8 @@ export function ResizableWorkspaceShell({
       {/* Mobile Off-Canvas Sidebar */}
       <Dialog.Root open={mobileOpen} onOpenChange={onMobileOpenChange}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/25 lg:hidden" />
-          <Dialog.Content className="scrollbar-thin fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white focus:outline-none lg:hidden">
+          <Dialog.Overlay className="cic-overlay fixed inset-0 z-50 bg-slate-900/30 lg:hidden" />
+          <Dialog.Content className="scrollbar-thin cic-drawer-left fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white focus:outline-none lg:hidden">
             <Dialog.Title className="sr-only">Menu điều hướng</Dialog.Title>
             <Dialog.Description className="sr-only">Danh sách các phân hệ</Dialog.Description>
             <button

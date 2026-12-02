@@ -131,10 +131,10 @@ export function SyncLogsCard({
                     </td>
                     <td className="cic-grid-cell">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[row.status]}`}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[row.status]}`}
                       >
                         {row.status === "running" ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
                         ) : null}
                         {STATUS_LABEL[row.status]}
                       </span>

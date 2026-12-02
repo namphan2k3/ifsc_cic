@@ -28,8 +28,8 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-slate-900/30" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
+        <AlertDialog.Overlay className="cic-overlay fixed inset-0 z-50 bg-slate-900/30" />
+        <AlertDialog.Content className="cic-dialog-centered fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
           <AlertDialog.Title className="text-base font-bold text-slate-900">
             {title}
           </AlertDialog.Title>
