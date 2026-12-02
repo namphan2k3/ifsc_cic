@@ -3,6 +3,7 @@ import type {
   KeyPoolFifoRequest,
   KeyPoolItem,
   KeyPoolStatus,
+  KeyPoolVendorStatus,
 } from "./schema";
 
 export interface KeyPoolFilter {
@@ -42,4 +43,8 @@ export interface KeyPoolRepository {
    * Returns an unactivated revoked key back to `in_stock` on the original `key_pool` row (`BD-10`).
    */
   returnToPoolByLicenseKeyId(licenseKeyId: string): Promise<KeyPoolItem | null>;
+  updateVendorCheckResult(
+    id: string,
+    patch: { vendorStatus: KeyPoolVendorStatus; expiredAt?: string | null },
+  ): Promise<KeyPoolItem>;
 }

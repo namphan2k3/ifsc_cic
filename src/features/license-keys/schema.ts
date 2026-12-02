@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ExpiryModeEnum } from "@/features/products/schema";
 
 export const LicenseVendorStatusEnum = z.enum([
   "initialized",
@@ -79,6 +80,7 @@ export const LicenseKeyListItemSchema = z.object({
   productCode: z.string(),
   productName: z.string(),
   vendorName: z.string(),
+  expiryMode: ExpiryModeEnum.default("fixed_months"),
   sourcePoolId: z.string().uuid().nullable(),
   canReturnToPool: z.boolean(),
 });

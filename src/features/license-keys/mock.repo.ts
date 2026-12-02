@@ -15,7 +15,9 @@ import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
 import {
   buildInternalKeyRecord,
   loadLicenseKeysStore as loadStore,
+  patchAdminSupportKeySyncRecord,
   patchInternalKeyRecord,
+  patchVendorSyncRecord,
   resetMockLicenseKeysStoreForTest,
 } from "./mock-store";
 
@@ -454,27 +456,25 @@ export class MockLicenseKeyRepository implements LicenseKeyRepository {
     if (!existing || existing.customerId !== customerId || !existing.isCicProvided) {
       throw new Error("Không tìm thấy bản quyền CIC liên kết với yêu cầu hỗ trợ.");
     }
-    const now = new Date().toISOString();
-    const updated: LicenseKey =
-      action === "set_maintenance"
-        ? {
-            ...existing,
-            usageStatus: "maintenance",
-            updatedByActor: actorName,
-            updatedAt: now,
-          }
-        : {
-            ...existing,
-            usageStatus: "unused",
-            pcName: null,
-            macAddress: null,
-            endUserName: null,
-            endUserEmail: null,
-            endUserPhone: null,
-            department: null,
-            updatedByActor: actorName,
-            updatedAt: now,
-          };
+    const updated = patchAdminSupportKeySyncRecord(existing, action, actorName);
+    store[index] = updated;
+    return updated;
+  }
+
+  async applyVendorSyncUpdate(
+    id: string,
+    patch: {
+      vendorStatus?: LicenseKey["vendorStatus"];
+      activatedAt?: string | null;
+      expiredAt?: string | null;
+      lastCheckedAt: string;
+    },
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing) throw new Error("Không tìm thấy bản quyền để cập nhật đồng bộ hãng.");
+    const updated = patchVendorSyncRecord(existing, patch);
     store[index] = updated;
     return updated;
   }

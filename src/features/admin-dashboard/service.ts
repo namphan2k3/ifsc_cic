@@ -14,6 +14,7 @@ import {
   getAdminUserRepository,
   getCustomerContactRepository,
   getCustomerRepository,
+  getIntegrationSyncLogRepository,
   getKeyPoolRepository,
   getLicenseKeyRepository,
   getProductRepository,
@@ -91,7 +92,7 @@ export const adminDashboardService = {
     now: Date = new Date(),
   ): Promise<AdminDashboardData> {
     const profile = resolveAdminPermissionProfile(session.role);
-    const [adminUser, customers, contacts, allKeys, products, poolItems, allTickets] =
+    const [adminUser, customers, contacts, allKeys, products, poolItems, allTickets, syncLogs] =
       await Promise.all([
         getAdminUserRepository().findById(session.sub),
         getCustomerRepository().findAll(),
@@ -100,6 +101,7 @@ export const adminDashboardService = {
         getProductRepository().findAll(),
         getKeyPoolRepository().findAll(),
         getSupportRequestRepository().findAll(),
+        getIntegrationSyncLogRepository().findAll("vendor_multi_sync", 1),
       ]);
 
     const actor = {
@@ -311,6 +313,15 @@ export const adminDashboardService = {
         percentage:
           totalForDonut > 0 ? Math.round((restCount / totalForDonut) * 100) : 0,
       });
+    }
+
+    const latestSyncFinishedAt = syncLogs[0]?.finishedAt ?? syncLogs[0]?.startedAt ?? null;
+    if (latestSyncFinishedAt) {
+      const syncMs = new Date(latestSyncFinishedAt).getTime();
+      if (!Number.isNaN(syncMs) && (lastVendorCheckMs === null || syncMs > lastVendorCheckMs)) {
+        lastVendorCheckMs = syncMs;
+        lastVendorCheckAt = latestSyncFinishedAt;
+      }
     }
 
     const inStockPoolCount = poolItems.filter((p) => p.poolStatus === "in_stock").length;

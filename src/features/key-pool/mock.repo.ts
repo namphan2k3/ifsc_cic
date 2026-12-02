@@ -246,4 +246,29 @@ export class MockKeyPoolRepository implements KeyPoolRepository {
     store[idx] = updated;
     return updated;
   }
+
+  async updateVendorCheckResult(
+    id: string,
+    patch: { vendorStatus: KeyPoolItem["vendorStatus"]; expiredAt?: string | null },
+  ): Promise<KeyPoolItem> {
+    const store = loadStore();
+    const idx = store.findIndex((item) => item.id === id);
+    const existing = idx >= 0 ? store[idx] : undefined;
+    if (!existing) {
+      throw new Error("Không tìm thấy bản ghi Key trong kho.");
+    }
+    // BR-5.2.1 No-Null-Overwrite
+    const nextExpiredAt =
+      patch.expiredAt !== undefined && patch.expiredAt !== null
+        ? patch.expiredAt
+        : existing.expiredAt;
+    const updated: KeyPoolItem = {
+      ...existing,
+      vendorStatus: patch.vendorStatus,
+      expiredAt: nextExpiredAt,
+      updatedAt: new Date().toISOString(),
+    };
+    store[idx] = updated;
+    return updated;
+  }
 }

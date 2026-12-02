@@ -210,4 +210,16 @@ export class DbLicenseKeyRepository implements LicenseKeyRepository {
   ): Promise<LicenseKey> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
+
+  async applyVendorSyncUpdate(
+    _id: string,
+    _patch: {
+      vendorStatus?: LicenseKey["vendorStatus"];
+      activatedAt?: string | null;
+      expiredAt?: string | null;
+      lastCheckedAt: string;
+    },
+  ): Promise<LicenseKey> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
 }

@@ -122,4 +122,16 @@ export interface LicenseKeyRepository {
     action: "set_maintenance" | "clear_to_unused",
     actorName: string,
   ): Promise<LicenseKey>;
+  /**
+   * Updates vendor sync fields respecting `BR-5.2.1` (No-Null-Overwrite on `expiredAt`).
+   */
+  applyVendorSyncUpdate(
+    id: string,
+    patch: {
+      vendorStatus?: LicenseVendorStatus;
+      activatedAt?: string | null;
+      expiredAt?: string | null;
+      lastCheckedAt: string;
+    },
+  ): Promise<LicenseKey>;
 }

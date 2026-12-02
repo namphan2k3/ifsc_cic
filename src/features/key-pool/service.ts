@@ -59,6 +59,7 @@ export const keyPoolService = {
         productCode: product?.code ?? "UNKNOWN",
         productName: product?.name ?? "Sản phẩm không xác định",
         vendorName: product?.vendorName ?? "—",
+        expiryMode: product?.expiryMode ?? "fixed_months",
         isMasked: shouldMask,
       };
     });
@@ -263,6 +264,7 @@ export const keyPoolService = {
       productCode: product.code,
       productName: product.name,
       vendorName: product.vendorName,
+      expiryMode: product.expiryMode,
       isMasked: false,
     }));
 
@@ -295,6 +297,7 @@ export const keyPoolService = {
       productCode: product?.code ?? "UNKNOWN",
       productName: product?.name ?? "Sản phẩm không xác định",
       vendorName: product?.vendorName ?? "—",
+      expiryMode: product?.expiryMode ?? "fixed_months",
       isMasked: false,
     };
   },

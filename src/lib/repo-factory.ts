@@ -54,6 +54,24 @@ import {
   resetMockSupportRequestsStoreForTest,
 } from "@/features/support-requests/mock.repo";
 import { DbSupportRequestRepository } from "@/features/support-requests/db.repo";
+import type { SystemSettingRepository } from "@/features/system-settings/repository";
+import {
+  MockSystemSettingRepository,
+  resetMockSystemSettingsStoreForTest,
+} from "@/features/system-settings/mock.repo";
+import { DbSystemSettingRepository } from "@/features/system-settings/db.repo";
+import type { KeyCheckLogRepository } from "@/features/key-check-logs/repository";
+import {
+  MockKeyCheckLogRepository,
+  resetMockKeyCheckLogsStoreForTest,
+} from "@/features/key-check-logs/mock.repo";
+import { DbKeyCheckLogRepository } from "@/features/key-check-logs/db.repo";
+import type { IntegrationSyncLogRepository } from "@/features/integration-sync-logs/repository";
+import {
+  MockIntegrationSyncLogRepository,
+  resetMockIntegrationSyncLogsStoreForTest,
+} from "@/features/integration-sync-logs/mock.repo";
+import { DbIntegrationSyncLogRepository } from "@/features/integration-sync-logs/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -65,6 +83,9 @@ let cachedKeyPoolRepo: KeyPoolRepository | null = null;
 let cachedLicenseKeyRepo: LicenseKeyRepository | null = null;
 let cachedHandoverDocRepo: HandoverDocumentRepository | null = null;
 let cachedSupportRequestRepo: SupportRequestRepository | null = null;
+let cachedSystemSettingRepo: SystemSettingRepository | null = null;
+let cachedKeyCheckLogRepo: KeyCheckLogRepository | null = null;
+let cachedIntegrationSyncLogRepo: IntegrationSyncLogRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -156,6 +177,36 @@ export function getSupportRequestRepository(): SupportRequestRepository {
   return cachedSupportRequestRepo;
 }
 
+export function getSystemSettingRepository(): SystemSettingRepository {
+  if (cachedSystemSettingRepo) return cachedSystemSettingRepo;
+  const env = loadServerEnv();
+  cachedSystemSettingRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbSystemSettingRepository()
+      : new MockSystemSettingRepository();
+  return cachedSystemSettingRepo;
+}
+
+export function getKeyCheckLogRepository(): KeyCheckLogRepository {
+  if (cachedKeyCheckLogRepo) return cachedKeyCheckLogRepo;
+  const env = loadServerEnv();
+  cachedKeyCheckLogRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbKeyCheckLogRepository()
+      : new MockKeyCheckLogRepository();
+  return cachedKeyCheckLogRepo;
+}
+
+export function getIntegrationSyncLogRepository(): IntegrationSyncLogRepository {
+  if (cachedIntegrationSyncLogRepo) return cachedIntegrationSyncLogRepo;
+  const env = loadServerEnv();
+  cachedIntegrationSyncLogRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbIntegrationSyncLogRepository()
+      : new MockIntegrationSyncLogRepository();
+  return cachedIntegrationSyncLogRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -167,6 +218,9 @@ export function resetRepositoriesForTest(): void {
   cachedLicenseKeyRepo = null;
   cachedHandoverDocRepo = null;
   cachedSupportRequestRepo = null;
+  cachedSystemSettingRepo = null;
+  cachedKeyCheckLogRepo = null;
+  cachedIntegrationSyncLogRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
@@ -175,4 +229,7 @@ export function resetRepositoriesForTest(): void {
   resetMockLicenseKeysStoreForTest();
   resetMockHandoverDocsStoreForTest();
   resetMockSupportRequestsStoreForTest();
+  resetMockSystemSettingsStoreForTest();
+  resetMockKeyCheckLogsStoreForTest();
+  resetMockIntegrationSyncLogsStoreForTest();
 }

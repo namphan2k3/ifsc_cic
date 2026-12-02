@@ -473,6 +473,7 @@ export function AdminCustomerKeysClient({
         canManage={canManage}
         onUpdated={(updated) => {
           setKeys((prev) => prev.map((r) => (r.key.id === updated.key.id ? updated : r)));
+          setDetailTarget((prev) => (prev?.key.id === updated.key.id ? updated : prev));
         }}
         onRevoked={(updated) => {
           setKeys((prev) => prev.map((r) => (r.key.id === updated.key.id ? updated : r)));

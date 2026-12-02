@@ -1,0 +1,70 @@
+import "server-only";
+import type { SystemSettingRepository } from "./repository";
+import type { SystemSettingKey, SystemSettingRecord } from "./schema";
+
+const DEFAULT_SETTINGS: SystemSettingRecord[] = [
+  {
+    key: "vendor_gstarcad_config",
+    valueJson: {
+      enabled: true,
+      mode: "sandbox",
+      baseUrl: "https://openapi.gstarcad.net",
+      accessKeyIdEncrypted: "",
+      accessKeySecretEncrypted: "",
+      timeoutMs: 8000,
+      batchLimit: 200,
+      concurrency: 5,
+    },
+    updatedBy: "Hệ thống khởi tạo",
+    updatedAt: "2026-11-30T08:00:00.000Z",
+  },
+];
+
+const GLOBAL_STORE_KEY = "__CIC_LMS_MOCK_SYSTEM_SETTINGS__";
+
+function cloneDefaults(): Map<SystemSettingKey, SystemSettingRecord> {
+  const map = new Map<SystemSettingKey, SystemSettingRecord>();
+  for (const item of DEFAULT_SETTINGS) {
+    map.set(item.key, structuredClone(item));
+  }
+  return map;
+}
+
+function getStore(): Map<SystemSettingKey, SystemSettingRecord> {
+  const g = globalThis as Record<string, unknown>;
+  if (!g[GLOBAL_STORE_KEY]) {
+    g[GLOBAL_STORE_KEY] = cloneDefaults();
+  }
+  return g[GLOBAL_STORE_KEY] as Map<SystemSettingKey, SystemSettingRecord>;
+}
+
+export function resetMockSystemSettingsStoreForTest(): void {
+  const g = globalThis as Record<string, unknown>;
+  g[GLOBAL_STORE_KEY] = cloneDefaults();
+}
+
+export class MockSystemSettingRepository implements SystemSettingRepository {
+  async findByKey(key: SystemSettingKey): Promise<SystemSettingRecord | null> {
+    const found = getStore().get(key);
+    return found ? structuredClone(found) : null;
+  }
+
+  async findAll(): Promise<SystemSettingRecord[]> {
+    return Array.from(getStore().values()).map((item) => structuredClone(item));
+  }
+
+  async upsert(
+    key: SystemSettingKey,
+    valueJson: Record<string, unknown>,
+    updatedBy: string | null,
+  ): Promise<SystemSettingRecord> {
+    const record: SystemSettingRecord = {
+      key,
+      valueJson: structuredClone(valueJson),
+      updatedBy,
+      updatedAt: new Date().toISOString(),
+    };
+    getStore().set(key, record);
+    return structuredClone(record);
+  }
+}

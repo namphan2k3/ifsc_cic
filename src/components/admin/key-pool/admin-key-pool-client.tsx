@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   Pencil,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +58,45 @@ export function AdminKeyPoolClient({
   const [noteTarget, setNoteTarget] = React.useState<KeyPoolListItem | null>(null);
   const [retireTarget, setRetireTarget] = React.useState<KeyPoolListItem | null>(null);
   const [retiring, setRetiring] = React.useState(false);
+  const [checkingPoolId, setCheckingPoolId] = React.useState<string | null>(null);
+
+  async function handleCheckPoolVendor(row: KeyPoolListItem) {
+    if (checkingPoolId) return;
+    setCheckingPoolId(row.item.id);
+    try {
+      const res = await fetch(`/api/admin/key-pool/${row.item.id}/check-vendor`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as {
+        data?: {
+          poolItem: KeyPoolListItem;
+          ok: boolean;
+          vendorStatus: string | null;
+          errorMessage: string | null;
+          latencyMs: number;
+        };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        toast.error(json.error ?? "Không thể kiểm tra Key trong kho qua OpenAPI hãng.");
+        return;
+      }
+      setItems((prev) =>
+        prev.map((r) => (r.item.id === json.data!.poolItem.item.id ? json.data!.poolItem : r)),
+      );
+      if (json.data.ok) {
+        toast.success(
+          `Đã kiểm tra hãng (${json.data.latencyMs}ms): Trạng thái ${json.data.vendorStatus === "initialized" ? "Chưa kích hoạt (sẵn sàng)" : json.data.vendorStatus === "activated" ? "Đã kích hoạt" : "Hết hạn"}.`,
+        );
+      } else {
+        toast.error(json.data.errorMessage ?? "OpenAPI hãng phản hồi lỗi.");
+      }
+    } catch {
+      toast.error("Lỗi kết nối khi kiểm tra Key qua OpenAPI hãng.");
+    } finally {
+      setCheckingPoolId(null);
+    }
+  }
 
   const filteredItems = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -267,6 +307,23 @@ export function AdminKeyPoolClient({
                       <td className="cic-grid-cell text-right">
                         {canManage ? (
                           <div className="inline-flex items-center gap-1">
+                            {row.item.poolStatus === "in_stock" &&
+                            row.expiryMode === "vendor_api" ? (
+                              <button
+                                type="button"
+                                onClick={() => void handleCheckPoolVendor(row)}
+                                disabled={checkingPoolId !== null}
+                                aria-label="Kiểm tra hãng"
+                                title="Kiểm tra trạng thái OpenAPI hãng"
+                                data-testid={`pool-check-vendor-${row.item.id}`}
+                                className="rounded-lg p-1.5 text-slate-500 hover:bg-brand-50 hover:text-brand-600 disabled:opacity-40"
+                              >
+                                <RefreshCw
+                                  className={`h-4 w-4 ${checkingPoolId === row.item.id ? "animate-spin text-brand-600" : ""}`}
+                                  strokeWidth={1.75}
+                                />
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => setNoteTarget(row)}
@@ -323,7 +380,22 @@ export function AdminKeyPoolClient({
                     <div className="text-[12px] text-slate-500">{row.item.note}</div>
                   ) : null}
                   {canManage ? (
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {row.item.poolStatus === "in_stock" &&
+                      row.expiryMode === "vendor_api" ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleCheckPoolVendor(row)}
+                          disabled={checkingPoolId !== null}
+                          className="btn-secondary-cic h-8 px-2.5 text-[12px]"
+                        >
+                          <RefreshCw
+                            className={`h-3.5 w-3.5 ${checkingPoolId === row.item.id ? "animate-spin" : ""}`}
+                            strokeWidth={1.75}
+                          />
+                          <span>Kiểm tra hãng</span>
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => setNoteTarget(row)}

@@ -84,6 +84,7 @@ async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
       productCode: product?.code ?? "—",
       productName: product?.name ?? key.customProductName ?? "Sản phẩm không xác định",
       vendorName: product?.vendorName ?? key.customVendorName ?? "—",
+      expiryMode: product?.expiryMode ?? "fixed_months",
       sourcePoolId,
       canReturnToPool,
     };

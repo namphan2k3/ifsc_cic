@@ -102,4 +102,11 @@ export class DbKeyPoolRepository implements KeyPoolRepository {
   async returnToPoolByLicenseKeyId(_licenseKeyId: string): Promise<KeyPoolItem | null> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
+
+  async updateVendorCheckResult(
+    _id: string,
+    _patch: { vendorStatus: KeyPoolItem["vendorStatus"]; expiredAt?: string | null },
+  ): Promise<KeyPoolItem> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
 }

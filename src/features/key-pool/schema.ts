@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ExpiryModeEnum } from "@/features/products/schema";
 
 export const KeyPoolStatusEnum = z.enum(["in_stock", "allocated", "retired"]);
 export type KeyPoolStatus = z.infer<typeof KeyPoolStatusEnum>;
@@ -39,6 +40,7 @@ export const KeyPoolListItemSchema = z.object({
   productCode: z.string(),
   productName: z.string(),
   vendorName: z.string(),
+  expiryMode: ExpiryModeEnum.default("fixed_months"),
   isMasked: z.boolean().default(false),
 });
 export type KeyPoolListItem = z.infer<typeof KeyPoolListItemSchema>;

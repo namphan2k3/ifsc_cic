@@ -3,7 +3,6 @@
 import * as React from "react";
 import {
   Ban,
-  History,
   Loader2,
   Monitor,
   Save,
@@ -19,6 +18,7 @@ import {
 } from "@/features/license-keys/schema";
 import { formatKeyDate, toDateInputValue } from "./customer-keys-helpers";
 import { RevokeKeyDialog } from "./revoke-key-dialog";
+import { CustomerKeyCheckHistoryTab } from "./customer-key-check-history-tab";
 
 interface CustomerKeyDetailDrawerProps {
   open: boolean;
@@ -47,15 +47,21 @@ export function CustomerKeyDetailDrawer({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [revokeOpen, setRevokeOpen] = React.useState(false);
 
+  const targetId = target?.key.id ?? null;
+
+  React.useEffect(() => {
+    if (!open || !targetId) return;
+    setActiveTab("info");
+    setErrorMessage(null);
+  }, [open, targetId]);
+
   React.useEffect(() => {
     if (!open || !target) return;
-    setActiveTab("info");
     setVendorStatus(target.key.vendorStatus);
     setIssuedAt(toDateInputValue(target.key.issuedAt));
     setExpiredAt(toDateInputValue(target.key.expiredAt));
     setWarrantyInfo(target.key.warrantyInfo ?? "");
     setAdminNote(target.key.adminNote ?? "");
-    setErrorMessage(null);
   }, [open, target]);
 
   const isRevoked = target?.key.vendorStatus === "revoked";
@@ -374,23 +380,11 @@ export function CustomerKeyDetailDrawer({
             </div>
           </form>
         ) : target ? (
-          <div className="space-y-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-[13px] space-y-1.5">
-              <div className="flex items-center gap-2 font-semibold text-slate-800">
-                <History className="h-4 w-4 text-slate-500" strokeWidth={1.75} />
-                <span>Đối chiếu trạng thái qua OpenAPI hãng</span>
-              </div>
-              <div className="text-[12.5px] text-slate-600 tabular-nums">
-                Lần kiểm tra gần nhất:{" "}
-                <strong>{formatKeyDate(target.key.lastCheckedAt)}</strong> · Trạng thái hiện tại:{" "}
-                <strong>{VENDOR_STATUS_LABELS[target.key.vendorStatus]}</strong>
-              </div>
-            </div>
-            <div className="rounded-xl border border-dashed border-slate-200 px-5 py-8 text-center text-[13px] text-slate-500">
-              Lịch sử chi tiết các phiên gọi OpenAPI hãng (GstarCAD / enjiCAD) sẽ tự động ghi nhận
-              khi kích hoạt kết nối hãng ở Phase 5.
-            </div>
-          </div>
+          <CustomerKeyCheckHistoryTab
+            target={target}
+            canManage={canManage}
+            onUpdated={onUpdated}
+          />
         ) : null}
       </SlideOverPanel>
 
