@@ -13,25 +13,29 @@
 
 ### 1.1. Middleware ánh xạ tên miền (`src/middleware.ts`)
 - Đọc biến môi trường tùy chọn `PORTAL_HOSTNAME` (ví dụ `qlkh.cic.com.vn` khi deploy Production; để trống ở môi trường dev localhost để truy cập cả `/admin` và `/portal` bình thường).
-- Khi `request.headers.get("host")` khớp `PORTAL_HOSTNAME`:
-  - **Chặn cứng toàn bộ khu vực Quản trị**: mọi đường dẫn `/admin`, `/admin/**`, `/api/admin/**` trả về `404` hoặc chuyển hướng về `/portal` (tăng lớp phòng thủ tách cổng tuyệt đối).
-  - Giữ nguyên `/api/**`, `/_next/**`, `/images/**`, `/verify/**`, `/checkin/**`, `/portal/**`.
-  - Rewrite sạch đường dẫn ngắn của khách hàng: `/` $\rightarrow$ `/portal`, `/login` $\rightarrow$ `/portal/login`, `/cic-keys` $\rightarrow$ `/portal/cic-keys`, `/internal-keys` $\rightarrow$ `/portal/internal-keys`, `/support` $\rightarrow$ `/portal/support`, `/profile` $\rightarrow$ `/portal/profile`.
+- Chuẩn hóa host từ `x-forwarded-host ?? host` (chạy ổn định sau Nginx/Cloudflare) và **bỏ hậu tố `:port`** trước khi so khớp không phân biệt hoa/thường với `PORTAL_HOSTNAME`.
+- Khi request khớp `PORTAL_HOSTNAME`:
+  - **Allowlist chặt cho nhánh API (`Zero Admin Leak`)**: chỉ cho phép đi qua `/api/portal/**` và `/api/public/**`; **mọi đường dẫn `/api/**` khác** (kể cả `/api/admin/**`, `/api/auth/**` nếu có) trả cứng **`404 JSON`** (`{ "error": "Not Found" }`), tuyệt đối không redirect HTML.
+  - **Chặn cứng giao diện Admin**: mọi `/admin` và `/admin/**` trả `404` hoặc chuyển hướng về `/`.
+  - **Chuẩn hóa URL sạch 100% (chống lệch `/portal/...` trên thanh địa chỉ)**: nếu người dùng truy cập trực tiếp `/portal` hoặc `/portal/**` trên `PORTAL_HOSTNAME` $\rightarrow$ `308 Permanent Redirect` về đường dẫn ngắn tương ứng (`/`, `/cic-keys`, `/internal-keys`, `/support`, `/profile`, `/login`). Dùng chung helper `portalHref(path)` cho các thẻ `<Link>` để thanh địa chỉ đồng nhất.
+  - Rewrite nội bộ các đường dẫn ngắn (`/` $\rightarrow$ `/portal`, `/login` $\rightarrow$ `/portal/login`, `/cic-keys` $\rightarrow$ `/portal/cic-keys`, `/internal-keys` $\rightarrow$ `/portal/internal-keys`, `/support` $\rightarrow$ `/portal/support`, `/profile` $\rightarrow$ `/portal/profile`); giữ nguyên `/_next/**`, `/images/**`, `/verify/**`, `/checkin/**`.
 
 ### 1.2. Phiên Đăng nhập, Thu hồi Tức thì & Chuyển Đơn vị (`Tenant Switcher` — `BD-07`, `BR-2.4.4`)
 - **`BR-4.1.1` — Mở rộng `PortalSessionPayload` & Kiểm tra trạng thái sống (`Live Revocation Check`)**:
   - Bổ sung `email` vào `PortalSessionPayload` *(tương thích ngược: nếu cookie cũ chưa có `email`, tự tra từ `sub` trong `customer_contacts`)*.
-  - Trong `requirePortalSession(request)` và `ProtectedPortalLayout`: sau khi xác thực chữ ký HMAC, **kiểm tra live bản ghi `customer_contacts` của `session.sub`** phải thỏa `isActive === true && canLogin === true`. Nếu Admin CIC vừa khóa tài khoản của đơn vị đó $\rightarrow$ xóa cookie `cic_lms_portal_session` và trả `401` / chuyển về `/portal/login?reason=locked` ngay lập tức (không chờ cookie 7 ngày hết hạn).
-- **`BR-4.1.2` — Chuyển đổi đơn vị không cần đăng nhập lại (`POST /api/portal/auth/switch-company`)**:
+  - Trong `requirePortalSession(request)` và `ProtectedPortalLayout`: sau khi xác thực chữ ký HMAC, **kiểm tra live cả bản ghi `customer_contacts` (`sub`) VÀ hồ sơ `customers` (`customerId`)** phải tồn tại và thỏa `contact.isActive === true && contact.canLogin === true`. Nếu Admin CIC vừa khóa tài khoản hoặc tắt đơn vị đó $\rightarrow$ xóa cookie `cic_lms_portal_session` và trả `401` / chuyển về `/portal/login?reason=locked` ngay lập tức (không chờ cookie 7 ngày hết hạn).
+- **`BR-4.1.2` — Chuyển đổi đơn vị & Chống ghi nhầm đa Tab (`Multi-Tab Tenant Guard`)**:
   - Với email đầu mối IT được cấp quyền ở $\ge 2$ pháp nhân đang hoạt động (VD: `it.group@evnspc.vn` quản trị cả PC Tiền Giang & PC Bình Thuận), Sidebar & Header của `PortalAppShell` hiển thị menu **Chuyển đổi đơn vị**.
-  - API nhận `{ customerId }`, xác minh `lower(email)` của phiên hiện tại có đúng bản ghi `customer_contacts` đang `isActive && canLogin` gắn với `customerId` đó $\rightarrow$ ký cấp lại cookie session mới với `sub`, `customerId`, `companyName`, `taxCode` của đơn vị mới. Cấm chuyển sang bất kỳ `customerId` nào không thuộc email đó.
+  - `POST /api/portal/auth/switch-company` nhận `{ customerId }`, xác minh `lower(email)` hiện tại có bản ghi `customer_contacts` đang `isActive && canLogin` gắn với `customerId` đó $\rightarrow$ ký cấp lại cookie session mới với `sub`, `customerId`, `companyName`, `taxCode` mới. Cấm chuyển sang bất kỳ `customerId` nào không thuộc email đó.
+  - **Chống ghi nhầm Công ty khi mở 2 Tab cùng lúc**: Mọi thao tác ghi (`POST`, `PATCH`, `DELETE`) trên `/api/portal/**` (trừ `/api/portal/auth/**`) **bắt buộc gửi kèm header `x-portal-customer-id`** lấy từ `session.customerId` đang hiển thị trên tab đó. Server đối chiếu `headerCustomerId === session.customerId`; nếu lệch $\rightarrow$ chặn ngay **`409 Conflict`** (*"Đơn vị làm việc vừa được chuyển đổi ở tab khác, trang sẽ tự tải lại"*). Đồng thời khi đổi đơn vị thành công, client phát sự kiện qua **`BroadcastChannel("cic-portal-tenant")`** để mọi tab Portal khác tự động tải lại đúng đơn vị mới.
 
 ### 1.3. Trang Tổng quan Bản quyền (`/portal`) — 4 khối thực dụng
 1. **Dải 4 thẻ KPI bấm lọc thẳng** (nền sáng chuẩn `CIC ERP`, font `Inter` `tabular-nums`):
-   - *Bản quyền CIC đang hiệu lực* (`vendorStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys`.
-   - *Chưa khai báo máy trạm* (`!pcName && vendorStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys?unassigned=1`.
-   - *Sắp hết hạn ($\le 30$ ngày)* (`vendorStatus === 'expiring_soon'` hoặc `expiredAt` trong 30 ngày tới) $\rightarrow$ bấm mở `/portal/cic-keys?status=expiring_soon`.
+   - *Bản quyền CIC đang hiệu lực* (`effectiveStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys`.
+   - *Chưa khai báo máy trạm* (`!pcName && effectiveStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys?unassigned=1`.
+   - *Sắp hết hạn ($\le 30$ ngày)* (`effectiveStatus === 'expiring_soon'`) $\rightarrow$ bấm mở `/portal/cic-keys?status=expiring_soon`.
    - *Yêu cầu hỗ trợ đang mở* (`status IN ('open', 'processing')`) $\rightarrow$ bấm mở `/portal/support`.
+   - **`BR-4.1.5` — Đồng nhất trạng thái hiển thị thực tế (`computeEffectiveVendorStatus`)**: Dùng chung duy nhất 01 hàm thuần `computeEffectiveVendorStatus(vendorStatus, expiredAt, now)` cho cả 4 thẻ KPI lẫn bộ lọc bảng trên `/portal/cic-keys` và `/admin/customer-keys` (nếu `vendorStatus !== 'revoked'` và `expiredAt < now` $\rightarrow$ `'expired'`; nếu `0 <= expiredAt - now <= siteConfig.defaults.expiringSoonThresholdDays` (`30 ngày`) $\rightarrow$ `'expiring_soon'`). Tuyệt đối không để xảy ra lệch số giữa thẻ KPI và danh sách khi bấm lọc!
 2. **2 bảng ngắn "Cần xử lý ngay" (mỗi bảng tối đa 5 dòng ưu tiên)**:
    - *Bản quyền sắp hết hạn / Đã hết hạn*: kèm nút 1 chạm **`Yêu cầu gia hạn`** (chuyển thẳng `/portal/support?new=1&type=renewal_quote&keyId=...`).
    - *Key trống chưa gán máy*: kèm nút 1 chạm **`Gán máy`** và **`Tạo link giao máy`**.
@@ -71,11 +75,13 @@
   - `PATCH /api/portal/cic-keys/[id]` chỉ nhận 8 trường phân bổ nội bộ: `usageStatus`, `pcName`, `macAddress`, `endUserName`, `endUserEmail`, `endUserPhone`, `department`, `customerNote` (+ tùy chọn `clearMachineInfo: boolean` khi chuyển `usageStatus` về `unused` để xóa sạch thông tin máy & nhân viên cũ).
   - Kiểm tra cứng tại `service.ts`: `existing.customerId === session.customerId && existing.isCicProvided === true && existing.vendorStatus !== 'revoked'`. **CẤM tuyệt đối** xóa hoặc ghi đè `keyCode`, `productId`, `contractId`, `issuedAt`, `expiredAt`, `vendorStatus`, `adminNote`.
   - **Chuẩn hóa địa chỉ MAC thông minh**: Chuỗi 12 ký tự hex (dù viết liền hay phân tách bằng `:`, `-`, `.`) tự động chuẩn hóa về dạng `XX-XX-XX-XX-XX-XX` in hoa; nếu là chuỗi `HostID / Disk Serial` đặc thù thì giữ nguyên không chặn cứng.
-- **`BR-4.2.3` — Nhập Excel / Dán bảng phân bổ máy 2 bước (`Dry-Run Preview → Commit`)**:
+  - **Tự suy diễn trạng thái `usageStatus` mượt (`Auto-Infer In-Use`)**: Khi IT cập nhật qua Inline Edit hoặc Import Excel, nếu bản ghi đang ở `unused` (hoặc payload/file không chủ động đổi sang `maintenance`) mà có truyền `pcName` hoặc `endUserName` khác rỗng $\rightarrow$ **tự động chuyển `usageStatus = 'in_use'`** để KPI *"Chưa khai báo máy"* và bộ lọc *"Chưa gán máy"* luôn khớp 100%, không bao giờ mâu thuẫn.
+- **`BR-4.2.3` — Nhập Excel / Dán bảng phân bổ máy 2 bước (`Dry-Run Preview → Commit`) & Chống CSV Formula Injection**:
   - Giới hạn cứng tối đa **`2.000 dòng / lần`**.
   - Khớp dòng theo `UPPER(key_code)` **chỉ trong phạm vi `(customerId = session.customerId AND isCicProvided = true AND vendorStatus <> 'revoked')`**.
   - Tự động **bỏ qua toàn bộ cột gốc của CIC** (dù khách vô tình sửa tên phần mềm hay hạn dùng trong file Excel).
   - Bước `Preview` (`POST /api/portal/cic-keys/import-preview`) báo chi tiết 3 trạng thái: **Hợp lệ sẽ cập nhật** / **Trùng `key_code` trong cùng file** / **Mã Key không thuộc đơn vị hoặc đã thu hồi**. Bước `Commit` (`POST /api/portal/cic-keys/import-commit`) chỉ ghi các dòng hợp lệ trong 1 đợt nguyên tử và ghi nhận `updatedByActor = session.fullName`.
+  - **Chống CSV Formula Injection (bắt buộc cho mọi hàm Xuất Excel/CSV trên cả Admin & Portal)**: Dùng chung helper `escapeCsvCell(value)` tự động thêm dấu nháy đơn `'` phía trước mọi ô bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r` để mở bằng Microsoft Excel an toàn tuyệt đối.
 
 ---
 
@@ -89,10 +95,11 @@
   - Không yêu cầu đăng nhập; gắn **Rate Limit `25 req/phút/IP`** (dùng `src/lib/rate-limit.ts`).
   - Nếu token sai, đã dùng, đã hết hạn 7 ngày, bị IT thu hồi hoặc Key bị Admin CIC thu hồi (`revoked`) $\rightarrow$ hiển thị thông báo lịch sự *"Liên kết giao bản quyền này đã hoàn tất khai báo hoặc hết thời hạn hiệu lực. Vui lòng liên hệ bộ phận CNTT của đơn vị."* (**tuyệt đối không lộ tên công ty, mã Key hay bất kỳ thông tin gì!**).
   - Khi hợp lệ: chỉ hiển thị Tên đơn vị, Tên phần mềm + Phiên bản, Mã Key (kèm nút Copy), nút tải **Bộ cài & Hướng dẫn**, khung **1 chạm Copy lệnh Windows `hostname & getmac`**, và Form khai báo **trống sạch (TUYỆT ĐỐI KHÔNG điền sẵn Email/SĐT/Tên của nhân viên cũ trong trường hợp điều chuyển máy!)**.
-- **`BR-4.3.3` — Xác thực & Đốt Token Nguyên tử (`One-Time Burn`)**:
+- **`BR-4.3.3` — Xác thực, Ghi đè sạch & Đốt Token Nguyên tử (`One-Time Burn`)**:
   - Trường bắt buộc tối thiểu: **`Họ tên người dùng` ($\ge 2$ ký tự)** + **`Tên máy tính / PC Name` ($\ge 2$ ký tự)**; các trường `Địa chỉ MAC` (tự chuẩn hóa 12 hex), `Phòng ban`, `Email`, `SĐT` tùy chọn.
+  - **CẤM dùng `COALESCE` giữ giá trị cũ khi rỗng**: Trong câu lệnh cập nhật, **ghi đè trực tiếp toàn bộ 7 trường phân bổ** theo đúng dữ liệu form mới — bất kỳ trường tùy chọn nào kỹ sư để trống bắt buộc set **`NULL`** để xóa sạch hoàn toàn dấu vết Email/SĐT/MAC của nhân viên cũ trước đó.
   - `POST /api/public/checkin/[token]` thực thi **01 thao tác nguyên tử**:
-    `UPDATE cic_license.license_keys SET usage_status = 'in_use', pc_name = ..., checkin_token_hash = NULL, checkin_expires_at = NULL, checkin_completed_at = NOW(), updated_by_actor = 'self_checkin' WHERE checkin_token_hash = $1 AND checkin_expires_at > NOW() AND vendor_status <> 'revoked' RETURNING id`.
+    `UPDATE cic_license.license_keys SET usage_status = 'in_use', pc_name = $2, mac_address = $3, end_user_name = $4, end_user_email = $5, end_user_phone = $6, department = $7, checkin_token_hash = NULL, checkin_expires_at = NULL, checkin_completed_at = NOW(), updated_by_actor = 'self_checkin' WHERE checkin_token_hash = $1 AND checkin_expires_at > NOW() AND vendor_status <> 'revoked' RETURNING id`.
   - Nếu `rowCount = 0` (đã có người gửi trước đó 1 mili-giây hoặc vừa hết hạn) $\rightarrow$ trả `410 Gone` kèm thông báo lịch sự. Sau khi gửi thành công, kỹ sư tải lại trang sẽ thấy trạng thái đã hoàn tất, không cho sửa lại (nếu gõ nhầm, IT sửa trên `/portal/cic-keys` hoặc tạo link mới).
 
 ---
@@ -104,8 +111,9 @@
 - **`BR-4.4.1` — Chống trùng mềm hỗ trợ Volume Key / MAK**:
   - **KHÔNG chặn trùng cứng `keyCode`** (cho phép doanh nghiệp nhập 1 mã Volume Key / MAK / Tài khoản dùng chung cho nhiều máy tính khác nhau).
   - Hệ thống chỉ hiển thị **cảnh báo vàng nhẹ** khi thêm/sửa/import nếu phát hiện trùng cả cặp **`(UPPER(keyCode), UPPER(pcName))`** trong cùng đơn vị.
-- **`BR-4.4.2` — Toàn quyền CRUD, Inline Edit & Import/Export Excel Cô lập tuyệt đối**:
-  - Khách hàng được Thêm, Sửa, Xóa (xác nhận qua `<ConfirmDialog />`), Sửa nhanh Inline, Xuất Excel/CSV và Nhập Excel / `Smart Paste` 2 bước.
+- **`BR-4.4.2` — Toàn quyền CRUD, Inline Edit, Import/Export & Hạn mức bảo vệ bảng (`Quota 3.000`)**:
+  - Khách hàng được Thêm, Sửa, Xóa (xác nhận qua `<ConfirmDialog />`), Sửa nhanh Inline, Xuất Excel/CSV (qua `escapeCsvCell` chống Formula Injection) và Nhập Excel / `Smart Paste` 2 bước.
+  - **Hạn mức bảo vệ bảng dùng chung**: Giới hạn tối đa **`3.000 bản ghi`** phần mềm tự quản lý (`isCicProvided = false`) trên mỗi `customerId` (kiểm tra trước cả khi Thêm lẻ lẫn Import lô) để tránh 1 tài khoản khách import rác làm phình bảng lõi `cic_license.license_keys`.
   - Mọi API `/api/portal/internal-keys/**` bắt buộc khóa cứng **`existing.customerId === session.customerId && existing.isCicProvided === false`** — tuyệt đối chặn mọi nỗ lực xóa/sửa Key CIC qua endpoint này.
 
 ### 4.2. Yêu cầu Hỗ trợ Kỹ thuật 2 Chiều (`/portal/support` ↔ `/admin/support-requests`)
@@ -117,8 +125,9 @@
   3. `renewal_quote` — *Yêu cầu báo giá gia hạn / Mua thêm*
   4. `other` — *Yêu cầu hỗ trợ khác*
 - 4 trạng thái vòng đời: `open` (*Mới tiếp nhận*) $\rightarrow$ `processing` (*Đang xử lý*) $\rightarrow$ `resolved` (*Đã xử lý*) $\rightarrow$ `closed` (*Đã đóng*).
-- **`BR-4.4.3` — Tự điền ngữ cảnh Key & nhắc `deactivationNote` khi tạo Ticket trên `/portal/support`**:
+- **`BR-4.4.3` — Tự điền ngữ cảnh Key, nhắc `deactivationNote` & Chống tạo Ticket trùng lặp**:
   - Dropdown chọn Key liên quan chỉ liệt kê các Key `isCicProvided === true && vendorStatus !== 'revoked'` thuộc `session.customerId`.
+  - **Chống spam trùng Ticket từ nhiều đầu mối IT**: Khi tạo mới ticket có gắn `licenseKeyId`, nếu Key đó đã tồn tại ticket cùng `requestType` đang ở trạng thái `open` hoặc `processing` $\rightarrow$ **chặn tạo trùng (`409 Conflict`)** kèm mã ticket `YC-YYYY-XXXX` đang mở và nút mở xem thẳng ticket đó.
   - Khi chọn loại `deactivate_transfer` kèm Key: tự động điền `oldPcInfo` từ `pcName` + `macAddress` hiện tại của Key đó, **hiển thị ngay thẻ hướng dẫn nhả bản quyền (`deactivationNote`)** của sản phẩm để khách chủ động xử lý trước nếu máy cũ vẫn hoạt động, đồng thời hiển thị ô *Thông tin máy mới / Nguyên nhân đổi máy*.
   - Phía Portal: khách chỉ được **Tạo mới**, **Xem phản hồi từ CIC**, và **Đóng / Hủy yêu cầu (`closed`)** qua `<ConfirmDialog />` khi ticket đang `open` hoặc `resolved`.
 - **`BR-4.4.4` — Phân quyền động theo Capability trên `/admin/support-requests` (`BD-04`)**:
@@ -128,9 +137,12 @@
     - `support.handle_technical`: tiếp nhận, phản hồi và chuyển trạng thái nhóm `deactivate_transfer`, `activation_error`, `other`.
     - `support.handle_renewal`: tiếp nhận, phản hồi và chuyển trạng thái nhóm `renewal_quote`.
   - Trong mô hình phân quyền mặc định khởi tạo ban đầu: `super_admin` có toàn quyền (`*`), nhóm Vận hành bản quyền có đủ 3 quyền trên, nhóm Kinh doanh có `support.view` + `support.handle_renewal` (có thể tùy chỉnh linh hoạt bất cứ lúc nào trong Ma trận phân quyền).
-- **`BR-4.4.5` — Liên thông 1 chạm với Key khi xử lý Ticket Đổi máy**:
+- **`BR-4.4.5` — Liên thông 1 chạm với Key & Dọn máy cũ khi xử lý Ticket Đổi máy**:
   - Trên Ngăn trượt xử lý Ticket tại `/admin/support-requests`, hiển thị đầy đủ ngữ cảnh Khách hàng (MST, Sale phụ trách), thông tin Key liên quan, phản hồi gửi khách (`adminReply`), và tự ghi `handledBy = session.fullName`, `resolvedAt = NOW()` khi chuyển sang `resolved`.
-  - Riêng với ticket `deactivate_transfer` gắn Key CIC: hỗ trợ checkbox tùy chọn *"Chuyển trạng thái phân bổ máy của Key về `Bảo trì / Đổi máy`"* để đồng bộ trạng thái ngay trong 1 lần bấm Lưu.
+  - Riêng với ticket `deactivate_transfer` gắn Key CIC: hỗ trợ tùy chọn đồng bộ trạng thái Key ngay trong 1 lần bấm Lưu (vì thông tin máy cũ đã được lưu vĩnh viễn trong `support_requests.old_pc_info`):
+    - *Giữ nguyên thông tin máy hiện tại*; HOẶC
+    - *Chuyển Key sang `Bảo trì / Đổi máy` (`maintenance`)*; HOẶC
+    - *Xóa thông tin máy cũ về `Chưa gán máy` (`unused`, làm trống `pcName`, `macAddress`, `endUser*`)* để Key lập tức hiện trong danh sách *"Key trống chưa gán máy"* trên `/portal` cho IT khách gán máy mới hoặc tạo link `/checkin` mới luôn.
 
 ---
 
