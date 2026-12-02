@@ -14,7 +14,6 @@ import {
   LogOut,
   Menu,
   Search,
-  Settings,
   Zap,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
@@ -289,27 +288,6 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
                   );
                 })}
               </nav>
-            </div>
-
-            <div className="border-t border-slate-100 p-2.5">
-              <Link
-                href="/admin/integrations"
-                title={collapsed ? "Cài đặt" : undefined}
-                onClick={closeMobileDrawer}
-                className={cn(
-                  "flex items-center rounded-lg py-2 text-[13px] transition-colors",
-                  collapsed ? "justify-center px-2" : "gap-2.5 px-3",
-                  isItemActive("/admin/integrations")
-                    ? "bg-brand-50 font-semibold text-brand-700"
-                    : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-                )}
-              >
-                <Settings
-                  className="h-[17px] w-[17px] shrink-0 text-slate-400"
-                  strokeWidth={1.75}
-                />
-                {!collapsed && <span className="truncate">Cài đặt</span>}
-              </Link>
             </div>
           </>
         )}

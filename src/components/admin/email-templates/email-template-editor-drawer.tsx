@@ -337,11 +337,11 @@ export function EmailTemplateEditorDrawer({
                 />
               </div>
 
-              {/* Whitelisted Variables Click-to-Insert */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+              {/* Whitelisted Variables Click-to-Insert (Friendly Vietnamese Labels -> inserts {{token}}) */}
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <span>Biến hợp lệ (bấm để chèn vào nội dung)</span>
-                  <InfoTooltip content="Mọi biến văn bản được tự động HTML-escape chống XSS khi gửi. Riêng {{keysTableHtml}} được hệ thống tự dựng bảng danh sách Key an toàn." />
+                  <span>Chèn thông tin tự động vào vị trí con trỏ</span>
+                  <InfoTooltip content="Bấm vào tên thông tin để chèn mã biến tương ứng ({{...}}) vào đúng vị trí con trỏ trong nội dung thư. Hệ thống sẽ tự điền dữ liệu thật khi gửi và tự chống XSS." />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {EMAIL_TEMPLATE_VARIABLES.map((v) => (
@@ -349,10 +349,11 @@ export function EmailTemplateEditorDrawer({
                       key={v.key}
                       type="button"
                       onClick={() => insertVariable(v.key)}
-                      title={v.label}
-                      className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-brand-300 hover:text-brand-600"
+                      title={`Chèn {{${v.key}}} — ${v.label}`}
+                      data-testid={`insert-var-${v.key}`}
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11.5px] font-medium text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700"
                     >
-                      {`{{${v.key}}}`}
+                      + {v.shortLabel}
                     </button>
                   ))}
                 </div>

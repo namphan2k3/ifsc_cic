@@ -7,6 +7,7 @@ import {
 
 export interface TemplateVariableMeta {
   key: string;
+  shortLabel: string;
   label: string;
   isTrustedHtml?: boolean;
 }
@@ -16,25 +17,25 @@ export interface TemplateVariableMeta {
  * Every variable except server-built `keysTableHtml` is strictly HTML-escaped (`BR-5.3.5`).
  */
 export const EMAIL_TEMPLATE_VARIABLES: readonly TemplateVariableMeta[] = [
-  { key: "companyName", label: "Tên đơn vị khách hàng" },
-  { key: "taxCode", label: "Mã số thuế (MST)" },
-  { key: "recipientName", label: "Tên người nhận" },
-  { key: "saleOwnerName", label: "Sale phụ trách" },
-  { key: "saleOwnerEmail", label: "Email Sale phụ trách" },
-  { key: "milestoneLabel", label: "Nhãn mốc cảnh báo (VD: Trước 30 ngày)" },
-  { key: "totalKeysCount", label: "Tổng số Key trong đợt" },
-  { key: "keysTableHtml", label: "Bảng HTML danh sách Key (tự động)", isTrustedHtml: true },
-  { key: "docNumber", label: "Số Biên bản NĐ 30" },
-  { key: "verifyUrl", label: "Link tra cứu QR xác thực" },
-  { key: "portalUrl", label: "Link Cổng Khách hàng" },
-  { key: "otpCode", label: "Mã OTP 6 chữ số" },
-  { key: "resetUrl", label: "Link đặt lại mật khẩu 1 lần" },
-  { key: "ticketCode", label: "Mã yêu cầu hỗ trợ" },
-  { key: "ticketSubject", label: "Tiêu đề yêu cầu hỗ trợ" },
-  { key: "ticketStatusLabel", label: "Trạng thái xử lý yêu cầu" },
-  { key: "adminReply", label: "Nội dung phản hồi từ CIC" },
-  { key: "hotline", label: "Hotline hỗ trợ CIC" },
-  { key: "supportEmail", label: "Email hỗ trợ CIC" },
+  { key: "companyName", shortLabel: "Tên khách hàng", label: "Tên đầy đủ đơn vị khách hàng" },
+  { key: "taxCode", shortLabel: "Mã số thuế", label: "Mã số thuế (MST) khách hàng" },
+  { key: "recipientName", shortLabel: "Tên người nhận", label: "Họ tên đầu mối nhận email" },
+  { key: "saleOwnerName", shortLabel: "Sale phụ trách", label: "Họ tên chuyên viên kinh doanh phụ trách" },
+  { key: "saleOwnerEmail", shortLabel: "Email Sale", label: "Địa chỉ email Sale phụ trách" },
+  { key: "milestoneLabel", shortLabel: "Mốc cảnh báo", label: "Nhãn mốc cảnh báo (VD: Trước khi hết hạn 30 ngày)" },
+  { key: "totalKeysCount", shortLabel: "Tổng số Key", label: "Tổng số lượng Key trong đợt thông báo" },
+  { key: "keysTableHtml", shortLabel: "Bảng danh sách Key", label: "Bảng danh sách bản quyền (hệ thống tự dựng)", isTrustedHtml: true },
+  { key: "docNumber", shortLabel: "Số Biên bản NĐ 30", label: "Số hiệu Biên bản bàn giao / Giấy xác nhận" },
+  { key: "verifyUrl", shortLabel: "Link tra cứu QR", label: "Đường dẫn tra cứu xác thực văn bản trực tuyến" },
+  { key: "portalUrl", shortLabel: "Link Cổng KH", label: "Địa chỉ đăng nhập Cổng Khách hàng CIC" },
+  { key: "otpCode", shortLabel: "Mã OTP 6 số", label: "Mã xác thực đăng nhập 6 chữ số (hiệu lực 5 phút)" },
+  { key: "resetUrl", shortLabel: "Link đặt lại MK", label: "Liên kết đặt lại mật khẩu 1 lần" },
+  { key: "ticketCode", shortLabel: "Mã yêu cầu hỗ trợ", label: "Mã phiếu yêu cầu hỗ trợ kỹ thuật" },
+  { key: "ticketSubject", shortLabel: "Tiêu đề hỗ trợ", label: "Tiêu đề yêu cầu hỗ trợ của khách hàng" },
+  { key: "ticketStatusLabel", shortLabel: "Trạng thái hỗ trợ", label: "Trạng thái xử lý yêu cầu hỗ trợ" },
+  { key: "adminReply", shortLabel: "Phản hồi từ CIC", label: "Nội dung phản hồi xử lý của kỹ thuật CIC" },
+  { key: "hotline", shortLabel: "Hotline CIC", label: "Số điện thoại tổng đài hỗ trợ CIC" },
+  { key: "supportEmail", shortLabel: "Email hỗ trợ CIC", label: "Email tiếp nhận hỗ trợ CIC" },
 ] as const;
 
 const TRUSTED_HTML_KEYS = new Set(
