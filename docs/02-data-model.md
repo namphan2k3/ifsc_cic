@@ -235,3 +235,15 @@ erDiagram
 | `key_display_mode` / `copies_count` / `bilingual_mode` | `keyDisplayMode` / `copiesCount` / `bilingualMode` | `full`\|`masked`\|`summary_only` / `INT 1..10` / `BOOL` | Cách hiện Key / Số bản in / Song ngữ |
 | `items_snapshot` / `license_key_ids` | `itemsSnapshot` / `licenseKeyIds` | `JSONB` / `UUID[]` | Snapshot bất biến NĐ30 / Danh sách Key thuộc đợt |
 | `doc_status` / `revoked_reason` / `revoked_at` / `replaces_doc_id` / `created_by` | `docStatus` / `revokedReason` / `revokedAt` / `replacesDocId` / `createdBy` | `draft`\|`issued`\|`revoked` / `TEXT` / `TIMESTAMPTZ` / `UUID FK self NULL` | Trạng thái, Lý do thu hồi (nội bộ), Liên kết bản thay thế |
+
+### 4.9. `cic_license.support_requests` (`/portal/support` ↔ `/admin/support-requests` — Phase 4)
+| Cột PostgreSQL (`snake_case`) | Trường TS / Zod (`camelCase`) | Kiểu & Ràng buộc | Nhãn hiển thị UI |
+| :--- | :--- | :--- | :--- |
+| `id` / `ticket_code` | `id` / `ticketCode` | `UUID PK` / `TEXT UNIQUE NOT NULL` (`YC-YYYY-0001`) | Mã yêu cầu hỗ trợ |
+| `customer_id` / `contact_id` / `license_key_id` | `customerId` / `contactId` / `licenseKeyId` | `UUID FK` (`contact_id`, `license_key_id` `NULL` nếu không gắn cụ thể) | Đơn vị / Người gửi / Bản quyền liên quan |
+| `request_type` | `requestType` | `deactivate_transfer` \| `activation_error` \| `renewal_quote` \| `other` | Phân loại yêu cầu |
+| `subject` / `description` | `subject` / `description` | `TEXT NOT NULL` | Tiêu đề & Mô tả chi tiết |
+| `old_pc_info` / `new_pc_info` | `oldPcInfo` / `newPcInfo` | `TEXT NULL` | Máy tính cũ / Máy tính mới (khi đổi máy) |
+| `status` | `status` | `open` \| `processing` \| `resolved` \| `closed` | Trạng thái xử lý |
+| `admin_reply` / `handled_by` / `resolved_at` | `adminReply` / `handledBy` / `resolvedAt` | `TEXT NULL` / `TEXT NULL` / `TIMESTAMPTZ NULL` | Phản hồi từ CIC / Người xử lý / Thời điểm xong |
+| `created_at` / `updated_at` | `createdAt` / `updatedAt` | `TIMESTAMPTZ NOT NULL` | Thời điểm tạo & cập nhật |
