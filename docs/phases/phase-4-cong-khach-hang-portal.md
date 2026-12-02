@@ -87,9 +87,10 @@
 
 ## 3. Mốc 4.3 — Link Kỹ Sư Tự Khai Báo Máy (`/checkin/[token]`)
 
-- **`BR-4.3.1` — Khởi tạo & Thu hồi Link phạm vi đúng 01 Key**:
+- **`BR-4.3.1` — Khởi tạo, Tạo hàng loạt & Thu hồi Link phạm vi đúng 01 Key**:
   - `POST /api/portal/cic-keys/[id]/checkin-link`: chỉ áp dụng cho Key thuộc `session.customerId`, `isCicProvided === true`, `vendorStatus !== 'revoked'`.
   - Sinh `rawToken = generateOpaqueToken(32)`, lưu `checkinTokenHash = sha256Hex(rawToken)` và `checkinExpiresAt = NOW() + 7 days`. **Nếu Key đang có link cũ chưa dùng, link mới tự động ghi đè hủy link cũ ngay lập tức.** Server chỉ trả `rawToken` đúng 1 lần lúc tạo để IT copy gửi cho kỹ sư.
+  - **Tạo link hàng loạt (Batch)**: Trước khi sinh hàng loạt, hiển thị cảnh báo rõ nếu trong các Key được tick có Key đang tồn tại link chờ khai báo (để IT biết link cũ sẽ bị thay thế). Kết quả trả về hiển thị bảng rõ ràng kèm nút **Copy bảng** và **Tải CSV 1 chạm (`Mã Key | Sản phẩm | Hạn dùng | Link giao máy`)** trước khi đóng hộp thoại để không bao giờ bị thất lạc link.
   - `DELETE /api/portal/cic-keys/[id]/checkin-link`: IT chủ động thu hồi link (`checkinTokenHash = NULL, checkinExpiresAt = NULL`) bất cứ lúc nào nếu gửi nhầm người.
 - **`BR-4.3.2` — Bảo mật Trang Công khai `/checkin/[token]` (`ZERO LEAK`)**:
   - Không yêu cầu đăng nhập; gắn **Rate Limit `25 req/phút/IP`** (dùng `src/lib/rate-limit.ts`).
