@@ -40,7 +40,7 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 ---
 
 ## Phase 4 – Cổng IT Khách Hàng (`qlkh.cic.com.vn` – `Inline Edit` & `Self-Checkin`)
-- [ ] **T4.1**: Middleware ánh xạ `qlkh.cic.com.vn` $\rightarrow$ `/portal/**`, Trang **Tổng quan Bản quyền** (`/portal` – KPI gọn thực dụng, không làm phân hệ Báo cáo thừa) & **Hồ sơ Tài khoản** (`/portal/profile`).
+- [x] **T4.1**: Middleware ánh xạ `qlkh.cic.com.vn` $\rightarrow$ `/portal/**` (Allowlist API chặt + `x-forwarded-host` nhiều lớp + `portalHref`), **Live Revocation Check** (`GET /api/portal/auth/logout?reason=locked`), **Tenant Switcher đa công ty** chống ghi chéo tab (`x-portal-customer-id` `409` + `BroadcastChannel`), Trang **Tổng quan Bản quyền** (`/portal` — 4 KPI đồng nhất `computeEffectiveVendorStatus`, Download Hub Mini, tải `.docx` NĐ 30 khóa tenant) & **Hồ sơ Tài khoản** (`/portal/profile` — đổi mật khẩu đồng bộ đa công ty).
 - [ ] **T4.2**: Màn hình riêng **Bản quyền CIC cung cấp** (`/portal/cic-keys` – khóa cứng trường gốc, nút tải **Bộ cài & Hướng dẫn** theo sản phẩm, chế độ **Sửa nhanh tại chỗ như Excel (`Inline Grid Editing`)** và **Xuất/Nhập Excel** phân bổ máy).
 - [ ] **T4.3**: Luồng **`🔗 Link Kỹ sư Tự khai báo máy` (`/checkin/[token]`)**: IT tạo link phạm vi 1 Key (hạn 7 ngày) gửi cho nhân viên copy bộ cài/mã key + copy lệnh `hostname & getmac` điền thông tin máy $\rightarrow$ tự động lấp đầy bảng IT và **tự hủy hiệu lực link ngay sau 1 lần gửi**.
 - [ ] **T4.4**: Màn hình riêng **Phần mềm Tự quản lý** (`/portal/internal-keys` – khách toàn quyền Thêm/Sửa/Xóa/Import các phần mềm mua ngoài CIC) + Màn hình **Yêu cầu Hỗ trợ Kỹ thuật** (`/portal/support` & `/admin/support-requests`).

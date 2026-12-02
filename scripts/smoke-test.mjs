@@ -28,11 +28,13 @@ const CRITICAL_APP_ROUTES = [
   "src/app/admin/(protected)/customer-keys/page.tsx",
   "src/app/admin/(protected)/handover-docs/page.tsx",
   "src/app/verify/[code]/page.tsx",
+  "src/middleware.ts",
   "src/app/portal/(auth)/login/page.tsx",
   "src/app/portal/(auth)/forgot-password/page.tsx",
   "src/app/portal/(auth)/reset-password/page.tsx",
   "src/app/portal/(protected)/layout.tsx",
   "src/app/portal/(protected)/page.tsx",
+  "src/app/portal/(protected)/profile/page.tsx",
 ];
 
 const CRITICAL_API_ROUTES = [
@@ -66,10 +68,14 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/public/verify/[code]/route.ts",
   "src/app/api/portal/auth/login/route.ts",
   "src/app/api/portal/auth/logout/route.ts",
+  "src/app/api/portal/auth/switch-company/route.ts",
   "src/app/api/portal/auth/otp-request/route.ts",
   "src/app/api/portal/auth/otp-verify/route.ts",
   "src/app/api/portal/auth/forgot-password/route.ts",
   "src/app/api/portal/auth/reset-password/route.ts",
+  "src/app/api/portal/profile/route.ts",
+  "src/app/api/portal/profile/change-password/route.ts",
+  "src/app/api/portal/handover-docs/[id]/docx/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {

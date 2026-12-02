@@ -420,4 +420,26 @@ export const customerContactsService = {
     const newHash = await hashPassword(parsed.data.newPassword);
     await contactRepo.consumeResetTokenAndSetPassword(record.contact.id, newHash);
   },
+
+  async switchCompanyForEmail(
+    email: string,
+    targetCustomerId: string,
+  ): Promise<{ contact: CustomerContact; customer: Customer }> {
+    const contactRepo = getCustomerContactRepository();
+    const candidates = await contactRepo.findLoginCandidatesByEmail(email);
+    const target = candidates.find(
+      (c) => c.contact.customerId === targetCustomerId,
+    );
+    if (!target) {
+      throw new Error(
+        "Bạn không có quyền truy cập hoặc tài khoản tại đơn vị này đã bị khóa.",
+      );
+    }
+    const customer = await getCustomerRepository().findById(targetCustomerId);
+    if (!customer) {
+      throw new Error("Không tìm thấy hồ sơ pháp nhân của đơn vị đã chọn.");
+    }
+    await contactRepo.touchLastLogin(target.contact.id);
+    return { contact: target.contact, customer };
+  },
 };

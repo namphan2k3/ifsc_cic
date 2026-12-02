@@ -54,6 +54,15 @@ export function PortalLoginCard({ isDevMode }: { isDevMode: boolean }) {
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [lockedNotice, setLockedNotice] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "locked") {
+      setLockedNotice(true);
+    }
+  }, []);
 
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
@@ -179,6 +188,11 @@ export function PortalLoginCard({ isDevMode }: { isDevMode: boolean }) {
       heading="Đăng nhập"
       subheading="Sử dụng email đầu mối đã đăng ký với CIC để truy cập bản quyền đơn vị"
     >
+      {lockedNotice ? (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-800">
+          Phiên làm việc trước đã kết thúc do tài khoản hoặc đơn vị vừa được cập nhật quyền truy cập. Vui lòng đăng nhập lại.
+        </div>
+      ) : null}
       <Tabs.Root
         value={activeTab}
         onValueChange={(v) => {

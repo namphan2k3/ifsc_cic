@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       {
         sub: result.contact.id,
         customerId: result.customer.id,
+        email: result.contact.email,
         username: result.contact.username ?? result.contact.email,
         fullName: result.contact.fullName,
         companyName: result.customer.companyName,

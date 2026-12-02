@@ -30,6 +30,15 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-02] – Triển khai Mốc 4.1 (Middleware Tách Domain `qlkh.cic.com.vn`, Live Revocation, Tenant Switcher Đa Tab, Tổng Quan `/portal` & Hồ Sơ `/portal/profile`)
+- **Phạm vi thay đổi:**
+  - Bổ sung `src/middleware.ts` ánh xạ domain `PORTAL_HOSTNAME` (`qlkh.cic.com.vn`), xử lý `x-forwarded-host` nhiều lớp (`.split(",")[0]` + bỏ `:port`), Allowlist API chặt (`/api/portal/**`, `/api/public/**`, `/api/health`; chặn `404 JSON` mọi `/api/**` khác), chặn `/admin/**` và `308 Redirect` sạch `/portal/**` về đường dẫn ngắn + helper `portalHref()`.
+  - Siết bảo mật phiên Portal (`src/lib/auth/portal-session.ts`, `src/lib/auth/server-session.ts`): bổ sung `email` vào `PortalSessionPayload`, kiểm tra live trạng thái `customer_contacts` & `customers` (`BR-4.1.1`), hỗ trợ `GET /api/portal/auth/logout?reason=locked` xóa cookie an toàn khi Layout phát hiện tài khoản bị khóa, và rào chắn chống ghi chéo công ty đa tab (`x-portal-customer-id` `409 Conflict` + `BroadcastChannel`).
+  - Triển khai `POST /api/portal/auth/switch-company`, `PATCH /api/portal/profile`, `POST /api/portal/profile/change-password` (đồng bộ mật khẩu toàn bộ công ty cùng `lower(email)`), `GET /api/portal/handover-docs/[id]/docx` (khóa tenant + chỉ tải `issued`), và giao diện `/portal` (4 KPI đồng nhất `computeEffectiveVendorStatus`, 2 bảng xử lý ngay, Download Hub, Hồ sơ NĐ 30) cùng `/portal/profile`.
+- **Biến môi trường (`.env.production`):** Đảm bảo cấu hình `PORTAL_HOSTNAME=qlkh.cic.com.vn` (đã có trong `.env.example` & `src/lib/env.ts`; nếu chạy sau Cloudflare/Nginx cần truyền chuẩn header `X-Forwarded-Host`).
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Đăng nhập Portal bằng tài khoản đa công ty (`it.group@evnspc.vn`), kiểm tra chuyển đơn vị, thử tải `.docx` NĐ 30, đổi mật khẩu đồng bộ, khóa tài khoản từ Admin xác nhận bị đăng xuất ngay, và xác nhận gọi `/api/admin/**` qua host `qlkh.cic.com.vn` trả về `404 JSON`.
+
 ## [2026-12-01] – Triển khai Mốc 3.1 (Kho dữ liệu Keys & Smart Paste) và Migration Phòng Thủ Phase 3 (`0002`)
 - **Phạm vi thay đổi:**
   - Triển khai thực thể `key-pool` 5 file chuẩn, API `/api/admin/key-pool{,/preview,/commit,/[id]}` và màn hình `/admin/key-pool` (Smart Paste 2 bước `Dry-Run Preview → Atomic Commit`, lọc đa chiều, Xuất Excel, Hủy khỏi kho `retired`, che mã Key cho `sales_viewer`).
