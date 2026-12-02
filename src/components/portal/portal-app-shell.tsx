@@ -303,7 +303,7 @@ export function PortalAppShell({
   return (
     <ResizableWorkspaceShell
       storageKey="cic-lms-portal-sidebar"
-      defaultWidth={228}
+      defaultWidth={240}
       mobileOpen={mobileOpen}
       onMobileOpenChange={setMobileOpen}
       header={headerNode}

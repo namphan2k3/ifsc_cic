@@ -3,6 +3,7 @@ import type {
   LicenseKey,
   LicenseVendorStatus,
   PortalAllocationPatch,
+  SelfCheckinOverwritePayload,
   UpdateCustomerKeyInput,
 } from "./schema";
 
@@ -50,4 +51,39 @@ export interface LicenseKeyRepository {
     updates: Array<{ id: string; patch: PortalAllocationPatch }>,
     actorName: string,
   ): Promise<LicenseKey[]>;
+  /**
+   * Stores SHA-256 hash of a 1-time Self-Checkin token (`BR-4.3.1`), overwriting any prior unused link.
+   */
+  setCheckinTokenHash(
+    id: string,
+    customerId: string,
+    tokenHash: string,
+    expiresAtIso: string,
+    actorName: string,
+  ): Promise<{ key: LicenseKey; replacedExisting: boolean }>;
+  /**
+   * Revokes any active Self-Checkin link on a key belonging to `customerId` (`BR-4.3.1`).
+   */
+  clearCheckinTokenHash(
+    id: string,
+    customerId: string,
+    actorName: string,
+  ): Promise<LicenseKey>;
+  /**
+   * Looks up a single active CIC key by SHA-256 token hash if unexpired and not revoked (`BR-4.3.2`).
+   */
+  findActiveByCheckinTokenHash(
+    tokenHash: string,
+    nowIso: string,
+  ): Promise<LicenseKey | null>;
+  /**
+   * Atomic One-Time Burn (`BR-4.3.3` & `Section 7 #3`):
+   * Overwrites all 8 allocation fields (`customerNote = null`, optional empties = `null`),
+   * burns `checkinTokenHash = null`, and returns `null` if token is missing/expired/already burned.
+   */
+  consumeCheckinTokenAndUpdate(
+    tokenHash: string,
+    nowIso: string,
+    payload: SelfCheckinOverwritePayload,
+  ): Promise<LicenseKey | null>;
 }

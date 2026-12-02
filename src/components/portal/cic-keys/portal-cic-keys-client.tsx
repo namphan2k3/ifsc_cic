@@ -2,29 +2,22 @@
 
 import * as React from "react";
 import {
-  Copy,
   Download,
-  Lock,
+  Link2,
   PencilLine,
   Search,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import {
-  USAGE_STATUS_LABELS,
-  VENDOR_STATUS_LABELS,
-  type LicenseUsageStatus,
-} from "@/features/license-keys/schema";
+import type { LicenseUsageStatus } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
-import {
-  downloadPortalCicKeysCsv,
-  formatPortalDate,
-  PORTAL_STATUS_BADGE,
-} from "./portal-cic-keys-helpers";
+import { downloadPortalCicKeysCsv } from "./portal-cic-keys-helpers";
 import { PortalCicKeysInlineRow } from "./portal-cic-keys-inline-row";
+import { PortalCicKeysMobileCards } from "./portal-cic-keys-mobile-cards";
 import { PortalCicKeyDetailDrawer } from "./portal-cic-key-detail-drawer";
 import { PortalCicKeysImportDrawer } from "./portal-cic-keys-import-drawer";
+import { PortalCheckinLinkDrawer } from "./portal-checkin-link-drawer";
 
 interface PortalCicKeysClientProps {
   customerId: string;
@@ -34,6 +27,7 @@ interface PortalCicKeysClientProps {
   initialUnassignedOnly?: boolean;
   initialStatusFilter?: string;
   initialFocusKeyId?: string | null;
+  initialCheckinKeyId?: string | null;
 }
 
 export function PortalCicKeysClient({
@@ -44,6 +38,7 @@ export function PortalCicKeysClient({
   initialUnassignedOnly = false,
   initialStatusFilter = "active",
   initialFocusKeyId = null,
+  initialCheckinKeyId = null,
 }: PortalCicKeysClientProps) {
   const [keys, setKeys] = React.useState<PortalCicKeyItem[]>(initialKeys);
   const [search, setSearch] = React.useState("");
@@ -54,6 +49,14 @@ export function PortalCicKeysClient({
   );
   const [inlineMode, setInlineMode] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(() => new Set());
+  const [checkinTargets, setCheckinTargets] = React.useState<PortalCicKeyItem[]>(() => {
+    if (!initialCheckinKeyId) return [];
+    const hit = initialKeys.find(
+      (k) => k.id === initialCheckinKeyId && !k.isRevokedLocked,
+    );
+    return hit ? [hit] : [];
+  });
   const [detailTarget, setDetailTarget] = React.useState<PortalCicKeyItem | null>(
     () =>
       initialFocusKeyId
@@ -131,6 +134,64 @@ export function PortalCicKeysClient({
     setKeys((prev) => prev.map((k) => byId.get(k.id) ?? k));
   }
 
+  function handleToggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const selectableFiltered = React.useMemo(
+    () => filteredKeys.filter((k) => !k.isRevokedLocked),
+    [filteredKeys],
+  );
+
+  function handleToggleAllSelectable() {
+    if (
+      selectableFiltered.length > 0 &&
+      selectableFiltered.every((k) => selectedIds.has(k.id))
+    ) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(selectableFiltered.map((k) => k.id)));
+    }
+  }
+
+  function handleOpenBatchLinks() {
+    const chosen = keys.filter(
+      (k) => selectedIds.has(k.id) && !k.isRevokedLocked,
+    );
+    if (chosen.length === 0) {
+      toast.warning("Hãy tick chọn ít nhất 01 bản quyền hiệu lực để tạo liên kết.");
+      return;
+    }
+    setCheckinTargets(chosen);
+  }
+
+  function handleLinksChanged(
+    updates: Array<{
+      keyId: string;
+      hasActiveCheckinLink: boolean;
+      checkinExpiresAt: string | null;
+    }>,
+  ) {
+    const map = new Map(updates.map((u) => [u.keyId, u]));
+    setKeys((prev) =>
+      prev.map((k) => {
+        const u = map.get(k.id);
+        return u
+          ? {
+              ...k,
+              hasActiveCheckinLink: u.hasActiveCheckinLink,
+              checkinExpiresAt: u.checkinExpiresAt,
+            }
+          : k;
+      }),
+    );
+  }
+
   function handleExportCsv() {
     const exportList = filteredKeys.filter((k) => !k.isRevokedLocked);
     if (exportList.length === 0) {
@@ -171,6 +232,16 @@ export function PortalCicKeysClient({
             <PencilLine className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>
               {inlineMode ? "Sửa nhanh trên bảng: Đang bật" : "Sửa nhanh trên bảng"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenBatchLinks}
+            className="btn-secondary-cic inline-flex items-center gap-1.5"
+          >
+            <Link2 className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.75} />
+            <span>
+              Tạo link giao máy{selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
             </span>
           </button>
           <button
@@ -260,6 +331,18 @@ export function PortalCicKeysClient({
               <table className="w-full text-left">
                 <thead className="cic-grid-head">
                   <tr>
+                    <th className="cic-grid-th w-9">
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả bản quyền hiệu lực"
+                        checked={
+                          selectableFiltered.length > 0 &&
+                          selectableFiltered.every((k) => selectedIds.has(k.id))
+                        }
+                        onChange={handleToggleAllSelectable}
+                        className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                      />
+                    </th>
                     <th className="cic-grid-th">Mã Key &amp; Phần mềm (Chỉ đọc)</th>
                     <th className="cic-grid-th">Hạn dùng / Hãng</th>
                     <th className="cic-grid-th">Trạng thái máy</th>
@@ -276,78 +359,24 @@ export function PortalCicKeysClient({
                       item={item}
                       customerId={customerId}
                       inlineMode={inlineMode}
+                      selected={selectedIds.has(item.id)}
+                      onToggleSelect={handleToggleSelect}
                       useShortPortalPaths={useShortPortalPaths}
                       onUpdated={handleItemUpdated}
                       onOpenDetail={setDetailTarget}
+                      onOpenCheckinLink={(target) => setCheckinTargets([target])}
                     />
                   ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Mobile Cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
-              {filteredKeys.map((item) => (
-                <div key={item.id} className="space-y-2 p-3.5 tabular-nums">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 break-all text-[13px] font-semibold text-slate-900">
-                        <span>{item.keyCode}</span>
-                        {item.isRevokedLocked ? (
-                          <Lock className="h-3.5 w-3.5 text-slate-400" />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyMobile(item)}
-                            aria-label="Sao chép mã Key"
-                            className="rounded p-1 text-slate-400"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      <div className="text-[12px] text-slate-600">{item.productName}</div>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${PORTAL_STATUS_BADGE[item.effectiveStatus]}`}
-                    >
-                      {VENDOR_STATUS_LABELS[item.effectiveStatus]}
-                    </span>
-                  </div>
-                  <div className="text-[12px] text-slate-500">
-                    Hạn: {formatPortalDate(item.expiredAt)} ·{" "}
-                    {USAGE_STATUS_LABELS[item.usageStatus]}
-                  </div>
-                  {item.pcName || item.endUserName ? (
-                    <div className="text-[12px] text-slate-700">
-                      {[item.pcName, item.endUserName, item.department]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setDetailTarget(item)}
-                      className="btn-secondary-cic h-8 px-3 text-[12px]"
-                    >
-                      {item.isRevokedLocked ? "Xem lịch sử" : "Cập nhật máy"}
-                    </button>
-                    {!item.isRevokedLocked && item.installerUrl ? (
-                      <a
-                        href={item.installerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary-cic inline-flex h-8 items-center gap-1 px-3 text-[12px]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Tải bộ cài</span>
-                      </a>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <PortalCicKeysMobileCards
+              items={filteredKeys}
+              onCopyKey={(item) => void handleCopyMobile(item)}
+              onOpenDetail={setDetailTarget}
+              onOpenCheckin={(item) => setCheckinTargets([item])}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-[12px] text-slate-500">
               <span>
@@ -387,6 +416,16 @@ export function PortalCicKeysClient({
           )
         }
         onCommitted={handleBatchCommitted}
+      />
+
+      <PortalCheckinLinkDrawer
+        open={checkinTargets.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setCheckinTargets([]);
+        }}
+        customerId={customerId}
+        targets={checkinTargets}
+        onLinksChanged={handleLinksChanged}
       />
     </div>
   );

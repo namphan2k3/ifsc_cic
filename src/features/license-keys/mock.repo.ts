@@ -7,6 +7,7 @@ import {
   type CreateLicenseKeyEntry,
   type LicenseKey,
   type PortalAllocationPatch,
+  type SelfCheckinOverwritePayload,
   type UpdateCustomerKeyInput,
 } from "./schema";
 import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
@@ -271,5 +272,125 @@ export class MockLicenseKeyRepository implements LicenseKeyRepository {
       results.push(updated);
     }
     return results;
+  }
+
+  async setCheckinTokenHash(
+    id: string,
+    customerId: string,
+    tokenHash: string,
+    expiresAtIso: string,
+    actorName: string,
+  ): Promise<{ key: LicenseKey; replacedExisting: boolean }> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (
+      !existing ||
+      existing.customerId !== customerId ||
+      !existing.isCicProvided ||
+      existing.vendorStatus === "revoked"
+    ) {
+      throw new Error("Không tìm thấy bản quyền CIC hợp lệ thuộc đơn vị của bạn.");
+    }
+
+    const nowMs = Date.now();
+    const replacedExisting = Boolean(
+      existing.checkinTokenHash &&
+        existing.checkinExpiresAt &&
+        new Date(existing.checkinExpiresAt).getTime() > nowMs,
+    );
+
+    const updated: LicenseKey = {
+      ...existing,
+      checkinTokenHash: tokenHash,
+      checkinExpiresAt: expiresAtIso,
+      updatedByActor: actorName,
+      updatedAt: new Date(nowMs).toISOString(),
+    };
+    store[index] = updated;
+    return { key: updated, replacedExisting };
+  }
+
+  async clearCheckinTokenHash(
+    id: string,
+    customerId: string,
+    actorName: string,
+  ): Promise<LicenseKey> {
+    const store = loadStore();
+    const index = store.findIndex((item) => item.id === id);
+    const existing = index >= 0 ? store[index] : undefined;
+    if (
+      !existing ||
+      existing.customerId !== customerId ||
+      !existing.isCicProvided
+    ) {
+      throw new Error("Không tìm thấy bản quyền CIC hợp lệ thuộc đơn vị của bạn.");
+    }
+
+    const updated: LicenseKey = {
+      ...existing,
+      checkinTokenHash: null,
+      checkinExpiresAt: null,
+      updatedByActor: actorName,
+      updatedAt: new Date().toISOString(),
+    };
+    store[index] = updated;
+    return updated;
+  }
+
+  async findActiveByCheckinTokenHash(
+    tokenHash: string,
+    nowIso: string,
+  ): Promise<LicenseKey | null> {
+    const nowMs = new Date(nowIso).getTime();
+    return (
+      loadStore().find(
+        (item) =>
+          item.isCicProvided &&
+          item.vendorStatus !== "revoked" &&
+          item.checkinTokenHash === tokenHash &&
+          item.checkinExpiresAt !== null &&
+          new Date(item.checkinExpiresAt).getTime() > nowMs,
+      ) ?? null
+    );
+  }
+
+  async consumeCheckinTokenAndUpdate(
+    tokenHash: string,
+    nowIso: string,
+    payload: SelfCheckinOverwritePayload,
+  ): Promise<LicenseKey | null> {
+    const store = loadStore();
+    const nowMs = new Date(nowIso).getTime();
+    const index = store.findIndex(
+      (item) =>
+        item.isCicProvided &&
+        item.vendorStatus !== "revoked" &&
+        item.checkinTokenHash === tokenHash &&
+        item.checkinExpiresAt !== null &&
+        new Date(item.checkinExpiresAt).getTime() > nowMs,
+    );
+    const existing = index >= 0 ? store[index] : undefined;
+    if (!existing) return null;
+
+    // Strict full overwrite (`BR-4.3.3` & `Section 7 #3`): NO COALESCE, customerNote = null, burn token
+    const updated: LicenseKey = {
+      ...existing,
+      usageStatus: "in_use",
+      pcName: payload.pcName,
+      macAddress: payload.macAddress,
+      endUserName: payload.endUserName,
+      endUserEmail: payload.endUserEmail,
+      endUserPhone: payload.endUserPhone,
+      department: payload.department,
+      customerNote: null,
+      checkinTokenHash: null,
+      checkinExpiresAt: null,
+      checkinCompletedAt: nowIso,
+      updatedByActor: "self_checkin",
+      updatedAt: nowIso,
+    };
+    store[index] = updated;
+    return updated;
   }
 }

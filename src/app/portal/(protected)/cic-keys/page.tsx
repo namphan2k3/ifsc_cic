@@ -12,6 +12,7 @@ interface PortalCicKeysPageProps {
     unassigned?: string;
     status?: string;
     focusKey?: string;
+    checkinKey?: string;
   };
 }
 
@@ -39,6 +40,7 @@ export default async function PortalCicKeysPage({
       initialUnassignedOnly={searchParams?.unassigned === "1"}
       initialStatusFilter={searchParams?.status ?? "active"}
       initialFocusKeyId={searchParams?.focusKey ?? null}
+      initialCheckinKeyId={searchParams?.checkinKey ?? null}
     />
   );
 }

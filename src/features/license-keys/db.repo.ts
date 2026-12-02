@@ -4,6 +4,7 @@ import {
   type CreateLicenseKeyEntry,
   type LicenseKey,
   type PortalAllocationPatch,
+  type SelfCheckinOverwritePayload,
   type UpdateCustomerKeyInput,
 } from "./schema";
 import type { LicenseKeyFilter, LicenseKeyRepository } from "./repository";
@@ -138,6 +139,39 @@ export class DbLicenseKeyRepository implements LicenseKeyRepository {
     _updates: Array<{ id: string; patch: PortalAllocationPatch }>,
     _actorName: string,
   ): Promise<LicenseKey[]> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async setCheckinTokenHash(
+    _id: string,
+    _customerId: string,
+    _tokenHash: string,
+    _expiresAtIso: string,
+    _actorName: string,
+  ): Promise<{ key: LicenseKey; replacedExisting: boolean }> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async clearCheckinTokenHash(
+    _id: string,
+    _customerId: string,
+    _actorName: string,
+  ): Promise<LicenseKey> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async findActiveByCheckinTokenHash(
+    _tokenHash: string,
+    _nowIso: string,
+  ): Promise<LicenseKey | null> {
+    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  }
+
+  async consumeCheckinTokenAndUpdate(
+    _tokenHash: string,
+    _nowIso: string,
+    _payload: SelfCheckinOverwritePayload,
+  ): Promise<LicenseKey | null> {
     throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
   }
 }

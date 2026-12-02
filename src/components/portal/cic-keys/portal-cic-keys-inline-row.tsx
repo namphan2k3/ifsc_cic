@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   Headphones,
+  Link2,
   Loader2,
   Lock,
   Save,
@@ -27,18 +28,24 @@ interface PortalCicKeysInlineRowProps {
   item: PortalCicKeyItem;
   customerId: string;
   inlineMode: boolean;
+  selected: boolean;
+  onToggleSelect: (id: string) => void;
   useShortPortalPaths: boolean;
   onUpdated: (item: PortalCicKeyItem) => void;
   onOpenDetail: (item: PortalCicKeyItem) => void;
+  onOpenCheckinLink: (item: PortalCicKeyItem) => void;
 }
 
 export function PortalCicKeysInlineRow({
   item,
   customerId,
   inlineMode,
+  selected,
+  onToggleSelect,
   useShortPortalPaths,
   onUpdated,
   onOpenDetail,
+  onOpenCheckinLink,
 }: PortalCicKeysInlineRowProps) {
   const [usageStatus, setUsageStatus] = React.useState<LicenseUsageStatus>(
     item.usageStatus,
@@ -124,6 +131,17 @@ export function PortalCicKeysInlineRow({
 
   return (
     <tr className={isDirty && canInlineEdit ? "bg-brand-50/40" : "hover:bg-slate-50/70"}>
+      {/* Column 0: Batch Select */}
+      <td className="cic-grid-cell w-9">
+        <input
+          type="checkbox"
+          aria-label={`Chọn ${item.keyCode}`}
+          disabled={item.isRevokedLocked}
+          checked={selected}
+          onChange={() => onToggleSelect(item.id)}
+          className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:opacity-40"
+        />
+      </td>
       {/* Column 1: Locked CIC Key & Product */}
       <td className="cic-grid-cell">
         <div className="flex items-center gap-1.5">
@@ -170,7 +188,7 @@ export function PortalCicKeysInlineRow({
           {formatPortalDate(item.expiredAt)}
         </div>
         <span
-          className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${PORTAL_STATUS_BADGE[item.effectiveStatus]}`}
+          className={`mt-1 inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${PORTAL_STATUS_BADGE[item.effectiveStatus]}`}
         >
           {VENDOR_STATUS_LABELS[item.effectiveStatus]}
         </span>
@@ -288,21 +306,39 @@ export function PortalCicKeysInlineRow({
               <span>Lưu</span>
             </button>
           ) : justSaved ? (
-            <span className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-emerald-700">
-              <Check className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[11.5px] font-semibold text-emerald-700">
+              <Check className="h-3.5 w-3.5 shrink-0" />
               <span>Đã lưu</span>
             </span>
           ) : null}
 
           {!item.isRevokedLocked ? (
-            <Link
-              href={`${portalHref("/portal/support", useShortPortalPaths)}?new=1&type=deactivate_transfer&keyId=${item.id}`}
-              title="Gửi yêu cầu Đổi máy / Hỗ trợ"
-              aria-label="Gửi yêu cầu Đổi máy"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600"
-            >
-              <Headphones className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenCheckinLink(item)}
+                title={
+                  item.hasActiveCheckinLink
+                    ? "Đang có link chờ khai báo — bấm để quản lý / tạo lại / thu hồi"
+                    : "Tạo liên kết cho kỹ sư tự khai báo máy"
+                }
+                aria-label="Tạo liên kết giao máy"
+                className="relative rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600"
+              >
+                <Link2 className="h-4 w-4" strokeWidth={1.75} />
+                {item.hasActiveCheckinLink ? (
+                  <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                ) : null}
+              </button>
+              <Link
+                href={`${portalHref("/portal/support", useShortPortalPaths)}?new=1&type=deactivate_transfer&keyId=${item.id}`}
+                title="Gửi yêu cầu Đổi máy / Hỗ trợ"
+                aria-label="Gửi yêu cầu Đổi máy"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600"
+              >
+                <Headphones className="h-4 w-4" strokeWidth={1.75} />
+              </Link>
+            </>
           ) : null}
 
           <button

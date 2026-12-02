@@ -220,3 +220,16 @@ export interface PortalAllocationPatch {
   department?: string | null;
   customerNote?: string | null;
 }
+
+/**
+ * Full 8-field overwrite payload for atomic `/checkin/[token]` One-Time Burn (`BR-4.3.3` & `Section 7 #3`):
+ * Every optional empty field MUST be written as `null` (never `COALESCE` keeping previous employee data!).
+ */
+export interface SelfCheckinOverwritePayload {
+  pcName: string;
+  macAddress: string | null;
+  endUserName: string;
+  endUserEmail: string | null;
+  endUserPhone: string | null;
+  department: string | null;
+}

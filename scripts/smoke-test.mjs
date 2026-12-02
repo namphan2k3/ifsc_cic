@@ -28,6 +28,7 @@ const CRITICAL_APP_ROUTES = [
   "src/app/admin/(protected)/customer-keys/page.tsx",
   "src/app/admin/(protected)/handover-docs/page.tsx",
   "src/app/verify/[code]/page.tsx",
+  "src/app/checkin/[token]/page.tsx",
   "src/middleware.ts",
   "src/app/portal/(auth)/login/page.tsx",
   "src/app/portal/(auth)/forgot-password/page.tsx",
@@ -81,6 +82,9 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/portal/cic-keys/[id]/route.ts",
   "src/app/api/portal/cic-keys/import-preview/route.ts",
   "src/app/api/portal/cic-keys/import-commit/route.ts",
+  "src/app/api/portal/cic-keys/[id]/checkin-link/route.ts",
+  "src/app/api/portal/cic-keys/checkin-links/batch/route.ts",
+  "src/app/api/public/checkin/[token]/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {
