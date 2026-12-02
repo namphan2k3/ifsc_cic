@@ -56,8 +56,8 @@ File này được tự động nạp vào ngữ cảnh ở **mọi phiên làm 
 - **Bảng màu & Nền sáng chuẩn**: Nền trang `bg-slate-50` (`#f8fafc`), thẻ `bg-white` viền `border-slate-200`, điểm nhấn cam `brand-500` (`#f97316`) / `brand-600` (`#ea580c`).
   - **CẤM gõ mã Hex cứng** (`#f97316`, `#ea580c`, `#e95124`, `#fff7ed`) trong các file `.tsx`.
   - **CẤM dùng nút bấm nền đen / xám đen** (`bg-black`, `bg-slate-900`, `bg-slate-950`, `bg-zinc-900`) trong Form, Toolbar, Modal hay Bảng.
-- **Font chữ duy nhất đồng bộ 100% (`Inter` – `font-sans`)**:
-  - Toàn bộ giao diện (tiêu đề, văn bản, bảng, form, chữ số KPI, Mã License Key, Mã số thuế, Địa chỉ MAC, Số Hợp đồng) **BẮT BUỘC dùng duy nhất 01 font `Inter` (`font-sans`, kết hợp `tabular-nums` cho chữ số thẳng cột)**. **CẤM dùng `font-mono` (`Fira Code`) hay `font-display` (`Outfit`)** gây lệch kiểu chữ và số `0` gạch chéo.
+- **Font chữ duy nhất đồng bộ 100% (`Roboto` – `font-sans`)**:
+  - Toàn bộ giao diện (tiêu đề, văn bản, bảng, form, chữ số KPI, Mã License Key, Mã số thuế, Địa chỉ MAC, Số Hợp đồng) **BẮT BUỘC dùng duy nhất 01 font `Roboto` (`font-sans`, kết hợp `tabular-nums` cho chữ số thẳng cột)**. **CẤM dùng `font-mono` (`Fira Code`), `Inter` hay `font-display` (`Outfit`)** gây lệch kiểu chữ và số `0` gạch chéo. *(Riêng bản in A4 Nghị định 30/2020/NĐ-CP giữ nguyên `Times New Roman`).*
 - **Tối giản Badge, Icon & Chống "Ngợp Chữ" bằng Tooltip (`<InfoTooltip />`)**:
   - Dùng Logo CIC chính thức (`/images/cic-logo.png`), không tự chế hộp chữ "CIC".
   - Cấm đặt dòng Eyebrow cam IN HOA rườm rà trên đầu tiêu đề trang; tiêu đề trang trình bày gọn 1 dòng `22px–24px font-bold text-slate-900`.

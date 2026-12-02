@@ -9,7 +9,7 @@ Tài liệu này trích xuất chính xác 100% hệ thống **Design Tokens, Ty
 | Hạng mục | Công nghệ / Thư viện trên `erp.cic.com.vn` | Áp dụng cho Web Quản lý Key mới |
 | :--- | :--- | :--- |
 | **CSS & Theming** | **Tailwind CSS** + hệ biến CSS `:root` / `.dark` (ánh xạ cả dải `--c-orange-*` và `--c-indigo-*` về tông Cam thương hiệu CIC). | Kế thừa nguyên bộ biến CSS `:root` & cấu hình `tailwind.config.ts`, hỗ trợ sáng chuẩn `bg-slate-50` (và sẵn sàng `.dark` mode). |
-| **Bộ Font chữ** | Duy nhất **`Inter`** (`400, 500, 600, 700`) cho toàn bộ `body`, `h1..h3`, bảng và con số (`tabular-nums`). | **Đồng bộ 100% duy nhất 1 font `Inter` (`font-sans`) cho tất cả văn bản và chữ số** (kèm `tabular-nums` cho con số/mã số). **CẤM dùng `Fira Code` / `font-mono` hay `Outfit`.** |
+| **Bộ Font chữ** | Duy nhất **`Roboto`** (`400, 500, 700` — chuyển từ `Inter` sang `Roboto` ngày `02/12/2026` theo yêu cầu Chủ sản phẩm) cho toàn bộ `body`, `h1..h3`, bảng và con số (`tabular-nums`). | **Đồng bộ 100% duy nhất 1 font `Roboto` (`font-sans`, `--font-roboto`) cho tất cả văn bản và chữ số** (kèm `tabular-nums` cho con số/mã số). **CẤM dùng `Fira Code` / `font-mono`, `Inter` hay `Outfit`.** *(Riêng bản in A4 Nghị định 30/2020/NĐ-CP vẫn giữ `Times New Roman`).* |
 | **Hệ thống Icon & Badge** | **`lucide-react`** nét mảnh vừa đủ ở Sidebar; tối giản badge/icon trong vùng làm việc. | **Hạn chế tối đa badge màu và icon trang trí**: Không nhét icon vào các pill lọc/tab phụ, không đặt Eyebrow cam trên tiêu đề, bảng ưu tiên chữ thuần phân cấp `slate-900` / `slate-500`. |
 | **Thư viện Biểu đồ** | **`recharts`** (`ResponsiveContainer`, `ComposedChart`, `Bar`, `Area` + `linearGradient`, Donut `PieChart`) | Dùng `recharts` cho Dashboard Quản trị (Biến động kích hoạt/hết hạn theo tháng, Tỷ trọng Key theo Hãng/Đơn vị) và Dashboard Cổng IT Khách hàng. |
 | **Thông báo nổi** | Toast kiểu **`sonner`** (biến `--normal-bg`, `--success-bg`, `--warning-bg`, `--error-bg`) | Kết hợp quy chuẩn Floating Toast góc dưới phải (tự mờ dần, tạm dừng khi di chuột, cấm dùng `window.alert/confirm`). |
@@ -142,7 +142,7 @@ Tài liệu này trích xuất chính xác 100% hệ thống **Design Tokens, Ty
 - **Quy chuẩn Icon đơn sắc (`lucide-react`):** Được phép và khuyến khích dùng icon nét mảnh (`14px–16px`, `strokeWidth={1.75}`) tại Sidebar, ô tìm kiếm, nút CTA, nút thao tác bảng (*Sửa / Xem / Tải bộ cài / Gửi lại link / Khóa / Tra cứu MST*) để người dùng quét nhanh bằng mắt thay vì toàn chữ. Chỉ dùng tông đơn sắc trung tính (`text-slate-400`/`text-slate-500`, `text-brand-600` khi active/hover, `text-rose-600` khi hủy/khóa) — **cấm** emoji màu mè hoặc hộp icon nền gradient sặc sỡ kiểu AI.
 - **Định dạng ô thông tin:**
   - Ô Tên thực thể (Khách hàng / Sản phẩm): Avatar chữ cái đầu vuông bo góc (`w-8 h-8 rounded bg-slate-100 border border-slate-200 text-xs font-bold text-slate-500`) + Tên đậm `12px font-semibold hover:text-orange-600` ở dòng trên + dòng phụ `text-[11px] text-slate-500` ở dòng dưới.
-    - Ô Mã định danh (`Mã Key`, `MST`, `Mã MAC`, `Số HĐ`): Dùng cùng font `Inter` (`font-sans text-xs font-medium text-slate-700 tabular-nums`), **không dùng `font-mono`**.
+    - Ô Mã định danh (`Mã Key`, `MST`, `Mã MAC`, `Số HĐ`): Dùng cùng font `Roboto` (`font-sans text-xs font-medium text-slate-700 tabular-nums`), **không dùng `font-mono`**.
 
 ---
 

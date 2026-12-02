@@ -30,7 +30,7 @@
   - **Chống ghi nhầm Công ty khi mở 2 Tab cùng lúc**: Mọi thao tác ghi (`POST`, `PATCH`, `DELETE`) trên `/api/portal/**` (trừ `/api/portal/auth/**`) **bắt buộc gửi kèm header `x-portal-customer-id`** lấy từ `session.customerId` đang hiển thị trên tab đó. Server đối chiếu `headerCustomerId === session.customerId`; nếu lệch $\rightarrow$ chặn ngay **`409 Conflict`** (*"Đơn vị làm việc vừa được chuyển đổi ở tab khác, trang sẽ tự tải lại"*). Đồng thời khi đổi đơn vị thành công, client phát sự kiện qua **`BroadcastChannel("cic-portal-tenant")`** để mọi tab Portal khác tự động tải lại đúng đơn vị mới.
 
 ### 1.3. Trang Tổng quan Bản quyền (`/portal`) — 4 khối thực dụng
-1. **Dải 4 thẻ KPI bấm lọc thẳng** (nền sáng chuẩn `CIC ERP`, font `Inter` `tabular-nums`):
+1. **Dải 4 thẻ KPI bấm lọc thẳng** (nền sáng chuẩn `CIC ERP`, font `Roboto` `tabular-nums`):
    - *Bản quyền CIC đang hiệu lực* (`effectiveStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys`.
    - *Chưa khai báo máy trạm* (`!pcName && effectiveStatus !== 'revoked'`) $\rightarrow$ bấm mở `/portal/cic-keys?unassigned=1`.
    - *Sắp hết hạn ($\le 30$ ngày)* (`effectiveStatus === 'expiring_soon'`) $\rightarrow$ bấm mở `/portal/cic-keys?status=expiring_soon`.

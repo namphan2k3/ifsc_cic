@@ -26,7 +26,7 @@ Khách hàng trọng yếu của **CIC** bao gồm nhiều Cơ quan Nhà nước
 ### 1.2. Quy chuẩn Thể thức & Kỹ thuật Trình bày Bắt buộc theo Phụ lục I – Nghị định 30/2020/NĐ-CP
 > [!WARNING]
 > **QUY TẮC TÁCH BIỆT GIAO DIỆN WEB VÀ BẢN IN HÀNH CHÍNH:**
-> - Giao diện ứng dụng Web tuân thủ Design System `CIC ERP` (`Inter`, `Outfit`, `Fira Code`, nền `slate-50`, điểm nhấn cam).
+> - Giao diện ứng dụng Web tuân thủ Design System `CIC ERP` (duy nhất 01 font `Roboto` `font-sans tabular-nums`, nền `slate-50`, điểm nhấn cam).
 > - Tuy nhiên, **Engine xuất Văn bản hành chính (`PDF` & `.docx`) BẮT BUỘC tuân thủ tuyệt đối Phụ lục I – Nghị định 30/2020/NĐ-CP ngày 05/3/2020 của Chính phủ**: chỉ dùng mực đen `#000000` trên nền trắng tinh `#FFFFFF` và phông chữ **`Times New Roman`** (Unicode `TCVN 6909:2001`). Tuyệt đối không đem màu xám nhạt `slate-400` hay khung bo tròn kiểu Web vào văn bản hành chính Nhà nước (vì khi in laser đen trắng hoặc photocopy đóng dấu giáp lai sẽ bị mờ nét).
 
 #### Bảng thông số kỹ thuật trang in A4 bất biến:

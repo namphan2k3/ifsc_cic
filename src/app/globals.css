@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   CIC ERP UNIFIED DESIGN TOKENS (Synchronized 100% with erp.cic.com.vn)
-   Single unified font: Inter (with tabular-nums across all numbers & codes)
+   CIC ERP UNIFIED DESIGN TOKENS (Synchronized with erp.cic.com.vn)
+   Single unified font: Roboto (with tabular-nums across all numbers & codes)
    ========================================================================== */
 :root {
   --c-slate-50: #f8fafc;
@@ -30,19 +30,18 @@
 
   --shadow-primary: 0 10px 25px -5px rgb(249 115 22 / 0.3);
   --sidebar-width: 216px;
-  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
-  font-family: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-roboto), "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
 body {
   background-color: var(--c-slate-50);
   color: var(--c-slate-900);
-  font-family: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-roboto), "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

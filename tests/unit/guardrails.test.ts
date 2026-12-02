@@ -103,7 +103,7 @@ describe("Architecture, Security & CIC ERP Design Guardrails", () => {
     expect(missingAuth).toEqual([]);
   });
 
-  it("forbids native browser dialogs (window.confirm, alert, prompt), hardcoded brand hexes, dark buttons, and non-Inter font classes (font-mono, font-display) in .tsx files", () => {
+  it("forbids native browser dialogs (window.confirm, alert, prompt), hardcoded brand hexes, dark buttons, and non-Roboto font classes (font-mono, font-display) in .tsx files", () => {
     const dialogRegex = /\b(window\.)?(confirm|alert|prompt)\s*\(/;
     const hexRegex = /#(f97316|ea580c|c2410c|e95124|d24218|fff7ed|fff4f0)\b/i;
     const darkBtnRegex = /<button[^>]*className=[^>]*\bbg-(black|slate-900|slate-950|zinc-900)(?!\/)\b/;
@@ -117,17 +117,17 @@ describe("Architecture, Security & CIC ERP Design Guardrails", () => {
       if (hexRegex.test(content)) violations.push(`${rel}: forbidden hardcoded brand hex`);
       if (darkBtnRegex.test(content)) violations.push(`${rel}: forbidden dark button`);
       if (forbiddenFontClassRegex.test(content)) {
-        violations.push(`${rel}: forbidden font-mono/font-display (must use unified Inter font-sans)`);
+        violations.push(`${rel}: forbidden font-mono/font-display (must use unified Roboto font-sans)`);
       }
     }
 
     expect(violations).toEqual([]);
   });
 
-  it("verifies Tailwind & Global CSS wire unified CIC ERP Inter font and brand tokens", () => {
+  it("verifies Tailwind & Global CSS wire unified Roboto font and CIC ERP brand tokens", () => {
     const fonts = (tailwindConfig.theme?.extend as { fontFamily?: Record<string, string[]> })
       ?.fontFamily;
-    expect(fonts?.sans).toContain("var(--font-inter)");
+    expect(fonts?.sans).toContain("var(--font-roboto)");
     expect(fonts?.mono).toBeUndefined();
     expect(fonts?.display).toBeUndefined();
 
