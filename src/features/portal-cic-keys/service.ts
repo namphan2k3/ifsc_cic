@@ -6,13 +6,14 @@ import {
 } from "@/lib/repo-factory";
 import { computeEffectiveVendorStatus } from "@/lib/license-status";
 import { maskLicenseKeyForDocument } from "@/lib/nd30-format";
-import { normalizeMacAddress, parseDelimitedTable } from "@/lib/csv-utils";
+import { parseDelimitedTable } from "@/lib/csv-utils";
 import { sanitizeLicenseKey } from "@/lib/erp-seam";
-import type {
-  LicenseKey,
-  LicenseUsageStatus,
-  PortalAllocationPatch,
-} from "@/features/license-keys/schema";
+import type { LicenseKey } from "@/features/license-keys/schema";
+import {
+  buildFinalAllocationPatch,
+  parseUsageStatusLabel,
+  resolveColumnIndex,
+} from "./helpers";
 import {
   PortalAllocationImportInputSchema,
   UpdatePortalAllocationInputSchema,
@@ -22,93 +23,6 @@ import {
 } from "./schema";
 
 const MAX_IMPORT_ROWS = 2000;
-
-function parseUsageStatusLabel(raw: string | undefined): LicenseUsageStatus | undefined {
-  if (!raw) return undefined;
-  const v = raw.trim().toLowerCase();
-  if (!v) return undefined;
-  if (v === "unused" || v.includes("chưa gán") || v.includes("chưa dùng")) {
-    return "unused";
-  }
-  if (v === "in_use" || v.includes("đang sử dụng") || v.includes("đang dùng")) {
-    return "in_use";
-  }
-  if (v === "maintenance" || v.includes("bảo trì") || v.includes("đổi máy")) {
-    return "maintenance";
-  }
-  return undefined;
-}
-
-function resolveColumnIndex(headers: string[], aliases: string[]): number {
-  const normHeaders = headers.map((h) => h.trim().toLowerCase());
-  for (let i = 0; i < normHeaders.length; i += 1) {
-    const header = normHeaders[i] ?? "";
-    if (aliases.some((a) => header === a || header.includes(a))) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-function buildFinalAllocationPatch(
-  existing: LicenseKey,
-  rawPatch: {
-    usageStatus?: LicenseUsageStatus;
-    pcName?: string | null;
-    macAddress?: string | null;
-    endUserName?: string | null;
-    endUserEmail?: string | null;
-    endUserPhone?: string | null;
-    department?: string | null;
-    customerNote?: string | null;
-    clearMachineInfo?: boolean;
-  },
-): PortalAllocationPatch {
-  if (rawPatch.clearMachineInfo) {
-    return {
-      usageStatus: "unused",
-      pcName: null,
-      macAddress: null,
-      endUserName: null,
-      endUserEmail: null,
-      endUserPhone: null,
-      department: null,
-      customerNote: null,
-    };
-  }
-
-  const nextPcName =
-    rawPatch.pcName !== undefined ? rawPatch.pcName : existing.pcName;
-  const nextMac =
-    rawPatch.macAddress !== undefined
-      ? normalizeMacAddress(rawPatch.macAddress)
-      : existing.macAddress;
-  const nextEndUser =
-    rawPatch.endUserName !== undefined
-      ? rawPatch.endUserName
-      : existing.endUserName;
-
-  // `BR-4.2.2` Auto-infer `in_use` when filling pcName or endUserName on an `unused` key
-  let nextUsageStatus = rawPatch.usageStatus ?? existing.usageStatus;
-  if (
-    nextUsageStatus === "unused" &&
-    ((nextPcName && nextPcName.trim().length > 0) ||
-      (nextEndUser && nextEndUser.trim().length > 0))
-  ) {
-    nextUsageStatus = "in_use";
-  }
-
-  return {
-    usageStatus: nextUsageStatus,
-    pcName: rawPatch.pcName !== undefined ? nextPcName : undefined,
-    macAddress: rawPatch.macAddress !== undefined ? nextMac : undefined,
-    endUserName: rawPatch.endUserName !== undefined ? nextEndUser : undefined,
-    endUserEmail: rawPatch.endUserEmail,
-    endUserPhone: rawPatch.endUserPhone,
-    department: rawPatch.department,
-    customerNote: rawPatch.customerNote,
-  };
-}
 
 async function enrichPortalKeys(keys: LicenseKey[]): Promise<PortalCicKeyItem[]> {
   const [products, contracts] = await Promise.all([
@@ -153,6 +67,7 @@ async function enrichPortalKeys(keys: LicenseKey[]): Promise<PortalCicKeyItem[]>
       issuedAt: key.issuedAt,
       activatedAt: key.activatedAt,
       expiredAt: key.expiredAt,
+      expiryMode: product?.expiryMode ?? (key.expiredAt ? "fixed_months" : "perpetual"),
       effectiveStatus,
       usageStatus: key.usageStatus,
       pcName: key.pcName,

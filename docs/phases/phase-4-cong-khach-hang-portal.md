@@ -59,7 +59,7 @@
 ## 2. Mốc 4.2 — Bản Quyền CIC Cung Cấp (`/portal/cic-keys`)
 
 ### 2.1. Luồng chính & Tiện ích thực chiến
-- **Bộ lọc đa chiều**: Tìm theo Mã Key / Sản phẩm / Hợp đồng / Tên máy / MAC / Người dùng / Phòng ban; lọc Sản phẩm, lọc Trạng thái bản quyền (`Đang hiệu lực` mặc định, `Đang hoạt động`, `Chưa kích hoạt`, `Sắp hết hạn`, `Đã hết hạn`, `Đã thu hồi`), lọc Trạng thái phân bổ (`Tất cả`, `Chưa gán máy`, `Đang sử dụng`, `Bảo trì / Đổi máy`).
+- **Bộ lọc đa chiều**: Tìm theo Mã Key / Sản phẩm / Hợp đồng / Tên máy / MAC / Người dùng / Phòng ban; lọc Sản phẩm, lọc Trạng thái bản quyền chuẩn **`BD-16`** (chỉ gồm đúng 4 trạng thái pháp lý tự tính theo ngày: **`Đang hiệu lực`** *(xanh lá)*, **`Sắp hết hạn`** *(vàng)*, **`Đã hết hạn`** *(xám)*, **`Đã thu hồi`** *(đỏ — ẩn khỏi chế độ mặc định)* — xóa hẳn `Chưa kích hoạt` / `Đang hoạt động` tránh mâu thuẫn ngày hạn & trùng lặp cột máy), lọc Trạng thái phân bổ (`Mọi phân bổ máy`, `Chưa gán máy`, `Đã gán máy`, `Bảo trì / Đổi máy`).
 - **Tiện ích trên thanh công cụ**:
   - Công tắc **`Sửa nhanh trên bảng (Inline Edit)`** trên Desktop (`>= 768px`): 8 cột phân bổ nội bộ chuyển sang chế độ nhập trực tiếp, hỗ trợ `Tab` chuyển cột, `Enter` lưu dòng (`PATCH /api/portal/cic-keys/[id]`), phản hồi dấu lưu gọn nhẹ mà không nhảy trang. Trên Mobile `< 768px`, mỗi thẻ Key có nút **`Cập nhật máy`** mở `<SlideOverPanel />`.
   - Nút **`Xuất Excel/CSV`** (xuất đúng tập đang lọc với UTF-8 BOM — khách có thể tải về điền hàng loạt cột Tên máy/MAC/Người dùng rồi nhập ngược lên!).
@@ -75,7 +75,9 @@
   - `PATCH /api/portal/cic-keys/[id]` chỉ nhận 8 trường phân bổ nội bộ: `usageStatus`, `pcName`, `macAddress`, `endUserName`, `endUserEmail`, `endUserPhone`, `department`, `customerNote` (+ tùy chọn `clearMachineInfo: boolean` khi chuyển `usageStatus` về `unused` để xóa sạch thông tin máy & nhân viên cũ).
   - Kiểm tra cứng tại `service.ts`: `existing.customerId === session.customerId && existing.isCicProvided === true && existing.vendorStatus !== 'revoked'`. **CẤM tuyệt đối** xóa hoặc ghi đè `keyCode`, `productId`, `contractId`, `issuedAt`, `expiredAt`, `vendorStatus`, `adminNote`.
   - **Chuẩn hóa địa chỉ MAC thông minh**: Chuỗi 12 ký tự hex (dù viết liền hay phân tách bằng `:`, `-`, `.`) tự động chuẩn hóa về dạng `XX-XX-XX-XX-XX-XX` in hoa; nếu là chuỗi `HostID / Disk Serial` đặc thù thì giữ nguyên không chặn cứng.
-  - **Tự suy diễn trạng thái `usageStatus` mượt (`Auto-Infer In-Use`)**: Khi IT cập nhật qua Inline Edit hoặc Import Excel, nếu bản ghi đang ở `unused` (hoặc payload/file không chủ động đổi sang `maintenance`) mà có truyền `pcName` hoặc `endUserName` khác rỗng $\rightarrow$ **tự động chuyển `usageStatus = 'in_use'`** để KPI *"Chưa khai báo máy"* và bộ lọc *"Chưa gán máy"* luôn khớp 100%, không bao giờ mâu thuẫn.
+  - **Tự suy diễn trạng thái `usageStatus` 2 chiều (`Auto-Infer 2-Way`, `BD-16`)**:
+    - Chiều gán máy: Khi IT cập nhật qua Inline Edit hoặc Import Excel, nếu bản ghi đang ở `unused` mà có điền `pcName` hoặc `endUserName` khác rỗng $\rightarrow$ tự động chuyển sang `in_use` (**`Đã gán máy`**).
+    - Chiều gỡ máy: Khi IT xóa trắng cả `pcName`, `macAddress` lẫn `endUserName` (mà không chủ động chuyển sang `maintenance`) $\rightarrow$ tự động trả về `unused` (**`Chưa gán máy`**) để KPI *"Chưa khai báo máy"* và bảng phân bổ luôn khớp 100%.
 - **`BR-4.2.3` — Nhập Excel / Dán bảng phân bổ máy 2 bước (`Dry-Run Preview → Commit`) & Chống CSV Formula Injection**:
   - Giới hạn cứng tối đa **`2.000 dòng / lần`**.
   - Khớp dòng theo `UPPER(key_code)` **chỉ trong phạm vi `(customerId = session.customerId AND isCicProvided = true AND vendorStatus <> 'revoked')`**.

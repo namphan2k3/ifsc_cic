@@ -61,3 +61,20 @@
    - `contractsService` tự động tính `docsCount` trực tiếp từ `handover_documents`.
    - Ngăn trượt 360° Khách hàng (`/admin/customers`) hiển thị trực tiếp danh sách Key, Hợp đồng & Tài khoản Portal thật đang liên kết với đơn vị đó.
 4. **Kiểm tra tự động qua `ci:gate`:** File kiểm thử `tests/unit/mock-integrity.test.ts` chạy tự động trong `npm run ci:gate` và **chặn ngay** nếu bất kỳ chỉnh sửa mock data nào làm gãy khóa ngoại hoặc lệch số liệu giữa các màn hình.
+
+### Quy Chuẩn `BD-16`: 3 Cơ Chế Tính Hạn Sản Phẩm (`expiryMode`) & Tách Bạch Trạng Thái Pháp Lý vs Phân Bổ Máy
+Để tránh tuyệt đối tình trạng *"mâu thuẫn tự thân"* (đã chốt ngày hết hạn nhưng gắn nhãn *"Chưa kích hoạt"*) hoặc *"trạng thái chết"* (Dead state khi phần mềm không có OpenAPI hãng), toàn hệ thống áp dụng thống nhất quy chuẩn sau:
+
+1. **Phân loại bắt buộc theo 3 cơ chế tính hạn (`products.expiryMode`)**:
+
+| `expiryMode` | Loại phần mềm thực tế | Trạng thái khởi tạo lúc xuất Key | Cách ghi trên Biên bản bàn giao (`BBBG-CIC`) / Trang QR `/verify/[code]` | Chú thích pháp lý chống tranh chấp |
+| :--- | :--- | :--- | :--- | :--- |
+| **`fixed_months`** | **Thuê bao chạy hạn ngay** *(AutoCAD, SketchUp, Revit, Microsoft CSP... — đồng hồ hãng chạy từ ngày xuất đơn/bàn giao, không chờ khách cài máy)* | **`activated` (`Đang hiệu lực`)** ngay khi bàn giao + tự chốt `expiredAt = issuedAt + defaultDurationMonths` | **`Từ DD/MM/YYYY đến DD/MM/YYYY`** | *Thời hạn thuê bao tính liên tục từ ngày phát hành bản quyền trên hệ thống hãng, không phụ thuộc thời điểm cài đặt thực tế.* |
+| **`vendor_api`** | **Key chờ kích hoạt lần đầu / Đồng bộ OpenAPI hãng** *(enjiCAD/GstarCAD, phần mềm nội bộ có API hãng)* | Nếu chưa có `expiredAt` → **`initialized` (`Chờ kích hoạt hãng`)**; khi OpenAPI trả ngày hết hạn hoặc đã kích hoạt → **`activated` (`Đang hiệu lực`)** | Khi `expiredAt = NULL`: **`X tháng kể từ ngày kích hoạt (Chờ kích hoạt)`** (hoặc `Vĩnh viễn` nếu đã kích hoạt không thời hạn) | *Khi khách kích hoạt máy lần đầu, hệ thống hãng tự động cập nhật ngày hết hạn cụ thể.* |
+| **`perpetual`** | **Bản quyền mua đứt vĩnh viễn** *(Plaxis, SAP2000, khóa cứng USB Dongle...)* | **`activated` (`Đang hiệu lực`)** ngay khi bàn giao (`expiredAt = NULL`) | **`Vĩnh viễn`** *(kèm dòng bảo trì/cập nhật nếu có)* | *Bản quyền vĩnh viễn; sau ngày hết hạn bảo trì/cập nhật, phần mềm vẫn sử dụng bình thường ở phiên bản hiện tại.* |
+
+2. **Luật bất biến chống mâu thuẫn trạng thái (`computeEffectiveVendorStatus`)**:
+   - **CẤM hiển thị `Chưa kích hoạt` đối với bất kỳ Key nào đã chốt ngày `expiredAt` cụ thể** (hoặc thuộc loại `fixed_months` / `perpetual`). Khi còn `> 30` ngày → `Đang hiệu lực`; `0..30` ngày → `Sắp hết hạn`; `< 0` ngày → `Đã hết hạn`; đã thu hồi → `Đã thu hồi`.
+   - **Trên Cổng Khách hàng (`/portal/cic-keys`)**: cột **`Hạn dùng`** và bộ lọc trạng thái bản quyền **chỉ hiển thị đúng 4 trạng thái pháp lý rõ nghĩa**: **`Đang hiệu lực`** *(xanh lá)*, **`Sắp hết hạn`** *(vàng)*, **`Đã hết hạn`** *(xám)*, **`Đã thu hồi`** *(đỏ)* — xóa bỏ hoàn toàn khái niệm `Chưa kích hoạt` / `Đang hoạt động` trên bảng chính để không chồng chéo với cột máy trạm.
+   - **Cột `Trạng thái máy`** (`usageStatus`) của IT Khách hàng dùng nhãn **`Chưa gán máy`** / **`Đã gán máy`** / **`Bảo trì / Đổi máy`** kèm **tự động hóa 2 chiều**: điền `Tên máy PC` hoặc `Người dùng` (khi đang `Chưa gán máy`) → tự chuyển **`Đã gán máy`**; xóa trắng toàn bộ thông tin máy & người dùng (khi đang `Đã gán máy`, không chọn `Bảo trì`) → tự trả về **`Chưa gán máy`**.
+   - Điều kiện **trả Key về Kho khi thu hồi (`BD-10`, `canReturnToPool`)**: dựa trên **`sourcePoolId !== null && vendorStatus !== 'revoked' && activatedAt === null && usageStatus === 'unused'`** (cho phép thu hồi trả kho khi xuất nhầm hợp đồng dù Key `fixed_months` mang trạng thái pháp lý `Đang hiệu lực`).

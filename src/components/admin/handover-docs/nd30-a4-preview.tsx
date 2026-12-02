@@ -211,6 +211,9 @@ export function Nd30A4Preview({ doc }: Nd30A4PreviewProps) {
             </tbody>
           </table>
         </div>
+        <p className="mt-1.5 text-[11px] italic leading-snug">
+          Ghi chú thời hạn: Đối với bản quyền thuê bao ghi mốc ngày cụ thể, thời hạn tính liên tục từ ngày phát hành bản quyền trên hệ thống hãng, không phụ thuộc thời điểm cài đặt thực tế; đối với bản quyền vĩnh viễn, phần mềm vẫn sử dụng bình thường ở phiên bản hiện tại sau khi hết hạn bảo trì/cập nhật.
+        </p>
       </div>
 
       {/* Commitments + Signature Block (50% - 50% with ample seal space, orphan-protected) */}

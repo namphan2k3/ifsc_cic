@@ -205,8 +205,17 @@ export async function buildNd30DocxBuffer(
           }),
           itemsTable,
           new Paragraph({
+            spacing: { before: 80, after: 40 },
+            children: [
+              nd30Run(
+                "Ghi chú thời hạn: Đối với bản quyền thuê bao ghi mốc ngày cụ thể, thời hạn tính liên tục từ ngày phát hành bản quyền trên hệ thống hãng, không phụ thuộc thời điểm cài đặt thực tế; đối với bản quyền vĩnh viễn, phần mềm vẫn sử dụng bình thường ở phiên bản hiện tại sau khi hết hạn bảo trì/cập nhật.",
+                { italics: true, size: 11 },
+              ),
+            ],
+          }),
+          new Paragraph({
             indent: { firstLine: MM(10) },
-            spacing: { before: 140, after: 80 },
+            spacing: { before: 100, after: 80 },
             children: [
               nd30Run(
                 isMinute

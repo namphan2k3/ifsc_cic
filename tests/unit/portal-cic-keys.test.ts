@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetRepositoriesForTest } from "@/lib/repo-factory";
 import { normalizeMacAddress } from "@/lib/csv-utils";
+import {
+  computeEffectiveVendorStatus,
+  formatLicenseValidityForDocument,
+  resolvePortalLegalStatus,
+} from "@/lib/license-status";
 import { portalCicKeysService } from "@/features/portal-cic-keys/service";
 
 const CUST_TG = "33333333-3333-4333-8333-333333333301";
@@ -70,20 +75,58 @@ describe("Portal CIC Keys: Masking, Write Lock, Smart MAC & 2-Step Excel Import 
     expect(updated.macAddress).toBe("A4-5E-60-C1-9B-22");
     expect(updated.usageStatus).toBe("in_use"); // Auto-inferred from unused!
 
-    // Clear machine info when returning to unused
-    const cleared = await portalCicKeysService.updateAllocation(
+    // Clear machine info via explicit null fields -> 2-way auto-infer reverts to `unused` (`BD-16`)
+    const reverted = await portalCicKeysService.updateAllocation(
       KEY_TG_UNUSED,
       CUST_TG,
       {
-        usageStatus: "unused",
-        clearMachineInfo: true,
+        pcName: null,
+        macAddress: null,
+        endUserName: null,
       },
       "Phạm Hoàng Nam",
     );
-    expect(cleared.usageStatus).toBe("unused");
-    expect(cleared.pcName).toBeNull();
-    expect(cleared.macAddress).toBeNull();
-    expect(cleared.endUserName).toBeNull();
+    expect(reverted.usageStatus).toBe("unused");
+    expect(reverted.pcName).toBeNull();
+    expect(reverted.macAddress).toBeNull();
+    expect(reverted.endUserName).toBeNull();
+
+    // Verify `BD-16` anti-contradiction legal status & 3-mode document validity formatting
+    expect(
+      computeEffectiveVendorStatus(
+        "initialized",
+        "2027-11-26T00:00:00.000Z",
+        new Date("2026-12-01T00:00:00.000Z"),
+      ),
+    ).toBe("activated");
+    expect(resolvePortalLegalStatus("initialized")).toBe("valid");
+    expect(resolvePortalLegalStatus("activated")).toBe("valid");
+    expect(resolvePortalLegalStatus("expiring_soon")).toBe("expiring_soon");
+    expect(resolvePortalLegalStatus("expired")).toBe("expired");
+    expect(resolvePortalLegalStatus("revoked")).toBe("revoked");
+
+    expect(
+      formatLicenseValidityForDocument({
+        expiryMode: "fixed_months",
+        issuedAt: "2026-11-26T00:00:00.000Z",
+        expiredAt: "2027-11-26T00:00:00.000Z",
+      }),
+    ).toBe("Từ 26/11/2026 đến 26/11/2027");
+    expect(
+      formatLicenseValidityForDocument({
+        expiryMode: "vendor_api",
+        defaultDurationMonths: 12,
+        vendorStatus: "initialized",
+        expiredAt: null,
+      }),
+    ).toBe("12 tháng kể từ ngày kích hoạt (Chờ kích hoạt)");
+    expect(
+      formatLicenseValidityForDocument({
+        expiryMode: "perpetual",
+        vendorStatus: "activated",
+        expiredAt: null,
+      }),
+    ).toBe("Vĩnh viễn");
   });
 
   it("validates 2-step CSV/TSV Import Preview & Commit, unescapes formula quotes, ignores CIC columns, and enforces 2000-row cap (BR-4.2.3)", async () => {

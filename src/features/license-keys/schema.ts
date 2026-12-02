@@ -10,8 +10,8 @@ export const LicenseVendorStatusEnum = z.enum([
 export type LicenseVendorStatus = z.infer<typeof LicenseVendorStatusEnum>;
 
 export const VENDOR_STATUS_LABELS: Record<LicenseVendorStatus, string> = {
-  initialized: "Chưa kích hoạt",
-  activated: "Đang hoạt động",
+  initialized: "Chờ kích hoạt hãng",
+  activated: "Đang hiệu lực",
   expiring_soon: "Sắp hết hạn",
   expired: "Đã hết hạn",
   revoked: "Đã thu hồi",
@@ -22,7 +22,7 @@ export type LicenseUsageStatus = z.infer<typeof LicenseUsageStatusEnum>;
 
 export const USAGE_STATUS_LABELS: Record<LicenseUsageStatus, string> = {
   unused: "Chưa gán máy",
-  in_use: "Đang sử dụng",
+  in_use: "Đã gán máy",
   maintenance: "Bảo trì / Đổi máy",
 };
 
@@ -199,6 +199,7 @@ export interface CreateLicenseKeyEntry {
   licenseTypeLabel: string | null;
   version: string | null;
   warrantyInfo: string | null;
+  vendorStatus?: LicenseVendorStatus;
   issuedAt: string | null;
   expiredAt: string | null;
   saleOwnerEmail: string | null;

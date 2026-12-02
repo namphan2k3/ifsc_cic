@@ -1,18 +1,13 @@
 import { buildCsvDocument } from "@/lib/csv-utils";
 import {
-  USAGE_STATUS_LABELS,
-  VENDOR_STATUS_LABELS,
-  type LicenseVendorStatus,
-} from "@/features/license-keys/schema";
+  PORTAL_LEGAL_STATUS_BADGE,
+  PORTAL_LEGAL_STATUS_LABELS,
+  resolvePortalLegalStatus,
+} from "@/lib/license-status";
+import { USAGE_STATUS_LABELS } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
 
-export const PORTAL_STATUS_BADGE: Record<LicenseVendorStatus, string> = {
-  initialized: "bg-sky-50 text-sky-700",
-  activated: "bg-emerald-50 text-emerald-700",
-  expiring_soon: "bg-amber-50 text-amber-700",
-  expired: "bg-rose-50 text-rose-700",
-  revoked: "bg-slate-100 text-slate-500",
-};
+export { PORTAL_LEGAL_STATUS_BADGE, PORTAL_LEGAL_STATUS_LABELS, resolvePortalLegalStatus };
 
 export function formatPortalDate(iso: string | null): string {
   if (!iso) return "Vĩnh viễn";
@@ -51,7 +46,7 @@ export function downloadPortalCicKeysCsv(
     item.productName,
     item.contractCode ?? "Cấp lẻ",
     formatPortalDate(item.expiredAt),
-    VENDOR_STATUS_LABELS[item.effectiveStatus],
+    PORTAL_LEGAL_STATUS_LABELS[resolvePortalLegalStatus(item.effectiveStatus)],
     USAGE_STATUS_LABELS[item.usageStatus],
     item.pcName ?? "",
     item.macAddress ?? "",

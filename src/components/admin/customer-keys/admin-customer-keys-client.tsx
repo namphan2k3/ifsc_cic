@@ -290,8 +290,8 @@ export function AdminCustomerKeysClient({
             className="input-cic w-full sm:w-40"
           >
             <option value="all">Mọi trạng thái</option>
-            <option value="initialized">Chưa kích hoạt</option>
-            <option value="activated">Đang hoạt động</option>
+            <option value="initialized">Chờ kích hoạt hãng</option>
+            <option value="activated">Đang hiệu lực</option>
             <option value="expiring_soon">Sắp hết hạn</option>
             <option value="expired">Đã hết hạn</option>
             <option value="revoked">Đã thu hồi</option>

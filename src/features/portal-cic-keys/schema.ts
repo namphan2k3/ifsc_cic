@@ -4,6 +4,7 @@ import {
   type LicenseUsageStatus,
   type LicenseVendorStatus,
 } from "@/features/license-keys/schema";
+import type { ExpiryMode } from "@/features/products/schema";
 
 const OptionalField = (maxLen: number) =>
   z
@@ -68,6 +69,7 @@ export interface PortalCicKeyItem {
   issuedAt: string | null;
   activatedAt: string | null;
   expiredAt: string | null;
+  expiryMode: ExpiryMode;
   effectiveStatus: LicenseVendorStatus;
   usageStatus: LicenseUsageStatus;
   pcName: string | null;

@@ -128,7 +128,7 @@ export class MockLicenseKeyRepository implements LicenseKeyRepository {
         licenseTypeLabel: entry.licenseTypeLabel,
         version: entry.version,
         warrantyInfo: entry.warrantyInfo,
-        vendorStatus: "initialized",
+        vendorStatus: entry.vendorStatus ?? "activated",
         issuedAt: entry.issuedAt,
         activatedAt: null,
         expiredAt: entry.expiredAt,

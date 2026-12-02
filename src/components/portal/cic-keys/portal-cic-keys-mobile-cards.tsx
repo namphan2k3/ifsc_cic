@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { Copy, Download, Link2, Lock } from "lucide-react";
-import {
-  USAGE_STATUS_LABELS,
-  VENDOR_STATUS_LABELS,
-} from "@/features/license-keys/schema";
+import { USAGE_STATUS_LABELS } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
-import { formatPortalDate, PORTAL_STATUS_BADGE } from "./portal-cic-keys-helpers";
+import {
+  formatPortalDate,
+  PORTAL_LEGAL_STATUS_BADGE,
+  PORTAL_LEGAL_STATUS_LABELS,
+  resolvePortalLegalStatus,
+} from "./portal-cic-keys-helpers";
 
 interface PortalCicKeysMobileCardsProps {
   items: PortalCicKeyItem[];
@@ -45,11 +47,16 @@ export function PortalCicKeysMobileCards({
               </div>
               <div className="text-[12px] text-slate-600">{item.productName}</div>
             </div>
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${PORTAL_STATUS_BADGE[item.effectiveStatus]}`}
-            >
-              {VENDOR_STATUS_LABELS[item.effectiveStatus]}
-            </span>
+            {(() => {
+              const legal = resolvePortalLegalStatus(item.effectiveStatus);
+              return (
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${PORTAL_LEGAL_STATUS_BADGE[legal]}`}
+                >
+                  {PORTAL_LEGAL_STATUS_LABELS[legal]}
+                </span>
+              );
+            })()}
           </div>
           <div className="text-[12px] text-slate-500">
             Hạn: {formatPortalDate(item.expiredAt)} ·{" "}

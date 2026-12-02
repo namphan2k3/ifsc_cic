@@ -5,12 +5,15 @@ import { BookOpen, Copy, Download, Info, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { SlideOverPanel } from "@/components/ui/slide-over-panel";
 import { portalMutationFetch } from "@/lib/portal-client-fetch";
-import {
-  VENDOR_STATUS_LABELS,
-  type LicenseUsageStatus,
-} from "@/features/license-keys/schema";
+import { getExpiryModeLegalNote } from "@/lib/license-status";
+import type { LicenseUsageStatus } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
-import { formatPortalDate, PORTAL_STATUS_BADGE } from "./portal-cic-keys-helpers";
+import {
+  formatPortalDate,
+  PORTAL_LEGAL_STATUS_BADGE,
+  PORTAL_LEGAL_STATUS_LABELS,
+  resolvePortalLegalStatus,
+} from "./portal-cic-keys-helpers";
 
 interface PortalCicKeyDetailDrawerProps {
   open: boolean;
@@ -179,11 +182,16 @@ export function PortalCicKeyDetailDrawer({
                 {target.version ? ` · v${target.version}` : ""}
               </div>
             </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${PORTAL_STATUS_BADGE[target.effectiveStatus]}`}
-            >
-              {VENDOR_STATUS_LABELS[target.effectiveStatus]}
-            </span>
+            {(() => {
+              const legal = resolvePortalLegalStatus(target.effectiveStatus);
+              return (
+                <span
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${PORTAL_LEGAL_STATUS_BADGE[legal]}`}
+                >
+                  {PORTAL_LEGAL_STATUS_LABELS[legal]}
+                </span>
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-2 gap-3 border-t border-slate-200/70 pt-3 text-[12px] sm:grid-cols-3">
@@ -205,6 +213,10 @@ export function PortalCicKeyDetailDrawer({
                 {formatPortalDate(target.expiredAt)}
               </div>
             </div>
+          </div>
+
+          <div className="text-[11.5px] leading-relaxed text-slate-500">
+            {getExpiryModeLegalNote(target.expiryMode)}
           </div>
 
           {!target.isRevokedLocked && (target.installerUrl || target.guideUrl) ? (
@@ -270,7 +282,7 @@ export function PortalCicKeyDetailDrawer({
                   className="input-cic"
                 >
                   <option value="unused">Chưa gán máy</option>
-                  <option value="in_use">Đang sử dụng</option>
+                  <option value="in_use">Đã gán máy</option>
                   <option value="maintenance">Bảo trì / Đổi máy</option>
                 </select>
               </div>

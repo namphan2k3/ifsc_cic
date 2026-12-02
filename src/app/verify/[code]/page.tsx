@@ -198,6 +198,9 @@ export default async function PublicVerifyDocumentPage({
                     </div>
                   ))}
                 </div>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">
+                  Lưu ý: Bản quyền thuê bao có ngày hết hạn cụ thể được tính liên tục từ ngày phát hành trên hệ thống hãng (không phụ thuộc thời điểm cài đặt); bản quyền vĩnh viễn tiếp tục sử dụng bình thường ở phiên bản hiện tại sau thời hạn bảo trì.
+                </p>
               </div>
             </div>
 

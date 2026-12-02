@@ -12,7 +12,10 @@ import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import type { LicenseUsageStatus } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
-import { downloadPortalCicKeysCsv } from "./portal-cic-keys-helpers";
+import {
+  downloadPortalCicKeysCsv,
+  resolvePortalLegalStatus,
+} from "./portal-cic-keys-helpers";
 import { PortalCicKeysInlineRow } from "./portal-cic-keys-inline-row";
 import { PortalCicKeysMobileCards } from "./portal-cic-keys-mobile-cards";
 import { PortalCicKeyDetailDrawer } from "./portal-cic-key-detail-drawer";
@@ -92,10 +95,13 @@ export function PortalCicKeysClient({
   const filteredKeys = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return keys.filter((item) => {
-      // `BR-4.2.1`: Hide revoked keys by default unless user explicitly selects `revoked`
+      // `BR-4.2.1` & `BD-16`: Hide revoked keys by default; filter strictly by 4 legal statuses
+      const legalStatus = resolvePortalLegalStatus(item.effectiveStatus);
       if (statusFilter === "active") {
-        if (item.effectiveStatus === "revoked") return false;
-      } else if (statusFilter !== "all" && item.effectiveStatus !== statusFilter) {
+        if (legalStatus === "revoked") return false;
+      } else if (statusFilter === "valid" || statusFilter === "activated") {
+        if (legalStatus !== "valid") return false;
+      } else if (statusFilter !== "all" && legalStatus !== statusFilter) {
         return false;
       }
 
@@ -298,9 +304,8 @@ export function PortalCicKeysClient({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="input-cic w-full sm:w-44"
           >
-            <option value="active">Đang hiệu lực ({counts.active})</option>
-            <option value="activated">Đang hoạt động</option>
-            <option value="initialized">Chưa kích hoạt</option>
+            <option value="active">Tất cả còn dùng ({counts.active})</option>
+            <option value="valid">Đang hiệu lực</option>
             <option value="expiring_soon">Sắp hết hạn</option>
             <option value="expired">Đã hết hạn</option>
             <option value="revoked">Đã thu hồi ({counts.revoked})</option>
@@ -315,7 +320,7 @@ export function PortalCicKeysClient({
           >
             <option value="all">Mọi phân bổ máy</option>
             <option value="unused">Chưa gán máy ({counts.unassigned})</option>
-            <option value="in_use">Đang sử dụng</option>
+            <option value="in_use">Đã gán máy</option>
             <option value="maintenance">Bảo trì / Đổi máy</option>
           </select>
         </div>
@@ -344,7 +349,7 @@ export function PortalCicKeysClient({
                       />
                     </th>
                     <th className="cic-grid-th">Mã Key &amp; Phần mềm (Chỉ đọc)</th>
-                    <th className="cic-grid-th">Hạn dùng / Hãng</th>
+                    <th className="cic-grid-th">Hạn dùng</th>
                     <th className="cic-grid-th">Trạng thái máy</th>
                     <th className="cic-grid-th">Tên máy PC</th>
                     <th className="cic-grid-th">Địa chỉ MAC / HostID</th>

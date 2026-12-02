@@ -9,6 +9,7 @@ import {
 } from "@/lib/repo-factory";
 import { sanitizeLicenseKey } from "@/lib/erp-seam";
 import { addMonthsClampedIso } from "@/lib/date-utils";
+import { computeEffectiveVendorStatus } from "@/lib/license-status";
 import {
   IssueCustomerKeysInputSchema,
   RevokeCustomerKeyInputSchema,
@@ -61,8 +62,9 @@ async function enrichKeys(keys: LicenseKey[]): Promise<LicenseKeyListItem[]> {
     const sourcePoolId = poolByKeyId.get(key.id) ?? null;
     const canReturnToPool =
       sourcePoolId !== null &&
-      key.vendorStatus === "initialized" &&
-      key.activatedAt === null;
+      key.vendorStatus !== "revoked" &&
+      key.activatedAt === null &&
+      key.usageStatus === "unused";
 
     const liveLinkedDocs = issuedDocsByKeyId.get(key.id) ?? [];
 
@@ -248,23 +250,32 @@ export const licenseKeysService = {
 
       try {
         createdKeys = await licenseKeyRepo.createBatch(
-          pickedFromPool.map((poolRow) => ({
-            customerId: input.customerId,
-            contractId: selectedContract?.id ?? null,
-            contractItemId: selectedContractItem?.id ?? null,
-            isCicProvided: true,
-            productId: input.productId,
-            keyCode: poolRow.keyCode,
-            deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
-            licenseTypeLabel: poolRow.licenseTypeLabel ?? licenseTypeLabel,
-            version: poolRow.version ?? version,
-            warrantyInfo,
-            issuedAt: issuedIso,
-            expiredAt: resolvedExpiredAt ?? poolRow.expiredAt,
-            saleOwnerEmail,
-            adminNote: input.adminNote,
-            updatedByActor: actorName,
-          })),
+          pickedFromPool.map((poolRow) => {
+            const finalExpiredAt = resolvedExpiredAt ?? poolRow.expiredAt;
+            // `BD-16`: Only `vendor_api` keys with NO expiry date start as `initialized`
+            const initialVendorStatus =
+              product.expiryMode === "vendor_api" && !finalExpiredAt
+                ? "initialized"
+                : computeEffectiveVendorStatus("activated", finalExpiredAt);
+            return {
+              customerId: input.customerId,
+              contractId: selectedContract?.id ?? null,
+              contractItemId: selectedContractItem?.id ?? null,
+              isCicProvided: true,
+              productId: input.productId,
+              keyCode: poolRow.keyCode,
+              deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
+              licenseTypeLabel: poolRow.licenseTypeLabel ?? licenseTypeLabel,
+              version: poolRow.version ?? version,
+              warrantyInfo,
+              vendorStatus: initialVendorStatus,
+              issuedAt: issuedIso,
+              expiredAt: finalExpiredAt,
+              saleOwnerEmail,
+              adminNote: input.adminNote,
+              updatedByActor: actorName,
+            };
+          }),
         );
 
         for (let i = 0; i < pickedFromPool.length; i += 1) {
@@ -301,6 +312,11 @@ export const licenseKeysService = {
         }
       }
 
+      const initialManualVendorStatus =
+        product.expiryMode === "vendor_api" && !resolvedExpiredAt
+          ? "initialized"
+          : computeEffectiveVendorStatus("activated", resolvedExpiredAt);
+
       createdKeys = await licenseKeyRepo.createBatch(
         parsedManualCodes.map((code) => ({
           customerId: input.customerId,
@@ -313,6 +329,7 @@ export const licenseKeysService = {
           licenseTypeLabel,
           version,
           warrantyInfo,
+          vendorStatus: initialManualVendorStatus,
           issuedAt: issuedIso,
           expiredAt: resolvedExpiredAt,
           saleOwnerEmail,
@@ -392,9 +409,9 @@ export const licenseKeysService = {
       if (!linkedPool) {
         throw new Error("Key này không có nguồn từ Kho Keys nên không thể trả về Kho.");
       }
-      if (existing.vendorStatus !== "initialized" || existing.activatedAt !== null) {
+      if (existing.activatedAt !== null || existing.usageStatus !== "unused") {
         throw new Error(
-          "Chỉ được trả về Kho đối với Key chưa từng kích hoạt trên máy khách hàng.",
+          "Chỉ được trả về Kho đối với Key chưa từng kích hoạt và chưa gán lên máy khách hàng.",
         );
       }
     }

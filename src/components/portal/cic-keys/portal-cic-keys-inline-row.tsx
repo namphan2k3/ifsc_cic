@@ -18,11 +18,15 @@ import { portalHref } from "@/lib/portal-href";
 import { portalMutationFetch } from "@/lib/portal-client-fetch";
 import {
   USAGE_STATUS_LABELS,
-  VENDOR_STATUS_LABELS,
   type LicenseUsageStatus,
 } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
-import { formatPortalDate, PORTAL_STATUS_BADGE } from "./portal-cic-keys-helpers";
+import {
+  formatPortalDate,
+  PORTAL_LEGAL_STATUS_BADGE,
+  PORTAL_LEGAL_STATUS_LABELS,
+  resolvePortalLegalStatus,
+} from "./portal-cic-keys-helpers";
 
 interface PortalCicKeysInlineRowProps {
   item: PortalCicKeyItem;
@@ -182,16 +186,21 @@ export function PortalCicKeysInlineRow({
         </div>
       </td>
 
-      {/* Column 2: Locked Expiry & Status */}
+      {/* Column 2: Locked Expiry & Legal Validity Status (`BD-16`) */}
       <td className="cic-grid-cell">
         <div className="text-[12.5px] font-medium text-slate-800">
           {formatPortalDate(item.expiredAt)}
         </div>
-        <span
-          className={`mt-1 inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${PORTAL_STATUS_BADGE[item.effectiveStatus]}`}
-        >
-          {VENDOR_STATUS_LABELS[item.effectiveStatus]}
-        </span>
+        {(() => {
+          const legal = resolvePortalLegalStatus(item.effectiveStatus);
+          return (
+            <span
+              className={`mt-1 inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${PORTAL_LEGAL_STATUS_BADGE[legal]}`}
+            >
+              {PORTAL_LEGAL_STATUS_LABELS[legal]}
+            </span>
+          );
+        })()}
       </td>
 
       {/* Column 3: Usage Status */}
@@ -205,7 +214,7 @@ export function PortalCicKeysInlineRow({
             className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <option value="unused">Chưa gán máy</option>
-            <option value="in_use">Đang sử dụng</option>
+            <option value="in_use">Đã gán máy</option>
             <option value="maintenance">Bảo trì / Đổi máy</option>
           </select>
         ) : (

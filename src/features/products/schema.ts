@@ -121,7 +121,7 @@ export const LICENSE_MODEL_LABELS: Record<LicenseModel, string> = {
 };
 
 export const EXPIRY_MODE_LABELS: Record<ExpiryMode, string> = {
-  vendor_api: "OpenAPI Hãng",
-  fixed_months: "Tự tính theo số tháng",
-  perpetual: "Vĩnh viễn",
+  vendor_api: "Chờ kích hoạt / OpenAPI hãng",
+  fixed_months: "Thuê bao chạy hạn ngay",
+  perpetual: "Bản quyền vĩnh viễn",
 };

@@ -127,7 +127,11 @@ V. CAM KẾT VÀ HIỆU LỰC
 2. **Hỗ trợ tải xuống cả `PDF chuẩn in A4` VÀ `Word (.docx)`**:
    - **File `.pdf`**: Dùng cho 90% trường hợp gửi khách hàng ký số USB Token (`VNPT-CA`, `Viettel-CA`) hoặc in ký đóng dấu ngay lập tức.
    - **File `.docx`**: Phục vụ 10% gói thầu Nhà nước đặc thù khi Chủ đầu tư muốn chèn thêm thành phần Tổ chuyên gia nghiệm thu 3–4 chữ ký mà vẫn giữ nguyên 100% bảng dữ liệu phần mềm đã kết xuất tự động, không lo gõ nhầm mã số.
-3. **Bất biến hóa dữ liệu lịch sử (`Immutable Legal Snapshot`)**:
+3. **Bất biến hóa dữ liệu lịch sử (`Immutable Legal Snapshot`) & Quy chuẩn ghi Thời hạn theo 3 Cơ chế (`BD-16`)**:
+   - Nhằm bảo vệ CIC và khách hàng tránh hiểu nhầm thời điểm tính hạn (đặc biệt với các hãng thuê bao B2B như AutoCAD, SketchUp, Revit tính hạn liên tục ngay từ ngày phát hành không chờ khách cài máy), bảng danh mục trên **Biên bản bàn giao (`BBBG-CIC`)**, **Giấy xác nhận (`GXN-CIC`)** và **Trang QR công khai (`/verify/[code]`)** bắt buộc ghi rõ:
+     - **Thuê bao chạy hạn ngay (`fixed_months`)**: Ghi đầy đủ mốc **`Từ DD/MM/YYYY đến DD/MM/YYYY`** kèm chú thích pháp lý dưới bảng: *"Thời hạn thuê bao tính liên tục từ ngày phát hành bản quyền trên hệ thống hãng, không phụ thuộc thời điểm cài đặt thực tế."*
+     - **Key chờ kích hoạt lần đầu (`vendor_api` chưa có `expiredAt`)**: Ghi **`[X] tháng kể từ ngày kích hoạt (Chờ kích hoạt)`** kèm chú thích: *"Khi khách hàng kích hoạt máy lần đầu, hệ thống hãng sẽ tự động xác lập ngày hết hạn cụ thể."*
+     - **Bản quyền mua đứt vĩnh viễn (`perpetual`)**: Ghi **`Vĩnh viễn`** (kèm thông tin gói bảo trì/cập nhật nếu có) và chú thích: *"Bản quyền vĩnh viễn; sau thời hạn bảo trì và cập nhật, phần mềm vẫn sử dụng bình thường ở phiên bản hiện tại."*
    - Mỗi biên bản/giấy xác nhận đã phát hành được lưu vào bảng `cic_license.handover_documents` kèm `items_snapshot` (`JSONB`). Nếu 2 năm sau danh mục sản phẩm đổi tên hoặc khách hàng đổi nhân sự IT, biên bản cũ đã đóng dấu vẫn giữ nguyên trạng nội dung pháp lý tại ngày ký.
    - Nếu biên bản ghi sai cần hủy, không xóa vật lý mà chuyển `doc_status = 'revoked'` kèm `revoked_reason` để lưu vết kiểm toán.
 4. **Rào chắn Bảo mật Tuyệt đối trên Trang Tra cứu QR Công khai (`/verify/[code]`)**:

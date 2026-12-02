@@ -11,6 +11,7 @@ import {
   formatNd30DocNumber,
   maskLicenseKeyForDocument,
 } from "@/lib/nd30-format";
+import { formatLicenseValidityForDocument } from "@/lib/license-status";
 import { siteConfig } from "@/config/site";
 import {
   CreateHandoverDocInputSchema,
@@ -34,13 +35,6 @@ function generateVerificationCode(year: number): string {
     suffix += VERIFY_ALPHABET[byte % VERIFY_ALPHABET.length] ?? "A";
   }
   return `CIC-${year}-${suffix}`;
-}
-
-function formatDateVn(iso: string | null): string {
-  if (!iso) return "Vĩnh viễn";
-  const parts = iso.slice(0, 10).split("-");
-  if (parts.length !== 3) return iso;
-  return `Đến ${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 function formatDateShort(iso: string): string {
@@ -230,7 +224,13 @@ export const handoverDocumentsService = {
           const prod = k.productId ? productMap.get(k.productId) : undefined;
           const productName = prod?.name ?? k.customProductName ?? "Phần mềm bản quyền";
           const vendorName = prod?.vendorName ?? k.customVendorName ?? "—";
-          const validityLabel = formatDateVn(k.expiredAt);
+          const validityLabel = formatLicenseValidityForDocument({
+            expiryMode: prod?.expiryMode,
+            defaultDurationMonths: prod?.defaultDurationMonths,
+            vendorStatus: k.vendorStatus,
+            issuedAt: k.issuedAt,
+            expiredAt: k.expiredAt,
+          });
           const groupKey = `${productName}|${k.version ?? ""}|${validityLabel}`;
           const existing = grouped.get(groupKey);
           if (existing) {
@@ -264,7 +264,13 @@ export const handoverDocumentsService = {
               effectiveDisplayMode === "full"
                 ? k.keyCode
                 : maskLicenseKeyForDocument(k.keyCode),
-            validityLabel: formatDateVn(k.expiredAt),
+            validityLabel: formatLicenseValidityForDocument({
+              expiryMode: prod?.expiryMode,
+              defaultDurationMonths: prod?.defaultDurationMonths,
+              vendorStatus: k.vendorStatus,
+              issuedAt: k.issuedAt,
+              expiredAt: k.expiredAt,
+            }),
             warrantyInfo: k.warrantyInfo,
           });
         }
