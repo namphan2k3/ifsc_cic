@@ -15,7 +15,7 @@
 1. **Hàng 1 — 5 Thẻ KPI chính có glow & thanh tiến độ** *(bấm được để đi thẳng sang danh sách đã lọc sẵn)*:
    - **Key CIC đang hiệu lực**: tổng `isCicProvided === true && effectiveStatus !== 'revoked'` $\rightarrow$ `/admin/customer-keys`.
    - **Sắp hết hạn (`<= 30` ngày)**: tổng `effectiveStatus === 'expiring_soon'` $\rightarrow$ `/admin/customer-keys?status=expiring_soon`.
-   - **Kho Keys sẵn sàng xuất**: tổng `key_pool.poolStatus === 'in_stock'` *(ẩn hoặc chỉ hiện read-only với `sales_viewer`)* $\rightarrow$ `/admin/key-pool?status=in_stock`.
+   - **Kho Keys sẵn sàng xuất**: tổng `key_pool.poolStatus === 'in_stock'` *(với `sales_viewer` vẫn giữ nguyên thẻ hiển thị số tồn chỉ đọc không gắn link bấm để giữ cân đối lưới 5 cột và tránh bấm sang trang 403)* $\rightarrow$ `/admin/key-pool?status=in_stock`.
    - **Yêu cầu hỗ trợ đang mở**: tổng `support_requests.status IN ('open', 'processing')` trong Data Scope $\rightarrow$ `/admin/support-requests?status=open`.
    - **Khách hàng đang hoạt động**: tổng khách hàng trong Data Scope + dòng phụ số tài khoản Portal đã bật $\rightarrow$ `/admin/customers`.
 2. **Hàng 2 — Dải 6 thẻ trạng thái Vòng đời Key nền pastel (đồng bộ 100% `BD-16`)**:
@@ -24,7 +24,7 @@
    - `Sắp hết hạn` *(nền `amber-50`)*
    - `Đã hết hạn` *(nền `rose-50`)*
    - `Đã thu hồi` *(nền `slate-100`)*
-   - `Khách tự quản lý` *(`isCicProvided === false` — nền `slate-100/80`, theo dõi mức độ gắn bó của khách trên Portal)*
+   - `Khách tự quản lý` *(`isCicProvided === false` — nền `slate-100/80`, lọc chặt theo `isCustomerVisibleInScope`, **chỉ xem số tổng hợp không gắn link bấm** nhằm giữ đúng cam kết cô lập dữ liệu phần mềm nội bộ của khách hàng)*
 3. **Hàng 3 — 2 Biểu đồ `Recharts` chuẩn `docs/04-ui-design-system.md`**:
    - **Trái (`lg:col-span-8`) — `ComposedChart` (cao `320px`, 12 tháng gần nhất + 3 tháng sắp tới)**:
      - Cột cam `#f97316` (`radius={[6,6,0,0]}`): Số lượng Key CIC mới bàn giao theo tháng (`issuedAt`).
@@ -61,10 +61,10 @@
    - `GET /api/admin/customer-keys/[id]/check-logs` (hiển thị trong Tab **Lịch sử kiểm tra hãng** của Ngăn trượt chi tiết Key `/admin/customer-keys`).
    - `POST /api/admin/key-pool/[id]/check-vendor` (kiểm tra tình trạng Key `in_stock` trong Kho Keys trước khi xuất cấp).
 2. **Worker Quét Định kỳ (`POST /api/internal/jobs/sync-vendor-keys`)**:
-   - Xác thực bắt buộc `Authorization: Bearer <CRON_SECRET>` so sánh bằng `crypto.timingSafeEqual` (`Chốt chặn 10`).
-   - Cho phép `super_admin` kích hoạt thủ công từ `/admin/integrations` qua `POST /api/admin/integrations/run-vendor-sync` (`requireAdminSession(["super_admin"])`).
+   - Xác thực bắt buộc `Authorization: Bearer <CRON_SECRET>` so sánh bằng `crypto.timingSafeEqual` (`Chốt chặn 10`), và **bị chặn cứng `404 JSON` trên `PORTAL_HOSTNAME` (`qlkh.cic.com.vn`)** (Cron chỉ gọi nội bộ `localhost`/domain Admin).
+   - Cho phép `super_admin` kích hoạt thủ công từ `/admin/integrations` qua `POST /api/admin/integrations/run-vendor-sync` (`requireAdminSession(["super_admin"])`), trả ngay **`202 Accepted`** kèm `syncLogId` (chạy nền bất đồng bộ + UI poll trạng thái `running → success/partial/failed`, tránh tuyệt đối lỗi `504 Gateway Timeout` 60s của Nginx!).
    - Chạy 2 pha tuần tự:
-     - **Pha A (`expiryMode === 'vendor_api'`)**: Quét các Key CIC chưa thu hồi với **giới hạn đồng thời tối đa `5` request song song** (`p-limit` tự viết ~15 dòng không thêm thư viện nặng), ghi log từng Key vào `key_check_logs` và tổng hợp kết quả (`records_processed`, `records_updated`, `error_details`) vào `integration_sync_logs`.
+     - **Pha A (`expiryMode === 'vendor_api'`)**: Quét theo **lô ưu tiên tối đa `200 Key`/lượt** (`ORDER BY last_checked_at ASC NULLS FIRST LIMIT 200`) với **giới hạn đồng thời `5` request song song**, cập nhật `last_checked_at = NOW()` và tổng hợp kết quả (`records_processed`, `records_updated`, `error_details`) vào `integration_sync_logs`.
      - **Pha B (`expiryMode === 'fixed_months'`)**: Quét toàn bộ Key CIC có `expired_at IS NOT NULL AND vendor_status <> 'revoked'`, đồng bộ `vendor_status` trong DB khớp `computeEffectiveVendorStatus` (`activated` $\rightarrow$ `expiring_soon` $\rightarrow$ `expired`).
 
 ### 2.3. Quy tắc An toàn & Edge Cases Bắt Buộc (`BR-5.2.*`)
@@ -75,9 +75,18 @@
 - **`BR-5.2.3` — Mã hóa bí mật AES-256-GCM & Chống ghi đè chuỗi che**:
   - `accessKeyId` & `accessKeySecret` lưu trong `cic_license.system_settings` (key `vendor_gstarcad_config`) mã hóa bằng `src/lib/crypto-settings.ts` (**AES-256-GCM**, IV 12 bytes ngẫu nhiên, AuthTag 16 bytes, khóa dẫn xuất từ `SETTINGS_ENCRYPTION_KEY`).
   - API trả về UI chỉ trả dạng che (`••••1234`, kèm cờ `hasSecretConfigured: true`). Khi Admin lưu cấu hình mà để trống hoặc giữ nguyên chuỗi che `••••`, server **bắt buộc giữ nguyên secret cũ**, cấm ghi đè chuỗi mask vào DB.
-- **`BR-5.2.4` — Khóa chống chạy chồng chéo (`Distributed Cron Lock`)**:
-  - Trước khi chạy Worker, kiểm tra `integration_sync_logs` xem có bản ghi cùng `provider` đang `status = 'running'` trong vòng `< 15 phút` hay không: nếu có $\rightarrow$ trả `409 Conflict` (*"Tác vụ đồng bộ đang chạy, vui lòng chờ hoàn tất"*). Nếu quá `15 phút` (process cũ bị crash) $\rightarrow$ tự chuyển bản ghi treo sang `failed` (*"Timeout / Stale lock recovered"*) rồi chạy lượt mới.
+- **`BR-5.2.4` — Khóa chống chạy chồng chéo Nguyên tử ở tầng DB (`Partial Unique Index`)**:
+  - Đánh **Partial Unique Index** trực tiếp lên `cic_license.integration_sync_logs` trong Migration `0004`:
+    ```sql
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_running_sync_job
+    ON cic_license.integration_sync_logs (provider)
+    WHERE status = 'running';
+    ```
+  - Trước khi `INSERT` bản ghi `running` mới, chạy `UPDATE cic_license.integration_sync_logs SET status = 'failed', finished_at = NOW() WHERE provider = $1 AND status = 'running' AND started_at < NOW() - INTERVAL '15 minutes'` để dọn stale lock bị crash; nếu `INSERT` vướng `23505` (đang có worker khác chạy) $\rightarrow$ trả ngay `409 Conflict`, chống race-condition 100%.
   - Khi lỗi mạng/timeout xảy ra ở 1 phần số Key, tổng kết `integration_sync_logs.status = 'partial'` (không làm sập cả lô quét!).
+- **`BR-5.2.5` — Chống phình bảng `key_check_logs` (Smart Diff Logging)**:
+  - Khi Worker chạy ngầm định kỳ mà kết quả hãng trả về **không thay đổi trạng thái hay ngày kích hoạt/hết hạn** so với dữ liệu hiện tại: chỉ cập nhật `license_keys.last_checked_at = NOW()`, **không chèn thêm dòng trùng lặp** vào `key_check_logs`.
+  - Chỉ ghi dòng mới vào `key_check_logs` khi: **(1) có thay đổi trạng thái/hạn dùng**, **(2) phát sinh lỗi API**, hoặc **(3) nhân viên bấm nút thủ công `Kiểm tra hãng ngay`** (giảm >90% dung lượng JSONB mỗi năm).
 
 ---
 
@@ -118,9 +127,11 @@
 - **`BR-5.3.1` — Gom Digest thông minh (Anti-Spam)**:
   - Trong 1 ngày chạy quét, nếu 1 khách hàng có $N$ Key cùng chạm mốc của 1 `alert_rule`, hệ thống **CHỈ gửi đúng 01 Email Digest** chứa bảng HTML toàn bộ $N$ Key đó cho khách hàng.
   - Tương tự, gom toàn bộ Key trúng mốc theo từng **`sale_owner_email`** để gửi đúng **01 email tổng hợp/Sale/ngày** (tránh spam hàng chục mail rời cho Sale).
-- **`BR-5.3.2` — Chống gửi trùng tuyệt đối bằng bảng `email_alert_dispatches` (Idempotency)**:
-  - Bổ sung bảng `cic_license.email_alert_dispatches` (Migration `0004`) với khóa **`UNIQUE (license_key_id, alert_rule_id, target_date)`** (trong đó `target_date` là ngày `expired_at::DATE` đối với rule hết hạn, hoặc `(base_date + offset_days)::DATE` đối với rule chăm sóc).
-  - Dù Cron chạy lại 5 lần trong ngày hay Admin bấm *Chạy bù*, mỗi Key ở mỗi mốc của chu kỳ hạn đó chỉ gửi **đúng 01 lần duy nhất**. Nếu sang năm khách gia hạn đổi `expired_at` sang ngày mới $\rightarrow$ `target_date` thay đổi $\rightarrow$ tự động gửi nhắc bình thường cho chu kỳ mới!
+- **`BR-5.3.2` — Chống gửi trùng tuyệt đối, Đồng bộ `Resend`, Múi giờ `Asia/Ho_Chi_Minh` & Cửa sổ Quét bù 3 ngày (`Catch-up Window`)**:
+  - Bổ sung bảng `cic_license.email_alert_dispatches` (Migration `0004`) với khóa ngoại **`email_log_id UUID REFERENCES cic_license.email_logs(id) ON DELETE CASCADE`** và khóa **`UNIQUE (license_key_id, alert_rule_id, target_date)`**.
+  - **Đồng bộ Transaction giữa Dispatch & Lỗi SMTP (`Resend`)**: Khi tạo lệnh gửi Digest, hệ thống ghi `email_logs (status = 'pending')` + `email_alert_dispatches (email_log_id)` **trong cùng 01 DB Transaction**. Nếu SMTP thành công $\rightarrow$ `status = 'sent'`; nếu SMTP lỗi $\rightarrow$ `status = 'failed'` và **vẫn giữ nguyên liên kết `email_alert_dispatches`** để Cron không đẻ thêm bản ghi log rác mới — việc gửi bù thực hiện tập trung qua nút **`Resend`** (hoặc **`Gửi lại tất cả lỗi`**) trên `/admin/email-logs` (chỉ xóa dispatch nếu Admin chủ động hủy hẳn log lỗi đó).
+  - **Ép múi giờ Việt Nam (`Asia/Ho_Chi_Minh`)**: Toàn bộ phép tính ngày hiện tại và chênh lệch số ngày trong Worker bắt buộc quy đổi theo **`Asia/Ho_Chi_Minh`** (`AT TIME ZONE 'Asia/Ho_Chi_Minh'` trên SQL và `Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })` trên Node.js), cấm dùng `CURRENT_DATE` / `toISOString().slice(0, 10)` theo UTC gây lệch 1 ngày.
+  - **Cửa sổ quét bù 3 ngày (`Catch-up Window`)**: Thay vì so khớp cứng `daysDiff === offsetDays` (rủi ro mất nhịp nếu server bảo trì 1 ngày), Worker quét các Key nằm trong cửa sổ **`[offsetDays .. offsetDays + 2]`** (VD mốc `-30` quét `-30, -29, -28`) mà **chưa có bản ghi trong `email_alert_dispatches`** của cặp `(license_key_id, alert_rule_id, target_date)`. Nhờ khóa `UNIQUE`, ngày thường không gửi trùng mà lỡ sập server 1–2 ngày vẫn tự động bù đủ 100%, và khi gia hạn sang năm mới (`target_date` mới) hệ thống tự gửi bình thường cho chu kỳ mới!
 - **`BR-5.3.3` — Cơ chế xác định người nhận (Recipient Resolution) & Chống lộ Key**:
   - Chỉ quét Key `is_cic_provided === true && vendor_status !== 'revoked'`.
   - Email Khách hàng: ưu tiên toàn bộ `customer_contacts` đang `is_active === true && can_login === true` của công ty $\rightarrow$ fallback `customers.email` $\rightarrow$ nếu vẫn trống thì ghi 1 bản ghi `email_logs (status = 'failed', error_message = 'Thiếu email người liên hệ hoặc email đơn vị')` để vận hành xử lý.
@@ -130,6 +141,7 @@
 - **`BR-5.3.5` — Chống HTML/XSS Injection & Chế độ Test Redirect**:
   - Engine nội suy mẫu (`src/lib/email/template-renderer.ts`) **HTML-escape 100%** mọi biến văn bản (`companyName`, `subject`, `keyCode`...); riêng biến bảng `{{keysTableHtml}}` được sinh phía server với escape từng ô.
   - Cấu hình SMTP trong `/admin/integrations` hỗ trợ trường **`testRedirectEmail`**: khi bật chế độ kiểm thử, mọi email gửi ra tự động chuyển `to` sang `testRedirectEmail` (gắn tiền tố `[TEST → original@email]` vào tiêu đề), loại bỏ 100% rủi ro gửi nhầm email sang khách hàng thật lúc UAT!
+  - **Cảnh báo chống bỏ quên `testRedirectEmail` khi Go-Live**: Bất cứ khi nào `testRedirectEmail` đang bật khác rỗng, hiển thị **băng rôn cảnh báo vàng cố định trên đầu trang `/admin/integrations` và `/admin/email-logs`**: *"Chế độ Chuyển hướng Email Kiểm thử đang BẬT — Mọi email khách hàng (bao gồm cả mã OTP Portal) đang được chuyển về `<testRedirectEmail>`"* để tránh quên tắt sau khi lên Production.
 - **`BR-5.3.6` — Kết nối chung `mailerService` cho toàn hệ thống**:
   - Chuẩn hóa 1 cổng gửi thư duy nhất `src/lib/email/mailer.ts` (`SimulatedMailerAdapter` khi Mock/chưa cấu hình SMTP, `SmtpMailerAdapter` khi bật SMTP thật ở Mốc 5.4B) để toàn bộ luồng `OTP`, `Quên mật khẩu`, `⚡ Bàn giao nhanh`, `Phản hồi Ticket` và `Nhắc hạn tự động` đều ghi nhận thống nhất vào `email_logs`.
 
@@ -153,7 +165,8 @@ Chia làm 2 đợt rõ ràng đúng chiến lược đã chốt:
    - **`BR-5.4.1` — Bảo vệ bí mật trong Audit (`redactSensitiveAuditFields`)**: Tự động lọc bỏ/che cứng mọi khóa chứa `password`, `secret`, `token`, `otp`, `hash` khỏi `diff_summary` trước khi ghi.
    - **`BR-5.4.2` — Bất biến (Immutable)**: Giao diện `/admin/audit-logs` chỉ có tra cứu, lọc (`actorType`, `action`, `entityType`, khoảng ngày, từ khóa), xem JSON diff chi tiết và **Xuất CSV đối soát** — tuyệt đối không có nút Sửa/Xóa.
 3. **Migration SQL `0004_phase5_automation_and_audit.sql`** *(cô lập 100% trong `cic_license.*`)*:
-   - Bảng `cic_license.email_alert_dispatches` với `UNIQUE (license_key_id, alert_rule_id, target_date)` (`BR-5.3.2`).
+   - Bảng `cic_license.email_alert_dispatches` với `email_log_id UUID NOT NULL REFERENCES cic_license.email_logs(id) ON DELETE CASCADE` và `UNIQUE (license_key_id, alert_rule_id, target_date)` (`BR-5.3.2`).
+   - Partial Unique Index `uq_running_sync_job` trên `cic_license.integration_sync_logs (provider) WHERE status = 'running'` (`BR-5.2.4`).
    - Ràng buộc `UNIQUE (rule_type, offset_days)` trên `cic_license.alert_rules`.
    - Các index tối ưu cho `key_check_logs (license_key_id, checked_at DESC)`, `email_logs (status, created_at DESC)`, `audit_logs (created_at DESC, entity_type)` và `integration_sync_logs (provider, status, started_at DESC)`.
 
@@ -167,7 +180,10 @@ Chia làm 2 đợt rõ ràng đúng chiến lược đã chốt:
 4. **Công cụ Migrate dữ liệu từ Excel/CSV Export của hệ thống CUBA `:8080` cũ (`scripts/migrate-legacy-8080.mjs`)**:
    - **`BR-5.4.3` — Bắt buộc 2 bước `--dry-run` $\rightarrow$ `--apply` & 100% Idempotent**:
      - Đọc thư mục chuẩn gồm 4 file CSV/Excel export từ web cũ: `products.csv`, `customers.csv`, `contacts.csv`, `license_keys.csv` (hỗ trợ cả Key CIC lẫn Key khách tự quản lý).
-     - Chế độ `--dry-run` (mặc định) không ghi DB: sinh báo cáo chi tiết `migration-report.json` gồm số dòng hợp lệ, số dòng trùng/bỏ qua, danh sách MST bị Excel cắt mất số `0` đầu hoặc sai định dạng cần rà soát.
+     - Chế độ `--dry-run` (mặc định) không ghi DB: sinh báo cáo chi tiết `migration-report.json` gồm số dòng hợp lệ, số dòng trùng/bỏ qua và xử lý 3 bẫy dữ liệu thực tế Việt Nam:
+       1. **Excel cắt mất số `0` đầu của MST & SĐT**: Tự phát hiện MST 9 chữ số (`100107862` → gợi ý/tự bù `0100107862`), MST chi nhánh 12 chữ số (`100107862-001` → `0100107862-001`) và SĐT 9 chữ số (`909123456` → `0909123456`), ghi cảnh báo tường minh trong `migration-report.json`.
+       2. **Parser ngày tháng tường minh (Cấm `new Date(str)` mặc định của JS)**: Chỉ nhận tường minh `YYYY-MM-DD` hoặc `DD/MM/YYYY` (tránh lỗi đảo nhầm ngày/tháng `05/04/2026` thành ngày 4 tháng 5); ngày sai định dạng báo lỗi dòng cụ thể.
+       3. **Key cũ không có Hợp đồng gốc**: Cho phép `contract_id = NULL` (khớp `BR-3.2.6`) kèm `admin_note = 'Migrated from legacy :8080'` để nạp trọn vẹn lịch sử Key cũ mà không bị chặn.
      - Chế độ `--apply` ghi theo đúng thứ tự phụ thuộc (`products → customers → customer_contacts → license_keys`), đối chiếu theo khóa tự nhiên (`SKU`, `normalizeTaxCode`, `lower(email)`, `UPPER(key_code)`) nên chạy lại nhiều lần không sinh dữ liệu rác.
    - **`BR-5.4.4` — Chính sách Mật khẩu Không Mật Khẩu Thô (Zero Weak Hash)**:
      - Toàn bộ tài khoản Portal migrate từ web `:8080` cũ được đặt cứng **`password_hash = NULL`** (tuyệt đối không copy mật khẩu thô hoặc hash cũ). Khách hàng cũ đăng nhập ngay không gián đoạn bằng **`Email OTP 6 số`** hoặc tự đặt mật khẩu `scrypt` mới lần đầu tại `/portal/profile` / `/portal/forgot-password`.
@@ -199,4 +215,6 @@ Chia làm 2 đợt rõ ràng đúng chiến lược đã chốt:
 1. **Không dùng `dangerouslySetInnerHTML` trần để xem trước Email**: Mọi màn hình xem trước Email (`/admin/email-templates`, `/admin/email-logs`) bắt buộc dùng **`<iframe sandbox="" srcDoc={html} />`** (không cấp `allow-scripts`, `allow-same-origin`) để tránh CSS email phá vỡ layout Admin và chặn tuyệt đối XSS.
 2. **Mã hóa AES-256-GCM chuẩn trong `src/lib/crypto-settings.ts`**: Định dạng lưu chuỗi `enc:v1:<ivHex>:<tagHex>:<cipherHex>`, khóa 32 bytes dẫn xuất bằng `sha256(env.SETTINGS_ENCRYPTION_KEY)`. Nếu thiếu khóa trên Production, `loadServerEnv()` phải fail-fast ngay lúc khởi động.
 3. **Chống `CRON_SECRET` rò rỉ & Timing Attack**: So sánh token trong `/api/internal/jobs/**` bắt buộc dùng `crypto.timingSafeEqual` trên Buffer cùng độ dài, không dùng `===` thông thường.
-4. **Hàng rào `guardrails.test.ts` cho API nội bộ**: Cập nhật `tests/unit/guardrails.test.ts` công nhận thêm nhánh `/api/internal/jobs/**` với quy tắc bắt buộc gọi `requireCronSecret(request)` ngay đầu Route Handler (không bỏ sót bất kỳ route nào!).
+4. **Hàng rào `guardrails.test.ts` & Chặn `/api/internal/jobs/**` trên `PORTAL_HOSTNAME`**:
+   - Cập nhật `tests/unit/guardrails.test.ts` công nhận thêm nhánh `/api/internal/jobs/**` với quy tắc bắt buộc gọi `requireCronSecret(request)` ngay đầu Route Handler.
+   - Đảm bảo `src/middleware.ts` trên domain công khai `PORTAL_HOSTNAME` (`qlkh.cic.com.vn`) **chặn cứng `404 JSON` toàn bộ `/api/internal/jobs/**`** (Cron chỉ gọi qua nội bộ `localhost`/domain Admin, tuyệt đối không phơi endpoint job ra domain khách hàng).
