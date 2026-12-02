@@ -72,6 +72,24 @@ import {
   resetMockIntegrationSyncLogsStoreForTest,
 } from "@/features/integration-sync-logs/mock.repo";
 import { DbIntegrationSyncLogRepository } from "@/features/integration-sync-logs/db.repo";
+import type { EmailTemplateRepository } from "@/features/email-templates/repository";
+import {
+  MockEmailTemplateRepository,
+  resetMockEmailTemplatesStoreForTest,
+} from "@/features/email-templates/mock.repo";
+import { DbEmailTemplateRepository } from "@/features/email-templates/db.repo";
+import type { AlertRuleRepository } from "@/features/alert-rules/repository";
+import {
+  MockAlertRuleRepository,
+  resetMockAlertRulesStoreForTest,
+} from "@/features/alert-rules/mock.repo";
+import { DbAlertRuleRepository } from "@/features/alert-rules/db.repo";
+import type { EmailLogRepository } from "@/features/email-logs/repository";
+import {
+  MockEmailLogRepository,
+  resetMockEmailLogsStoreForTest,
+} from "@/features/email-logs/mock.repo";
+import { DbEmailLogRepository } from "@/features/email-logs/db.repo";
 
 let cachedProductRepo: ProductRepository | null = null;
 let cachedAdminUserRepo: AdminUserRepository | null = null;
@@ -86,6 +104,9 @@ let cachedSupportRequestRepo: SupportRequestRepository | null = null;
 let cachedSystemSettingRepo: SystemSettingRepository | null = null;
 let cachedKeyCheckLogRepo: KeyCheckLogRepository | null = null;
 let cachedIntegrationSyncLogRepo: IntegrationSyncLogRepository | null = null;
+let cachedEmailTemplateRepo: EmailTemplateRepository | null = null;
+let cachedAlertRuleRepo: AlertRuleRepository | null = null;
+let cachedEmailLogRepo: EmailLogRepository | null = null;
 
 export function getProductRepository(): ProductRepository {
   if (cachedProductRepo) return cachedProductRepo;
@@ -207,6 +228,36 @@ export function getIntegrationSyncLogRepository(): IntegrationSyncLogRepository 
   return cachedIntegrationSyncLogRepo;
 }
 
+export function getEmailTemplateRepository(): EmailTemplateRepository {
+  if (cachedEmailTemplateRepo) return cachedEmailTemplateRepo;
+  const env = loadServerEnv();
+  cachedEmailTemplateRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbEmailTemplateRepository()
+      : new MockEmailTemplateRepository();
+  return cachedEmailTemplateRepo;
+}
+
+export function getAlertRuleRepository(): AlertRuleRepository {
+  if (cachedAlertRuleRepo) return cachedAlertRuleRepo;
+  const env = loadServerEnv();
+  cachedAlertRuleRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbAlertRuleRepository()
+      : new MockAlertRuleRepository();
+  return cachedAlertRuleRepo;
+}
+
+export function getEmailLogRepository(): EmailLogRepository {
+  if (cachedEmailLogRepo) return cachedEmailLogRepo;
+  const env = loadServerEnv();
+  cachedEmailLogRepo =
+    env.DATA_SOURCE === "db"
+      ? new DbEmailLogRepository()
+      : new MockEmailLogRepository();
+  return cachedEmailLogRepo;
+}
+
 export function resetRepositoriesForTest(): void {
   cachedProductRepo = null;
   cachedAdminUserRepo = null;
@@ -221,6 +272,9 @@ export function resetRepositoriesForTest(): void {
   cachedSystemSettingRepo = null;
   cachedKeyCheckLogRepo = null;
   cachedIntegrationSyncLogRepo = null;
+  cachedEmailTemplateRepo = null;
+  cachedAlertRuleRepo = null;
+  cachedEmailLogRepo = null;
   resetMockProductsStoreForTest();
   resetMockCustomersStoreForTest();
   resetMockContactsStoreForTest();
@@ -232,4 +286,7 @@ export function resetRepositoriesForTest(): void {
   resetMockSystemSettingsStoreForTest();
   resetMockKeyCheckLogsStoreForTest();
   resetMockIntegrationSyncLogsStoreForTest();
+  resetMockEmailTemplatesStoreForTest();
+  resetMockAlertRulesStoreForTest();
+  resetMockEmailLogsStoreForTest();
 }

@@ -80,6 +80,7 @@ export const DashboardAutomationSummarySchema = z.object({
   vendorApiKeysCount: z.number().int().nonnegative(),
   alertMilestonesDays: z.array(z.number().int()),
   expiringSoonThresholdDays: z.number().int().positive(),
+  failedEmailsCount: z.number().int().nonnegative(),
 });
 
 export const AdminDashboardDataSchema = z.object({

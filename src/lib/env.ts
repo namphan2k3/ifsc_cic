@@ -20,6 +20,15 @@ const EnvSchema = z.object({
   PORTAL_HOSTNAME: z.string().default("qlkh.cic.com.vn"),
   CIC_ERP_API_BASE_URL: z.string().optional(),
   CIC_ERP_READONLY_TOKEN: z.string().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.string().optional(),
+  SMTP_SECURE: z.string().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM_NAME: z.string().optional(),
+  MAIL_FROM_ADDRESS: z.string().optional(),
+  ADMIN_NOTIFICATION_EMAIL: z.string().optional(),
+  EMAIL_TEST_REDIRECT: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;

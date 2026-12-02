@@ -28,6 +28,9 @@ const CRITICAL_APP_ROUTES = [
   "src/app/admin/(protected)/customer-keys/page.tsx",
   "src/app/admin/(protected)/handover-docs/page.tsx",
   "src/app/admin/(protected)/support-requests/page.tsx",
+  "src/app/admin/(protected)/email-templates/page.tsx",
+  "src/app/admin/(protected)/alert-rules/page.tsx",
+  "src/app/admin/(protected)/email-logs/page.tsx",
   "src/app/verify/[code]/page.tsx",
   "src/app/checkin/[token]/page.tsx",
   "src/middleware.ts",
@@ -104,6 +107,18 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/admin/integrations/run-vendor-sync/route.ts",
   "src/app/api/admin/integrations/sync-logs/[id]/route.ts",
   "src/app/api/internal/jobs/sync-vendor-keys/route.ts",
+  "src/app/api/internal/jobs/send-alert-emails/route.ts",
+  "src/app/api/admin/email-templates/route.ts",
+  "src/app/api/admin/email-templates/[id]/route.ts",
+  "src/app/api/admin/email-templates/[id]/reset/route.ts",
+  "src/app/api/admin/email-templates/[id]/send-test/route.ts",
+  "src/app/api/admin/alert-rules/route.ts",
+  "src/app/api/admin/alert-rules/[id]/route.ts",
+  "src/app/api/admin/alert-rules/dry-run/route.ts",
+  "src/app/api/admin/alert-rules/execute/route.ts",
+  "src/app/api/admin/email-logs/route.ts",
+  "src/app/api/admin/email-logs/[id]/resend/route.ts",
+  "src/app/api/admin/email-logs/retry-all-failed/route.ts",
 ];
 
 export async function runLiveHttpSmokeChecks(baseUrl) {

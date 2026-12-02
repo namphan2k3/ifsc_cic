@@ -30,6 +30,15 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-02] – Triển khai Mốc 5.3 (Hệ thống Email Tự Động: 3 Màn hình tách biệt, Digest Engine `Asia/Ho_Chi_Minh`, Nodemailer SMTP chuẩn `cic-web` & Cron `send-alert-emails`)
+- **Phạm vi thay đổi:**
+  - Cài đặt `nodemailer` và xây dựng bộ động cơ Email tại `src/lib/email/` (`cic-email-wrapper.ts` đồng bộ nhận diện thương hiệu CIC, `template-renderer.ts` HTML-escape 100% chống XSS `BR-5.3.5`, `mailer.ts` hỗ trợ `SimulatedMailerAdapter` mặc định & `NodemailerSmtpAdapter` chuẩn `SMTP_HOST/PORT/SECURE/USER/PASS`, hỗ trợ `testRedirectEmail` chặn gửi nhầm khách thật lúc UAT).
+  - Xây dựng 3 thực thể 5 file chuẩn `email-templates` (8 mẫu hệ thống), `alert-rules` (6 mốc `-30, 0, +30, +60` & `+365, +730`, ràng buộc Unique `(ruleType, offsetDays)`), `email-logs` + bảng chống trùng `email_alert_dispatches` (`UNIQUE (licenseKeyId, alertRuleId, targetDate)`, cửa sổ quét bù 3 ngày giờ `Asia/Ho_Chi_Minh` `BR-5.3.2`).
+  - Xây dựng 3 màn hình tách biệt `/admin/email-templates`, `/admin/alert-rules` (có `Dry-Run` & `Gửi ngay`), `/admin/email-logs` (có băng rôn cảnh báo Go-Live khi bật `testRedirectEmail`, xem nội dung trong `<iframe sandbox="" />`, khóa `Resend` cho `portal_auth` `BR-5.3.4`), và Cron Worker `POST /api/internal/jobs/send-alert-emails` (xác thực `CRON_SECRET`, bị chặn `404` trên `PORTAL_HOSTNAME`).
+- **Biến môi trường (`.env.production`):** Bổ sung nhóm biến SMTP tương thích `cic-web` trong `.env.example` & `src/lib/env.ts` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `ADMIN_NOTIFICATION_EMAIL`, `EMAIL_TEST_REDIRECT`) — lưu ý đảm bảo `EMAIL_TEST_REDIRECT` để trống khi Go-Live Production!
+- **Database (`cic_license`):** Sử dụng các bảng `email_templates`, `alert_rules`, `email_logs` đã có trong `0001_init_cic_license_schema.sql` *(bảng `cic_license.email_alert_dispatches` & ràng buộc Unique sẽ bổ sung vào Migration `0004_phase5_automation_and_audit.sql` ở Mốc 5.4A)*.
+- **Kiểm tra sau deploy:** Gọi `POST /api/internal/jobs/send-alert-emails` thiếu token trả `401`, đúng `CRON_SECRET` trả `200`, kiểm tra gửi thử tại `/admin/email-templates`, chạy `Dry-Run` tại `/admin/alert-rules`, và kiểm tra `Resend` / khóa `portal_auth` tại `/admin/email-logs`.
+
 ## [2026-12-02] – Triển khai Mốc 5.2 (Cổng OpenAPI Hãng Tùy Chọn Tắt Mặc Định `BD-18`, Mã hóa AES-256-GCM, `key-check-logs` & Cron Worker Quét Hạn)
 - **Phạm vi thay đổi:**
   - Xây dựng tiện ích mã hóa bí mật `src/lib/crypto-settings.ts` (AES-256-GCM ngẫu nhiên IV 12B + AuthTag 16B, chống ghi đè chuỗi che `••••` `BR-5.2.3`) và xác thực Cron Bearer token theo thời gian hằng `crypto.timingSafeEqual` (`Chốt chặn 10`).

@@ -1,0 +1,53 @@
+[
+  {
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+    "customerId": "33333333-3333-4333-8333-333333333301",
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "alertRuleId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+    "recipientTo": "nam.ph@pctiengiang.vn",
+    "recipientCc": "tuan.lm@cic.com.vn",
+    "subject": "[CIC] Thông báo bản quyền phần mềm Trước khi hết hạn 30 ngày — CÔNG TY ĐIỆN LỰC TIỀN GIANG",
+    "bodyHtml": "<!DOCTYPE html><html lang=\"vi\"><body style=\"font-family:Roboto,Arial,sans-serif;padding:24px;background:#f8fafc;color:#1e293b;\"><div style=\"max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;\"><h2 style=\"margin:0 0 12px;font-size:16px;\">Kính gửi CÔNG TY ĐIỆN LỰC TIỀN GIANG,</h2><p>Đơn vị hiện có <strong>1</strong> bản quyền <strong>Phần mềm SketchUp Studio – 12 tháng</strong> (<code>SKP-2025-STU-22C9-5501</code>) sẽ hết hạn vào ngày <strong>18/12/2026</strong>.</p><p style=\"color:#64748b;font-size:13px;\">Vui lòng liên hệ chuyên viên phụ trách Lê Minh Tuấn (tuan.lm@cic.com.vn) để lên phương án gia hạn kịp thời.</p></div></body></html>",
+    "triggerType": "expiry_digest",
+    "triggerMilestoneDays": -30,
+    "status": "sent",
+    "retryCount": 0,
+    "errorMessage": null,
+    "sentAt": "2026-11-18T00:30:00.000Z",
+    "createdAt": "2026-11-18T00:30:00.000Z"
+  },
+  {
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+    "customerId": "33333333-3333-4333-8333-333333333303",
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "alertRuleId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
+    "recipientTo": "pcbinhthuan@evnspc.vn",
+    "recipientCc": null,
+    "subject": "[CIC] Thông báo bản quyền phần mềm Sau khi quá hạn 30 ngày — CÔNG TY ĐIỆN LỰC BÌNH THUẬN",
+    "bodyHtml": "<!DOCTYPE html><html lang=\"vi\"><body style=\"font-family:Roboto,Arial,sans-serif;padding:24px;background:#f8fafc;color:#1e293b;\"><div style=\"max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;\"><h2 style=\"margin:0 0 12px;font-size:16px;\">Kính gửi CÔNG TY ĐIỆN LỰC BÌNH THUẬN,</h2><p>Bản quyền <strong>ENJI-2025-DEMO-0001</strong> đã quá hạn từ ngày <strong>01/10/2026</strong>.</p></div></body></html>",
+    "triggerType": "expiry_digest",
+    "triggerMilestoneDays": 30,
+    "status": "failed",
+    "retryCount": 1,
+    "errorMessage": "SMTP 421 Temporary connection timeout — cần bấm Gửi lại (Resend).",
+    "sentAt": null,
+    "createdAt": "2026-10-31T00:30:00.000Z"
+  },
+  {
+    "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc03",
+    "customerId": "33333333-3333-4333-8333-333333333301",
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa05",
+    "alertRuleId": null,
+    "recipientTo": "nam.ph@pctiengiang.vn",
+    "recipientCc": null,
+    "subject": "[CIC] Mã xác thực OTP đăng nhập Cổng Khách hàng: ••••••",
+    "bodyHtml": "<!DOCTYPE html><html lang=\"vi\"><body style=\"font-family:Roboto,Arial,sans-serif;padding:24px;background:#f8fafc;color:#1e293b;\"><div style=\"max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;\"><p>Mã xác thực OTP đăng nhập Cổng Khách hàng (hiệu lực 5 phút, chỉ dùng 1 lần).</p></div></body></html>",
+    "triggerType": "portal_auth",
+    "triggerMilestoneDays": null,
+    "status": "failed",
+    "retryCount": 0,
+    "errorMessage": "Hết hạn phiên gửi OTP (tuyệt đối không hỗ trợ Resend).",
+    "sentAt": null,
+    "createdAt": "2026-12-01T08:15:00.000Z"
+  }
+]

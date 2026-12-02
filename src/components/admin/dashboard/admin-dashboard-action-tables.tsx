@@ -310,11 +310,25 @@ export function AdminDashboardActionTables({
                 strokeWidth={1.75}
               />
               <div className="min-w-0">
-                <div className="font-medium text-slate-700">Mốc nhắc hạn chuẩn</div>
-                <div className="truncate text-[11px] text-slate-400 tabular-nums">
-                  {automation.alertMilestonesDays
-                    .map((d) => (d > 0 ? `+${d}d` : `${d}d`))
-                    .join(", ")}
+                <div className="font-medium text-slate-700">
+                  Mốc nhắc hạn ({automation.alertMilestonesDays.map((d) => (d > 0 ? `+${d}d` : `${d}d`)).join(", ")})
+                </div>
+                <div className="truncate text-[11px] tabular-nums">
+                  {automation.failedEmailsCount > 0 ? (
+                    <Link
+                      href="/admin/email-logs?status=failed"
+                      className="font-semibold text-rose-600 hover:underline"
+                    >
+                      {automation.failedEmailsCount} email lỗi cần Resend →
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/admin/email-logs"
+                      className="text-slate-400 hover:text-brand-600"
+                    >
+                      0 email lỗi · Xem lịch sử →
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

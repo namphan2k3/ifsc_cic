@@ -1,0 +1,74 @@
+[
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+    "name": "Nhắc gia hạn trước 30 ngày",
+    "ruleType": "before_or_after_expiry",
+    "offsetDays": -30,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "notifyCustomer": true,
+    "notifySaleOwner": true,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+    "name": "Thông báo đúng ngày hết hạn",
+    "ruleType": "before_or_after_expiry",
+    "offsetDays": 0,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "notifyCustomer": true,
+    "notifySaleOwner": true,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
+    "name": "Nhắc tái ký sau quá hạn 30 ngày",
+    "ruleType": "before_or_after_expiry",
+    "offsetDays": 30,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "notifyCustomer": true,
+    "notifySaleOwner": true,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+    "name": "Nhắc tái ký lần cuối sau quá hạn 60 ngày",
+    "ruleType": "before_or_after_expiry",
+    "offsetDays": 60,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "notifyCustomer": true,
+    "notifySaleOwner": true,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb05",
+    "name": "Chăm sóc định kỳ sau 1 năm (+365 ngày)",
+    "ruleType": "after_activation",
+    "offsetDays": 365,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03",
+    "notifyCustomer": true,
+    "notifySaleOwner": true,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb06",
+    "name": "Chăm sóc định kỳ sau 2 năm (+730 ngày)",
+    "ruleType": "after_activation",
+    "offsetDays": 730,
+    "templateId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03",
+    "notifyCustomer": true,
+    "notifySaleOwner": false,
+    "ccEmails": null,
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  }
+]

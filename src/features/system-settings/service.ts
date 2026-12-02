@@ -5,11 +5,17 @@ import {
   isMaskedSecretPlaceholder,
   maskSecret,
 } from "@/lib/crypto-settings";
+import { loadServerEnv } from "@/lib/env";
 import { getSystemSettingRepository } from "@/lib/repo-factory";
 import type { VendorOpenApiConfig } from "@/lib/integrations/vendor-api";
 import {
+  SmtpStoredConfigSchema,
+  SmtpUpdateInputSchema,
   VendorApiStoredConfigSchema,
   VendorApiUpdateInputSchema,
+  type SmtpPublicConfig,
+  type SmtpRuntimeConfig,
+  type SmtpStoredConfig,
   type VendorApiPublicConfig,
   type VendorApiStoredConfig,
 } from "./schema";
@@ -118,5 +124,94 @@ export const systemSettingsService = {
     );
 
     return this.getPublicVendorApiConfig();
+  },
+
+  async getPublicSmtpConfig(): Promise<SmtpPublicConfig> {
+    const row = await getSystemSettingRepository().findByKey("smtp_config");
+    const parsed = SmtpStoredConfigSchema.safeParse(row?.valueJson ?? {});
+    const stored = parsed.success ? parsed.data : SmtpStoredConfigSchema.parse({});
+    const env = loadServerEnv();
+
+    const effectiveUser = stored.user || env.SMTP_USER || "";
+    const effectivePassSource = stored.passEncrypted || env.SMTP_PASS || "";
+
+    return {
+      mode: stored.mode,
+      host: stored.host || env.SMTP_HOST || "smtp.gmail.com",
+      port: stored.port || Number(env.SMTP_PORT || 465),
+      secure: stored.secure,
+      user: effectiveUser,
+      passMasked: maskSecret(effectivePassSource),
+      hasPassConfigured: Boolean(effectivePassSource),
+      fromName: stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
+      fromAddress: stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
+      adminNotificationEmail:
+        stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
+      testRedirectEmail: stored.testRedirectEmail || env.EMAIL_TEST_REDIRECT || "",
+      updatedBy: row?.updatedBy ?? null,
+      updatedAt: row?.updatedAt ?? null,
+    };
+  },
+
+  async getRuntimeSmtpConfig(): Promise<SmtpRuntimeConfig> {
+    const row = await getSystemSettingRepository().findByKey("smtp_config");
+    const parsed = SmtpStoredConfigSchema.safeParse(row?.valueJson ?? {});
+    const stored = parsed.success ? parsed.data : SmtpStoredConfigSchema.parse({});
+    const env = loadServerEnv();
+
+    const decryptedPass = stored.passEncrypted
+      ? decryptSecret(stored.passEncrypted)
+      : env.SMTP_PASS || "";
+    const envPort = env.SMTP_PORT ? Number(env.SMTP_PORT) : 465;
+
+    return {
+      mode: stored.mode,
+      host: stored.host || env.SMTP_HOST || "smtp.gmail.com",
+      port: stored.port || (Number.isNaN(envPort) ? 465 : envPort),
+      secure: stored.secure,
+      user: stored.user || env.SMTP_USER || "",
+      pass: decryptedPass,
+      fromName: stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
+      fromAddress: stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
+      adminNotificationEmail:
+        stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
+      testRedirectEmail: stored.testRedirectEmail || env.EMAIL_TEST_REDIRECT || "",
+    };
+  },
+
+  async updateSmtpConfig(
+    rawInput: unknown,
+    actorName: string,
+  ): Promise<SmtpPublicConfig> {
+    const parsed = SmtpUpdateInputSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? "Cấu hình SMTP không hợp lệ.");
+    }
+    const input = parsed.data;
+    const row = await getSystemSettingRepository().findByKey("smtp_config");
+    const existingParsed = SmtpStoredConfigSchema.safeParse(row?.valueJson ?? {});
+    const existing = existingParsed.success
+      ? existingParsed.data
+      : SmtpStoredConfigSchema.parse({});
+
+    const nextPassEncrypted = isMaskedSecretPlaceholder(input.pass)
+      ? existing.passEncrypted
+      : encryptSecret(input.pass ?? "");
+
+    const nextStored: SmtpStoredConfig = {
+      mode: input.mode,
+      host: input.host,
+      port: input.port,
+      secure: input.secure,
+      user: input.user,
+      passEncrypted: nextPassEncrypted,
+      fromName: input.fromName,
+      fromAddress: input.fromAddress,
+      adminNotificationEmail: input.adminNotificationEmail,
+      testRedirectEmail: input.testRedirectEmail,
+    };
+
+    await getSystemSettingRepository().upsert("smtp_config", nextStored, actorName);
+    return this.getPublicSmtpConfig();
   },
 };

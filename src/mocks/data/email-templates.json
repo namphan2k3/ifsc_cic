@@ -1,0 +1,90 @@
+[
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+    "code": "EXPIRY_DIGEST_CUSTOMER",
+    "name": "Nhắc hạn / quá hạn bản quyền (Gom theo Khách hàng)",
+    "templateType": "expiry_digest",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Thông báo bản quyền phần mềm {{milestoneLabel}} — {{companyName}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Kính gửi Quý đơn vị {{companyName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">Hệ thống Quản lý Bản quyền CIC trân trọng thông báo đơn vị hiện có <strong>{{totalKeysCount}}</strong> bản quyền phần mềm thuộc mốc <strong>{{milestoneLabel}}</strong> (MST: {{taxCode}}):</p>{{keysTableHtml}}<p style=\"margin:14px 0 12px;color:#334155;\">Quý đơn vị có thể đăng nhập <a href=\"{{portalUrl}}\" style=\"color:#ea580c;font-weight:600;text-decoration:none;\">Cổng Quản lý Bản quyền Khách hàng</a> để kiểm tra chi tiết máy trạm hoặc gửi yêu cầu báo giá gia hạn trực tiếp tới chuyên viên phụ trách <strong>{{saleOwnerName}}</strong> ({{saleOwnerEmail}}).</p><p style=\"margin:0;color:#475569;\">Hotline hỗ trợ kỹ thuật &amp; gia hạn: <strong>{{hotline}}</strong>.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02",
+    "code": "EXPIRY_DIGEST_SALE",
+    "name": "Báo cáo tổng hợp nhắc gia hạn (Gom theo Sale phụ trách)",
+    "templateType": "sale_digest",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC Nội bộ] Danh sách {{totalKeysCount}} bản quyền {{milestoneLabel}} — Phụ trách {{saleOwnerName}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Chào {{saleOwnerName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">Dưới đây là tổng hợp <strong>{{totalKeysCount}}</strong> bản quyền của các khách hàng bạn phụ trách chạm mốc <strong>{{milestoneLabel}}</strong> trong đợt quét hôm nay:</p>{{keysTableHtml}}<p style=\"margin:14px 0 0;color:#475569;\">Vui lòng chủ động liên hệ đầu mối IT / mua sắm của đơn vị để tư vấn kế hoạch gia hạn kịp thời.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03",
+    "code": "POST_ACTIVATION_CARE",
+    "name": "Chăm sóc định kỳ +365 / +730 ngày (Bản quyền vĩnh viễn)",
+    "templateType": "care_milestone",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Chăm sóc định kỳ & tư vấn nâng cấp phiên bản mới — {{companyName}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Kính gửi Quý đơn vị {{companyName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">Cảm ơn Quý đơn vị đã tin tưởng sử dụng bản quyền phần mềm do CIC cung cấp (mốc chăm sóc: <strong>{{milestoneLabel}}</strong>). Danh sách các bản quyền vĩnh viễn đang hoạt động tại đơn vị:</p>{{keysTableHtml}}<p style=\"margin:14px 0 0;color:#334155;\">Nếu Quý đơn vị có nhu cầu kiểm tra bảo trì, đào tạo lại cho kỹ sư mới hoặc nâng cấp lên phiên bản mới nhất, xin liên hệ chuyên viên <strong>{{saleOwnerName}}</strong> hoặc Hotline <strong>{{hotline}}</strong>.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+    "code": "PORTAL_WELCOME",
+    "name": "Cấp tài khoản & Hướng dẫn đăng nhập Cổng Khách hàng",
+    "templateType": "portal_auth",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Chào mừng Quý đơn vị đến với Cổng Quản lý Bản quyền Khách hàng",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Kính gửi {{recipientName}} — {{companyName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">Tài khoản quản trị bản quyền của Quý đơn vị (MST: <strong>{{taxCode}}</strong>) đã được kích hoạt thành công trên Cổng Khách hàng CIC.</p><div style=\"margin:16px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;\"><div style=\"font-size:13px;color:#334155;\">Địa chỉ truy cập: <a href=\"{{portalUrl}}\" style=\"color:#ea580c;font-weight:700;text-decoration:none;\">{{portalUrl}}</a></div><div style=\"font-size:12.5px;color:#64748b;margin-top:6px;\">Quý khách có thể đăng nhập nhanh bằng <strong>Mã xác thực Email OTP 6 chữ số</strong> mà không cần ghi nhớ mật khẩu.</div></div><p style=\"margin:0;color:#475569;\">Mọi thắc mắc xin liên hệ Hotline <strong>{{hotline}}</strong> hoặc {{supportEmail}}.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa05",
+    "code": "PORTAL_OTP",
+    "name": "Mã xác thực đăng nhập 6 chữ số (OTP hiệu lực 5 phút)",
+    "templateType": "portal_auth",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Mã xác thực OTP đăng nhập Cổng Khách hàng: {{otpCode}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Xin chào {{recipientName}},</h2><p style=\"margin:0 0 14px;color:#334155;\">Sử dụng mã xác thực dưới đây để hoàn tất đăng nhập vào Cổng Quản lý Bản quyền Khách hàng CIC:</p><div style=\"text-align:center;margin:18px 0;\"><span style=\"display:inline-block;padding:12px 28px;font-size:28px;font-weight:700;letter-spacing:8px;color:#ea580c;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;\">{{otpCode}}</span></div><p style=\"margin:0;font-size:12.5px;color:#64748b;\">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ dùng 1 lần. Tuyệt đối không chia sẻ mã này cho người khác.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa06",
+    "code": "PORTAL_RESET_PASSWORD",
+    "name": "Liên kết đặt lại mật khẩu 1 lần",
+    "templateType": "portal_auth",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Yêu cầu đặt lại mật khẩu Cổng Khách hàng",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Xin chào {{recipientName}},</h2><p style=\"margin:0 0 14px;color:#334155;\">Hệ thống nhận được yêu cầu đặt lại mật khẩu cho tài khoản Cổng Khách hàng CIC của bạn. Bấm vào nút bên dưới để thiết lập mật khẩu mới (liên kết có hiệu lực trong 30 phút và chỉ dùng 1 lần):</p><div style=\"text-align:center;margin:20px 0;\"><a href=\"{{resetUrl}}\" style=\"display:inline-block;padding:11px 24px;background:#ea580c;color:#ffffff;font-weight:600;border-radius:8px;text-decoration:none;\">Đặt lại mật khẩu ngay</a></div><p style=\"margin:0;font-size:12.5px;color:#64748b;\">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa07",
+    "code": "HANDOVER_DELIVERY",
+    "name": "Bàn giao Bản quyền & Biên bản chuẩn Nghị định 30",
+    "templateType": "handover",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Bàn giao bản quyền phần mềm & Biên bản {{docNumber}} — {{companyName}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Kính gửi Quý đơn vị {{companyName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">CIC trân trọng bàn giao <strong>{{totalKeysCount}}</strong> bản quyền phần mềm kèm Biên bản bàn giao điện tử số <strong>{{docNumber}}</strong> (MST: {{taxCode}}):</p>{{keysTableHtml}}<p style=\"margin:14px 0 8px;color:#334155;\">Tra cứu xác thực văn bản trực tuyến: <a href=\"{{verifyUrl}}\" style=\"color:#0284c7;font-weight:600;text-decoration:none;\">{{verifyUrl}}</a></p><p style=\"margin:0;color:#475569;\">Tải bộ cài đặt gốc &amp; quản lý máy trạm tại: <a href=\"{{portalUrl}}\" style=\"color:#ea580c;font-weight:600;text-decoration:none;\">{{portalUrl}}</a>.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa08",
+    "code": "SUPPORT_REPLY_NOTIFY",
+    "name": "Thông báo phản hồi / hoàn tất Yêu cầu Hỗ trợ",
+    "templateType": "support",
+    "isSystemTemplate": true,
+    "subjectTemplate": "[CIC] Cập nhật yêu cầu hỗ trợ {{ticketCode}}: {{ticketStatusLabel}}",
+    "bodyHtmlTemplate": "<h2 style=\"margin:0 0 12px;font-size:16px;color:#0f172a;\">Kính gửi {{recipientName}} — {{companyName}},</h2><p style=\"margin:0 0 12px;color:#334155;\">Yêu cầu hỗ trợ <strong>{{ticketCode}}</strong> (<em>{{ticketSubject}}</em>) đã được chuyên viên CIC cập nhật trạng thái thành <strong>{{ticketStatusLabel}}</strong>.</p><div style=\"margin:14px 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #ea580c;border-radius:6px;color:#1e293b;\"><strong>Phản hồi từ CIC:</strong><br/>{{adminReply}}</div><p style=\"margin:0;color:#475569;\">Chi tiết yêu cầu được lưu tại <a href=\"{{portalUrl}}/support\" style=\"color:#ea580c;font-weight:600;text-decoration:none;\">Cổng Hỗ trợ Khách hàng</a>.</p>",
+    "isActive": true,
+    "updatedAt": "2026-11-30T08:00:00.000Z"
+  }
+]

@@ -23,6 +23,23 @@ const DEFAULT_SETTINGS: SystemSettingRecord[] = [
     updatedBy: "Hệ thống khởi tạo",
     updatedAt: "2026-11-30T08:00:00.000Z",
   },
+  {
+    key: "smtp_config",
+    valueJson: {
+      mode: "simulated",
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      user: "",
+      passEncrypted: "",
+      fromName: "CIC Technology & Consultancy",
+      fromAddress: "noreply@cic.com.vn",
+      adminNotificationEmail: "info@cic.com.vn",
+      testRedirectEmail: "",
+    },
+    updatedBy: "Hệ thống khởi tạo",
+    updatedAt: "2026-11-30T08:00:00.000Z",
+  },
 ];
 
 const GLOBAL_STORE_KEY = "__CIC_LMS_MOCK_SYSTEM_SETTINGS__";

@@ -63,3 +63,74 @@ export interface VendorApiPublicConfig {
   updatedBy: string | null;
   updatedAt: string | null;
 }
+
+export const SmtpStoredConfigSchema = z.object({
+  mode: z.enum(["simulated", "smtp"]).default("simulated"),
+  host: z.string().default("smtp.gmail.com"),
+  port: z.number().int().min(1).max(65535).default(465),
+  secure: z.boolean().default(true),
+  user: z.string().default(""),
+  passEncrypted: z.string().default(""),
+  fromName: z.string().default("CIC Technology & Consultancy"),
+  fromAddress: z.string().default("noreply@cic.com.vn"),
+  adminNotificationEmail: z.string().default("info@cic.com.vn"),
+  testRedirectEmail: z.string().default(""),
+});
+
+export type SmtpStoredConfig = z.infer<typeof SmtpStoredConfigSchema>;
+
+export const SmtpUpdateInputSchema = z.object({
+  mode: z.enum(["simulated", "smtp"]),
+  host: z.string().trim().min(1, "Vui lòng nhập SMTP Host."),
+  port: z.number().int().min(1).max(65535),
+  secure: z.boolean(),
+  user: z.string().trim().default(""),
+  pass: z.string().optional(),
+  fromName: z.string().trim().min(1, "Vui lòng nhập tên người gửi."),
+  fromAddress: z.string().trim().email("Địa chỉ email gửi không hợp lệ."),
+  adminNotificationEmail: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || z.string().email().safeParse(v).success,
+      "Email thông báo quản trị không hợp lệ.",
+    )
+    .default(""),
+  testRedirectEmail: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || z.string().email().safeParse(v).success,
+      "Email chuyển hướng kiểm thử (Test Redirect) không hợp lệ.",
+    )
+    .default(""),
+});
+
+export interface SmtpPublicConfig {
+  mode: "simulated" | "smtp";
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  passMasked: string;
+  hasPassConfigured: boolean;
+  fromName: string;
+  fromAddress: string;
+  adminNotificationEmail: string;
+  testRedirectEmail: string;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface SmtpRuntimeConfig {
+  mode: "simulated" | "smtp";
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  fromName: string;
+  fromAddress: string;
+  adminNotificationEmail: string;
+  testRedirectEmail: string;
+}

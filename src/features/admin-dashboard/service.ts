@@ -14,6 +14,7 @@ import {
   getAdminUserRepository,
   getCustomerContactRepository,
   getCustomerRepository,
+  getEmailLogRepository,
   getIntegrationSyncLogRepository,
   getKeyPoolRepository,
   getLicenseKeyRepository,
@@ -103,6 +104,7 @@ export const adminDashboardService = {
       allTickets,
       syncLogs,
       vendorConfig,
+      failedEmails,
     ] = await Promise.all([
       getAdminUserRepository().findById(session.sub),
       getCustomerRepository().findAll(),
@@ -113,6 +115,7 @@ export const adminDashboardService = {
       getSupportRequestRepository().findAll(),
       getIntegrationSyncLogRepository().findAll("vendor_multi_sync", 1),
       systemSettingsService.getPublicVendorApiConfig(),
+      getEmailLogRepository().findAll({ status: "failed" }, 200),
     ]);
 
     const actor = {
@@ -381,6 +384,8 @@ export const adminDashboardService = {
         vendorApiKeysCount,
         alertMilestonesDays: [...siteConfig.defaults.expiryAlertMilestonesDays],
         expiringSoonThresholdDays: siteConfig.defaults.expiringSoonThresholdDays,
+        failedEmailsCount: failedEmails.filter((e) => e.triggerType !== "portal_auth")
+          .length,
       },
     };
   },
