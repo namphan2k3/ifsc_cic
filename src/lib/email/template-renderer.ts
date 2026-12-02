@@ -85,10 +85,41 @@ export function getSamplePreviewVariables(): Record<string, string> {
 }
 
 /**
+ * Normalizes & sanitizes Email Template HTML edited via RichTextBox (Tiptap) or raw HTML:
+ * 1. Strips dangerous active tags (`<script>`, `<iframe>`, `<object>`, `<embed>`) and inline `on*=` handlers / `javascript:` URLs.
+ * 2. Restores URL-encoded template variables inside links (`%7B%7BportalUrl%7D%7D` -> `{{portalUrl}}`).
+ * 3. Unwraps `<p>{{keysTableHtml}}</p>` so dynamic server-built `<table>` is never nested inside `<p>` on Gmail/Outlook.
+ */
+export function normalizeEmailTemplateHtml(rawHtml: string): string {
+  let html = rawHtml.trim();
+  if (!html) return "";
+
+  // Strip dangerous script/iframe/object/embed tags and inline JS event handlers
+  html = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(?:iframe|object|embed)\b[^>]*>[\s\S]*?<\/(?:iframe|object|embed)>/gi, "")
+    .replace(/<(?:iframe|object|embed)\b[^>]*\/?>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(['"])\s*javascript:[^'"]*\2/gi, '$1="#"');
+
+  // Restore URL-encoded placeholders produced by rich text link dialogs (`%7B%7Bvar%7D%7D` -> `{{var}}`)
+  html = html.replace(/%7B%7B\s*([a-zA-Z0-9_]+)\s*%7D%7D/gi, "{{$1}}");
+
+  // Unwrap standalone `<p>{{keysTableHtml}}</p>` (invalid nested table in paragraph)
+  html = html.replace(
+    /<p\b[^>]*>\s*(\{\{\s*keysTableHtml\s*\}\})\s*<\/p>/gi,
+    "$1",
+  );
+
+  return html;
+}
+
+/**
  * Interpolates `{{varName}}` safely (`BR-5.3.5`):
  * - Subject is interpolated as plain text (no HTML tags injected).
  * - Body HTML escapes 100% of plain-text tokens via `escapeHtml`; only server-built
  *   `keysTableHtml` is inserted raw.
+ * - Normalizes rich-text HTML quirks (`%7B%7B...%7D%7D`, `<p>{{keysTableHtml}}</p>`).
  * - Wraps body in the official CIC corporate layout unless already a full HTML document.
  */
 export function renderEmailTemplate(
@@ -113,7 +144,9 @@ export function renderEmailTemplate(
     (match, token: string) => (token in merged ? merged[token] ?? "" : match),
   );
 
-  const interpolatedBody = bodyHtmlTemplate.replace(
+  const normalizedBodyTemplate = normalizeEmailTemplateHtml(bodyHtmlTemplate);
+
+  const interpolatedBody = normalizedBodyTemplate.replace(
     /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,
     (match, token: string) => {
       if (!(token in merged)) return match;

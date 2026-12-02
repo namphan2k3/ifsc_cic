@@ -19,6 +19,10 @@ import {
   renderEmailTemplate,
 } from "@/lib/email/template-renderer";
 import type { EmailTemplate } from "@/features/email-templates/schema";
+import {
+  EmailRichTextEditor,
+  type EmailRichTextEditorHandle,
+} from "./email-rich-text-editor";
 
 interface EmailTemplateEditorDrawerProps {
   open: boolean;
@@ -46,7 +50,7 @@ export function EmailTemplateEditorDrawer({
   const [resetOpen, setResetOpen] = React.useState(false);
   const [resetting, setResetting] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const bodyRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const richEditorRef = React.useRef<EmailRichTextEditorHandle | null>(null);
 
   React.useEffect(() => {
     if (!open || !target) return;
@@ -69,20 +73,11 @@ export function EmailTemplateEditorDrawer({
 
   function insertVariable(varKey: string) {
     const token = `{{${varKey}}}`;
-    const el = bodyRef.current;
-    if (!el) {
-      setBodyHtmlTemplate((prev) => `${prev}${token}`);
+    if (richEditorRef.current) {
+      richEditorRef.current.insertVariableToken(token);
       return;
     }
-    const start = el.selectionStart ?? bodyHtmlTemplate.length;
-    const end = el.selectionEnd ?? bodyHtmlTemplate.length;
-    const next =
-      bodyHtmlTemplate.slice(0, start) + token + bodyHtmlTemplate.slice(end);
-    setBodyHtmlTemplate(next);
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start + token.length, start + token.length);
-    });
+    setBodyHtmlTemplate((prev) => `${prev}${token}`);
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -242,7 +237,7 @@ export function EmailTemplateEditorDrawer({
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                Soạn nội dung HTML
+                Soạn nội dung
               </button>
               <button
                 type="button"
@@ -364,17 +359,14 @@ export function EmailTemplateEditorDrawer({
               </div>
 
               <div>
-                <label htmlFor="tpl-body" className="label-cic">
-                  Nội dung thân Email (HTML)
-                </label>
-                <textarea
-                  ref={bodyRef}
-                  id="tpl-body"
-                  rows={11}
-                  required
+                <div className="label-cic inline-flex items-center gap-1">
+                  <span>Nội dung thân Email</span>
+                  <InfoTooltip content="Soạn trực quan như Word. Khung banner cam và thông tin chân trang CIC sẽ tự động bao ngoài khi gửi. Bấm 'Mã HTML' ở góc phải thanh công cụ nếu cần chỉnh mã nguồn." />
+                </div>
+                <EmailRichTextEditor
                   value={bodyHtmlTemplate}
-                  onChange={(e) => setBodyHtmlTemplate(e.target.value)}
-                  className="input-cic min-h-[240px] py-2.5 leading-relaxed"
+                  onChange={setBodyHtmlTemplate}
+                  editorRef={richEditorRef}
                 />
               </div>
             </form>

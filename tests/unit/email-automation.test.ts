@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { renderEmailTemplate } from "@/lib/email/template-renderer";
+import {
+  normalizeEmailTemplateHtml,
+  renderEmailTemplate,
+} from "@/lib/email/template-renderer";
 import { resetRepositoriesForTest } from "@/lib/repo-factory";
 import { systemSettingsService } from "@/features/system-settings/service";
 import { emailTemplatesService } from "@/features/email-templates/service";
@@ -34,6 +37,16 @@ describe("Phase 5.3 — Email Templates, Alert Rules, Digest Engine & Email Logs
     expect(rendered.bodyHtml).not.toContain("<script>");
     expect(rendered.bodyHtml).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; Công ty A");
     expect(rendered.bodyHtml).toContain("<table><tr><td>SAFE</td></tr></table>");
+
+    // RichTextBox normalizer: restores %7B%7B...%7D%7D in href, unwraps <p>{{keysTableHtml}}</p>, strips <script>/on*
+    const normalized = normalizeEmailTemplateHtml(
+      '<p onclick="evil()">Xem tại <a href="%7B%7BportalUrl%7D%7D">Portal</a></p><p>{{keysTableHtml}}</p><script>alert(1)</script>',
+    );
+    expect(normalized).toContain('href="{{portalUrl}}"');
+    expect(normalized).not.toContain("<p>{{keysTableHtml}}</p>");
+    expect(normalized).toContain("{{keysTableHtml}}");
+    expect(normalized).not.toContain("<script>");
+    expect(normalized).not.toContain("onclick=");
   });
 
   it("enforces Unique (ruleType, offsetDays), validates ccEmails, and supports template reset/send-test", async () => {

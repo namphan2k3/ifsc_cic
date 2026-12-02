@@ -1,6 +1,7 @@
 import "server-only";
 import {
   getSamplePreviewVariables,
+  normalizeEmailTemplateHtml,
   renderEmailTemplate,
 } from "@/lib/email/template-renderer";
 import { getEmailTemplateRepository } from "@/lib/repo-factory";
@@ -31,7 +32,13 @@ export const emailTemplatesService = {
         parsed.error.issues[0]?.message ?? "Dữ liệu mẫu email không hợp lệ.",
       );
     }
-    return getEmailTemplateRepository().update(id, parsed.data);
+    const normalizedBody = normalizeEmailTemplateHtml(
+      parsed.data.bodyHtmlTemplate,
+    );
+    return getEmailTemplateRepository().update(id, {
+      ...parsed.data,
+      bodyHtmlTemplate: normalizedBody,
+    });
   },
 
   async resetTemplateToDefault(id: string): Promise<EmailTemplate> {
