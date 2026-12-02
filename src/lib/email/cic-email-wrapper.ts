@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { CIC_EMAIL_HEADER_DATA_URI } from "./cic-email-header-data-uri";
 
 export function escapeHtml(input: unknown): string {
   if (input === null || input === undefined) return "";
@@ -78,7 +79,8 @@ export function buildKeysTableHtml(
 }
 
 /**
- * Corporate CIC HTML Email Layout aligned with `cic-web` brand header & footer.
+ * Corporate CIC HTML Email Layout using the official CIC Technology & Consultancy JSC
+ * orange letterhead header banner (`/images/cic-email-header.png`, 1024x66) & corporate footer.
  */
 export function renderCicEmailWrapper(title: string, contentHtml: string): string {
   const safeTitle = escapeHtml(title);
@@ -96,34 +98,29 @@ export function renderCicEmailWrapper(title: string, contentHtml: string): strin
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${safeTitle}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;line-height:1.6;color:#1e293b;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f1f5f9;padding:24px 12px;">
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;line-height:1.6;color:#1e293b;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f8fafc;padding:20px 12px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:640px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
+        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:640px;background-color:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;">
           <tr>
-            <td style="background:linear-gradient(135deg,#1e3a8a 0%,#0f172a 100%);padding:26px 28px;text-align:center;border-bottom:4px solid #ea580c;">
-              <div style="display:inline-block;padding:6px 14px;background-color:rgba(255,255,255,0.1);border-radius:8px;border:1px solid rgba(255,255,255,0.2);margin-bottom:10px;">
-                <span style="color:#f97316;font-weight:900;font-size:18px;letter-spacing:2px;">CIC</span>
-                <span style="color:#ffffff;font-weight:600;font-size:12px;margin-left:6px;letter-spacing:0.5px;">LICENSE MANAGEMENT</span>
-              </div>
-              <h1 style="color:#ffffff;font-size:16px;font-weight:700;margin:0;letter-spacing:0.2px;">${safeCompanyUpper}</h1>
-              <p style="color:#cbd5e1;font-size:11.5px;margin:4px 0 0;text-transform:uppercase;letter-spacing:0.8px;">Cổng Quản lý Tài sản Bản quyền Phần mềm</p>
+            <td style="padding:0;background-color:#ffffff;line-height:0;font-size:0;">
+              <img src="${CIC_EMAIL_HEADER_DATA_URI}" alt="CIC Technology &amp; Consultancy JSC" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:0;outline:none;text-decoration:none;" />
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 28px 24px;font-size:14px;color:#1e293b;">
+            <td style="padding:24px 30px 26px;font-size:14px;color:#1e293b;background-color:#ffffff;">
               ${contentHtml}
             </td>
           </tr>
           <tr>
-            <td style="background-color:#f8fafc;padding:20px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.65;">
+            <td style="background-color:#f8fafc;padding:18px 30px 20px;border-top:2px solid #f97316;font-size:12px;color:#64748b;line-height:1.65;">
               <strong style="color:#0f172a;font-size:12.5px;">${safeCompanyUpper}</strong><br/>
               Trụ sở: ${safeAddress}<br/>
-              Hotline hỗ trợ: <strong style="color:#ea580c;">${safeHotline}</strong> · Email: <a href="mailto:${safeEmail}" style="color:#0284c7;text-decoration:none;">${safeEmail}</a><br/>
+              Hotline hỗ trợ: <strong style="color:#ea580c;">${safeHotline}</strong> · Email: <a href="mailto:${safeEmail}" style="color:#ea580c;text-decoration:none;">${safeEmail}</a><br/>
               Cổng Khách hàng: <a href="${safePortalUrl}" style="color:#0284c7;text-decoration:none;">${safePortalUrl}</a> · Website: <a href="${safeWebsite}" style="color:#0284c7;text-decoration:none;">${safeWebsite}</a>
-              <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;font-size:11px;color:#94a3b8;text-align:center;">
-                Email được gửi tự động từ Hệ thống Quản lý Bản quyền CIC.
+              <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;font-size:11px;color:#94a3b8;">
+                Email được gửi tự động từ Hệ thống Quản lý Bản quyền Phần mềm CIC.
               </div>
             </td>
           </tr>

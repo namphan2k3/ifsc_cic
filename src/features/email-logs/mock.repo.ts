@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import seedData from "@/mocks/data/email-logs.json";
+import { renderCicEmailWrapper } from "@/lib/email/cic-email-wrapper";
 import {
   EmailAlertDispatchSchema,
   EmailLogSchema,
@@ -19,7 +20,16 @@ const LOGS_STORE_KEY = "__CIC_LMS_MOCK_EMAIL_LOGS__";
 const DISPATCH_STORE_KEY = "__CIC_LMS_MOCK_EMAIL_ALERT_DISPATCHES__";
 
 function parseSeedLogs(): EmailLog[] {
-  return (seedData as unknown[]).map((row) => EmailLogSchema.parse(row));
+  return (seedData as unknown[]).map((row) => {
+    const parsed = EmailLogSchema.parse(row);
+    if (!parsed.bodyHtml.trimStart().startsWith("<!DOCTYPE html>")) {
+      return {
+        ...parsed,
+        bodyHtml: renderCicEmailWrapper(parsed.subject, parsed.bodyHtml),
+      };
+    }
+    return parsed;
+  });
 }
 
 function defaultSeedDispatches(): EmailAlertDispatch[] {

@@ -1,7 +1,13 @@
 import "server-only";
+import path from "node:path";
+import fs from "node:fs";
 import nodemailer from "nodemailer";
 import { systemSettingsService } from "@/features/system-settings/service";
 import type { SmtpRuntimeConfig } from "@/features/system-settings/schema";
+import {
+  CIC_EMAIL_HEADER_CID,
+  CIC_EMAIL_HEADER_DATA_URI,
+} from "./cic-email-header-data-uri";
 
 export interface SendMailInput {
   to: string;
@@ -109,14 +115,40 @@ export const mailerService = {
         socketTimeout: 12_000,
       });
 
+      const headerImgPath = path.join(
+        process.cwd(),
+        "public",
+        "images",
+        "cic-email-header.png",
+      );
+      const usesHeaderBanner =
+        input.bodyHtml.includes(CIC_EMAIL_HEADER_DATA_URI) &&
+        fs.existsSync(headerImgPath);
+      const smtpHtml = usesHeaderBanner
+        ? input.bodyHtml.replaceAll(
+            CIC_EMAIL_HEADER_DATA_URI,
+            `cid:${CIC_EMAIL_HEADER_CID}`,
+          )
+        : input.bodyHtml;
+
       const info = await transporter.sendMail({
         from: `"${config.fromName}" <${config.fromAddress}>`,
         to: effectiveTo,
         cc: effectiveCc ?? undefined,
         subject: effectiveSubject,
-        html: input.bodyHtml,
+        html: smtpHtml,
         text: input.bodyHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
         replyTo: config.adminNotificationEmail || config.fromAddress,
+        attachments: usesHeaderBanner
+          ? [
+              {
+                filename: "cic-email-header.png",
+                path: headerImgPath,
+                cid: CIC_EMAIL_HEADER_CID,
+                contentDisposition: "inline",
+              },
+            ]
+          : undefined,
       });
 
       return {
