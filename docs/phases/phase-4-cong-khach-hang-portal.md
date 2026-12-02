@@ -160,3 +160,17 @@
 - **Mốc 4.2:** Mở `/portal/cic-keys` $\rightarrow$ Xác nhận Key `revoked` ẩn mặc định & bị che `••••` khi lọc xem $\rightarrow$ Bật `Inline Edit` sửa Tên máy/MAC (12 hex tự format `XX-XX-XX-XX-XX-XX`) $\rightarrow$ Xuất CSV, sửa thêm 2 dòng + cố tình sửa cột tên sản phẩm CIC + chèn 1 mã lạ $\rightarrow$ Nhập Preview xác nhận báo đúng dòng lỗi & bỏ qua cột gốc $\rightarrow$ Commit thành công.
 - **Mốc 4.3:** Tạo Link giao máy từ `/portal/cic-keys` $\rightarrow$ Mở `/checkin/[token]` ở trình duyệt ẩn danh (không login) $\rightarrow$ Kiểm tra không lộ dữ liệu người cũ, copy lệnh `hostname & getmac`, gửi khai báo $\rightarrow$ Tải lại link xác nhận đã bị đốt (`410`/thông báo hoàn tất) $\rightarrow$ Quay lại `/portal/cic-keys` & `/admin/customer-keys` thấy ngay tên máy & người dùng vừa khai báo.
 - **Mốc 4.4:** Thêm/Sửa/Xóa phần mềm tự quản lý trên `/portal/internal-keys` (thử nhập 2 máy cùng Volume Key xác nhận cho lưu + cảnh báo nhẹ nếu trùng Tên máy) $\rightarrow$ Gửi ticket `Đổi máy` từ `/portal/support` thấy sẵn `oldPcInfo` + `deactivationNote` $\rightarrow$ Qua `/admin/support-requests` phản hồi & đổi sang `Đã xử lý` $\rightarrow$ Quay lại `/portal/support` thấy phản hồi & bấm `Đóng yêu cầu`.
+
+---
+
+## 7. Lưu Ý Kỹ Thuật Bắt Buộc Ở Tầng Runtime (Next.js App Router, Reverse Proxy & SQL)
+1. **Reverse Proxy đa lớp & RSC Prefetch (`src/middleware.ts`):** Khi đọc `x-forwarded-host`, bắt buộc lấy phần tử đầu tiên **`.split(",")[0].trim()`** trước khi cắt `:port` (xử lý cấu hình Cloudflare $\rightarrow$ Nginx $\rightarrow$ Next.js). Mọi thẻ `<Link>` nội bộ Portal bắt buộc dùng helper `portalHref()` ngay lúc render để Next.js RSC Prefetch không bị dính `308 Redirect`.
+2. **Xóa Cookie an toàn từ Server Layout (`BR-4.1.1`):** Next.js App Router cấm `cookies().delete()` trong Server Component/Layout. Khi `ProtectedPortalLayout` phát hiện tài khoản vừa bị khóa (`!contact.isActive || !contact.canLogin`), bắt buộc `redirect("/api/portal/auth/logout?reason=locked")` (Route Handler hỗ trợ `GET` xóa sạch cookie `cic_lms_portal_session` rồi redirect về trang đăng nhập kèm `?reason=locked`, tránh vòng lặp redirect vô tận).
+3. **Làm sạch toàn bộ 8 cột phân bổ trên `/checkin/[token]` (`BR-4.3.3`):** Câu `UPDATE` nguyên tử khi kỹ sư khai báo thành công set **`customer_note = NULL`** cùng với 6 cột máy/người dùng để không rò rỉ ghi chú cũ sang người mới; sau `POST 200 OK`, client giữ trạng thái *"Hoàn tất khai báo"* ngay tại tab hiện tại (nếu bấm `F5` tải lại thì server trả màn hình hết hiệu lực chung chuẩn `ZERO LEAK`).
+4. **Chống race-condition trùng Ticket ở tầng PostgreSQL (`BR-4.4.3`):** Bổ sung Partial Unique Index trong migration SQL Phase 4 (`cic_license.support_requests`):
+   ```sql
+   CREATE UNIQUE INDEX IF NOT EXISTS uq_active_key_ticket
+   ON cic_license.support_requests (license_key_id, request_type)
+   WHERE license_key_id IS NOT NULL AND status IN ('open', 'processing');
+   ```
+5. **Đối xứng `escapeCsvCell` / `unescapeCsvCell` khi Xuất – Nhập CSV (`BR-4.2.3`):** Khi Xuất CSV thêm `'` trước ô bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r`; khi Nhập ngược file CSV lên lại (`Import Preview`), tự động cắt đúng 01 dấu `'` dẫn đầu khớp `/^'(?=[=+\-@\t\r])/` để dữ liệu không bị tích lũy dấu `'` (`'+84...` $\rightarrow$ `''+84...`).
