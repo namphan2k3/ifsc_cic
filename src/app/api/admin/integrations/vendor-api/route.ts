@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import {
+  requireAdminSession,
+  UnauthorizedAdminError,
+} from "@/lib/auth/admin-session";
+import { systemSettingsService } from "@/features/system-settings/service";
+
+export async function GET(request: Request) {
+  try {
+    await requireAdminSession(request, ["super_admin", "license_operator"]);
+    const config = await systemSettingsService.getPublicGstarCadConfig();
+    return NextResponse.json({ data: config });
+  } catch (err) {
+    if (err instanceof UnauthorizedAdminError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
+    return NextResponse.json(
+      { error: "Không thể tải cấu hình OpenAPI hãng." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const session = await requireAdminSession(request, ["super_admin"]);
+    const body: unknown = await request.json();
+    const updated = await systemSettingsService.updateGstarCadConfig(
+      body,
+      session.fullName,
+    );
+    return NextResponse.json({ data: updated });
+  } catch (err) {
+    if (err instanceof UnauthorizedAdminError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Không thể cập nhật cấu hình OpenAPI hãng.",
+      },
+      { status: 400 },
+    );
+  }
+}

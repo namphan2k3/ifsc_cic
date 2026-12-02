@@ -32,6 +32,7 @@ interface AdminKeyPoolClientProps {
   products: Product[];
   licenseTypeOptions: string[];
   canManage: boolean;
+  vendorApiEnabled?: boolean;
   initialStatusFilter?: KeyPoolStatus | "all";
 }
 
@@ -46,6 +47,7 @@ export function AdminKeyPoolClient({
   products,
   licenseTypeOptions,
   canManage,
+  vendorApiEnabled = true,
   initialStatusFilter = "all",
 }: AdminKeyPoolClientProps) {
   const [items, setItems] = React.useState<KeyPoolListItem[]>(initialItems);
@@ -307,7 +309,8 @@ export function AdminKeyPoolClient({
                       <td className="cic-grid-cell text-right">
                         {canManage ? (
                           <div className="inline-flex items-center gap-1">
-                            {row.item.poolStatus === "in_stock" &&
+                            {vendorApiEnabled &&
+                            row.item.poolStatus === "in_stock" &&
                             row.expiryMode === "vendor_api" ? (
                               <button
                                 type="button"
@@ -381,7 +384,8 @@ export function AdminKeyPoolClient({
                   ) : null}
                   {canManage ? (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {row.item.poolStatus === "in_stock" &&
+                      {vendorApiEnabled &&
+                      row.item.poolStatus === "in_stock" &&
                       row.expiryMode === "vendor_api" ? (
                         <button
                           type="button"

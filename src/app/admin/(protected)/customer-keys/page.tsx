@@ -7,6 +7,7 @@ import { productsService } from "@/features/products/service";
 import { keyPoolService } from "@/features/key-pool/service";
 import { catalogsService } from "@/features/catalogs/service";
 import { customerContactsService } from "@/features/customer-contacts/service";
+import { systemSettingsService } from "@/features/system-settings/service";
 import {
   LicenseVendorStatusEnum,
   type LicenseVendorStatus,
@@ -46,6 +47,7 @@ export default async function AdminCustomerKeysPage({
     inStockPool,
     licenseTypes,
     portalAccounts,
+    vendorConfig,
   ] = await Promise.all([
     licenseKeysService.listCustomerKeys(),
     customersService.listCustomers(),
@@ -54,6 +56,7 @@ export default async function AdminCustomerKeysPage({
     keyPoolService.listKeyPool({ status: "in_stock" }, { maskKeys: !canManage }),
     catalogsService.listCatalogs({ catalogType: "license_type" }),
     customerContactsService.listPortalAccounts(),
+    systemSettingsService.getPublicGstarCadConfig(),
   ]);
 
   return (
@@ -66,6 +69,7 @@ export default async function AdminCustomerKeysPage({
       initialPortalAccounts={portalAccounts}
       licenseTypeOptions={licenseTypes.filter((c) => c.isActive).map((c) => c.name)}
       canManage={canManage}
+      vendorApiEnabled={vendorConfig.enabled}
       initialQuickHandoverOpen={canManage && searchParams?.quickHandover === "1"}
       initialStatusFilter={initialStatusFilter}
       initialSearch={initialSearch}

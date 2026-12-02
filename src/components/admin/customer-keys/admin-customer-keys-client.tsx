@@ -42,6 +42,7 @@ interface AdminCustomerKeysClientProps {
   initialPortalAccounts: PortalAccountListItem[];
   licenseTypeOptions: string[];
   canManage: boolean;
+  vendorApiEnabled?: boolean;
   initialQuickHandoverOpen?: boolean;
   initialStatusFilter?: LicenseVendorStatus | "all";
   initialSearch?: string;
@@ -56,6 +57,7 @@ export function AdminCustomerKeysClient({
   initialPortalAccounts,
   licenseTypeOptions,
   canManage,
+  vendorApiEnabled = true,
   initialQuickHandoverOpen = false,
   initialStatusFilter = "all",
   initialSearch = "",
@@ -471,6 +473,7 @@ export function AdminCustomerKeysClient({
         }}
         target={detailTarget}
         canManage={canManage}
+        vendorApiEnabled={vendorApiEnabled}
         onUpdated={(updated) => {
           setKeys((prev) => prev.map((r) => (r.key.id === updated.key.id ? updated : r)));
           setDetailTarget((prev) => (prev?.key.id === updated.key.id ? updated : prev));

@@ -22,6 +22,7 @@ import { VENDOR_BADGE_CLASS } from "./customer-keys-helpers";
 interface CustomerKeyCheckHistoryTabProps {
   target: LicenseKeyListItem;
   canManage: boolean;
+  vendorApiEnabled?: boolean;
   onUpdated: (updated: LicenseKeyListItem) => void;
 }
 
@@ -77,6 +78,7 @@ function formatTechnicalValue(key: string, value: unknown): string {
 export function CustomerKeyCheckHistoryTab({
   target,
   canManage,
+  vendorApiEnabled = true,
   onUpdated,
 }: CustomerKeyCheckHistoryTabProps) {
   const [logs, setLogs] = React.useState<KeyCheckLog[]>([]);
@@ -87,7 +89,7 @@ export function CustomerKeyCheckHistoryTab({
 
   const isVendorApi = target.expiryMode === "vendor_api";
   const isRevoked = target.key.vendorStatus === "revoked";
-  const canCheckNow = canManage && isVendorApi && !isRevoked;
+  const canCheckNow = canManage && vendorApiEnabled && isVendorApi && !isRevoked;
 
   React.useEffect(() => {
     let cancelled = false;
@@ -215,7 +217,11 @@ export function CustomerKeyCheckHistoryTab({
           </div>
         </div>
 
-        {!isVendorApi ? (
+        {!vendorApiEnabled ? (
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+            Tích hợp OpenAPI hãng hiện đang <strong>Tắt</strong> trong Kết nối &amp; Cấu hình. Hệ thống đang vận hành hoàn toàn độc lập theo ngày hạn nội bộ.
+          </div>
+        ) : !isVendorApi ? (
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
             Sản phẩm này dùng cơ chế tính hạn nội bộ (không kết nối OpenAPI hãng).
           </div>

@@ -24,8 +24,9 @@ Việc đồng bộ với `CIC ERP` sẽ được thực hiện ở giai đoạn
 
 ## 2. Tích Hợp Kiểm Tra Hạn Bản Quyền Đa Hãng (Chạy Ngay Từ Giai Đoạn Đầu)
 
-### 2.1. Nhóm 1 – Tích hợp OpenAPI GstarCAD / enjiCAD (`expiry_mode = 'vendor_api'`)
-- **Endpoints của hãng**:
+### 2.1. Nhóm 1 – Tích hợp OpenAPI Hãng (Tùy chọn Bật/Tắt – `expiry_mode = 'vendor_api'`)
+- **Công tắc Bật/Tắt độc lập (`BD-18`)**: Lưu tại `cic_license.system_settings` (`vendor_gstarcad_config.enabled`). Nếu công ty không còn phân phối GstarCAD hoặc không dùng bất kỳ OpenAPI hãng nào, chỉ cần gạt **Tắt (`enabled = false`)** tại `/admin/integrations`: hệ thống tự động ẩn các nút gọi API hãng trên UI, bỏ qua Pha A trong Cron Worker và vẫn chạy trọn vẹn Pha B (tính hạn theo ngày nội bộ + nhắc hạn Email).
+- **Endpoints của hãng (khi bật cho GstarCAD / enjiCAD)**:
   - Lấy khóa công khai RSA: `https://openapi.gstarcad.net/openapi/v1/sn/clientrsa`
   - Truy vấn thông tin Serial Key: `https://openapi.gstarcad.net/openapi/v1/sn/query`
 - **Thông tin cấu hình**: `accessKeyId` và `accessKeySecret` (mã hóa AES-256-GCM trong `system_settings`).

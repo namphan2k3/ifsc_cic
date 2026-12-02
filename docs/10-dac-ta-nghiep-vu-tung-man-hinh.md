@@ -1,7 +1,7 @@
 # 10. Tổng Hợp Quyết Định Nghiệp Vụ (BA Master Hub) & Mục Lục Đặc Tả Từng Phase
 
 > [!IMPORTANT]
-> **Mục đích tài liệu:** Đây là tài liệu BA gốc lưu trữ **Sổ Quyết Định Nghiệp Vụ dùng chung (`BD-01` → `BD-17`)**, **Sổ Hạng Mục Đã Bỏ (tránh hiểu nhầm/làm lại)** và **điều hướng sang tài liệu đặc tả riêng của từng Phase**. Mọi tên trường tham chiếu 1–1 theo `docs/02-data-model.md` và `supabase/migrations/0001_init_cic_license_schema.sql`.
+> **Mục đích tài liệu:** Đây là tài liệu BA gốc lưu trữ **Sổ Quyết Định Nghiệp Vụ dùng chung (`BD-01` → `BD-18`)**, **Sổ Hạng Mục Đã Bỏ (tránh hiểu nhầm/làm lại)** và **điều hướng sang tài liệu đặc tả riêng của từng Phase**. Mọi tên trường tham chiếu 1–1 theo `docs/02-data-model.md` và `supabase/migrations/0001_init_cic_license_schema.sql`.
 
 ---
 
@@ -35,6 +35,7 @@
 | **`BD-13`** | **Định dạng xuất Văn bản NĐ 30** | Ưu tiên xuất **file Word `.docx` chuẩn A4 Nghị định 30** (để nhân sự dễ chỉnh câu chữ nếu chủ đầu tư yêu cầu sửa nhỏ trước khi đóng dấu) kết hợp **bản xem trước & In/Lưu PDF trực tiếp từ trình duyệt (`@page` chuẩn lề NĐ30, `Times New Roman`, đen tuyền)** — gọn, nhanh, không vỡ font tiếng Việt. |
 | **`BD-14`** | **Bỏ phân hệ Báo cáo thừa** | Không làm phân hệ Báo cáo tổng hợp PDF riêng (web cũ không dùng); mọi nhu cầu trích xuất số liệu dùng nút **Xuất Excel/CSV 1 chạm** ngay trên từng màn hình danh sách. |
 | **`BD-17`** | **Chuyển Font UI thống nhất sang `Roboto` (`02/12/2026`)** | Toàn bộ giao diện Web (Admin, Portal, Login, `/verify`, `/checkin`, bảng `.cic-grid-*`, KPI, mã Key/MST/MAC/HĐ) sử dụng **duy nhất 01 font `Roboto` (`--font-roboto`, `weight: 400/500/700`, `subsets: latin + vietnamese`, kèm `tabular-nums`)** thay cho `Inter`; cấm `font-mono`/`font-display`. Riêng biểu mẫu hành chính A4 chuẩn Nghị định 30/2020/NĐ-CP (`.nd30-sheet` & xuất `.docx`) vẫn giữ nguyên `Times New Roman`. |
+| **`BD-18`** | **Chế độ Vận hành Độc lập Không Cần API Hãng (Công tắc Bật/Tắt OpenAPI)** | Mọi tích hợp OpenAPI hãng (`vendor_gstarcad_config.enabled`) và CIC ERP đều là **tùy chọn có công tắc Bật/Tắt tập trung** tại `/admin/integrations` (`GET/PATCH /api/admin/integrations/vendor-api`). Trường hợp doanh nghiệp **không còn phân phối GstarCAD hoặc không có bất kỳ API hãng nào**: khi tắt công tắc (`enabled = false`), hệ thống tự động ẩn nút *Kiểm tra hãng* ở `/admin/key-pool`, khóa gọn nút kiểm tra ở Tab Lịch sử `/admin/customer-keys`, Dashboard hiển thị *Tính hạn nội bộ (OpenAPI hãng: Tắt)*, còn Worker định kỳ tự động bỏ qua Pha A và **vẫn chạy Pha B** tính hạn `Đang hiệu lực → Sắp hết hạn → Đã hết hạn` + gửi Email nhắc hạn bình thường. |
 
 ---
 

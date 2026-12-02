@@ -75,6 +75,7 @@ export const DashboardOpenTicketRowSchema = z.object({
 });
 
 export const DashboardAutomationSummarySchema = z.object({
+  vendorApiEnabled: z.boolean(),
   lastVendorCheckAt: z.string().nullable(),
   vendorApiKeysCount: z.number().int().nonnegative(),
   alertMilestonesDays: z.array(z.number().int()),

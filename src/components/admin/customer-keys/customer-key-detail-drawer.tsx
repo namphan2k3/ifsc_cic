@@ -25,6 +25,7 @@ interface CustomerKeyDetailDrawerProps {
   onOpenChange: (open: boolean) => void;
   target: LicenseKeyListItem | null;
   canManage: boolean;
+  vendorApiEnabled?: boolean;
   onUpdated: (updated: LicenseKeyListItem) => void;
   onRevoked: (updated: LicenseKeyListItem, returnedToPool: boolean) => void;
 }
@@ -34,6 +35,7 @@ export function CustomerKeyDetailDrawer({
   onOpenChange,
   target,
   canManage,
+  vendorApiEnabled = true,
   onUpdated,
   onRevoked,
 }: CustomerKeyDetailDrawerProps) {
@@ -383,6 +385,7 @@ export function CustomerKeyDetailDrawer({
           <CustomerKeyCheckHistoryTab
             target={target}
             canManage={canManage}
+            vendorApiEnabled={vendorApiEnabled}
             onUpdated={onUpdated}
           />
         ) : null}

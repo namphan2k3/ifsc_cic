@@ -20,6 +20,7 @@ import {
   getProductRepository,
   getSupportRequestRepository,
 } from "@/lib/repo-factory";
+import { systemSettingsService } from "@/features/system-settings/service";
 import type {
   AdminDashboardData,
   DashboardExpiringKeyRow,
@@ -92,17 +93,27 @@ export const adminDashboardService = {
     now: Date = new Date(),
   ): Promise<AdminDashboardData> {
     const profile = resolveAdminPermissionProfile(session.role);
-    const [adminUser, customers, contacts, allKeys, products, poolItems, allTickets, syncLogs] =
-      await Promise.all([
-        getAdminUserRepository().findById(session.sub),
-        getCustomerRepository().findAll(),
-        getCustomerContactRepository().findAll(),
-        getLicenseKeyRepository().findAll(),
-        getProductRepository().findAll(),
-        getKeyPoolRepository().findAll(),
-        getSupportRequestRepository().findAll(),
-        getIntegrationSyncLogRepository().findAll("vendor_multi_sync", 1),
-      ]);
+    const [
+      adminUser,
+      customers,
+      contacts,
+      allKeys,
+      products,
+      poolItems,
+      allTickets,
+      syncLogs,
+      vendorConfig,
+    ] = await Promise.all([
+      getAdminUserRepository().findById(session.sub),
+      getCustomerRepository().findAll(),
+      getCustomerContactRepository().findAll(),
+      getLicenseKeyRepository().findAll(),
+      getProductRepository().findAll(),
+      getKeyPoolRepository().findAll(),
+      getSupportRequestRepository().findAll(),
+      getIntegrationSyncLogRepository().findAll("vendor_multi_sync", 1),
+      systemSettingsService.getPublicGstarCadConfig(),
+    ]);
 
     const actor = {
       email: adminUser?.email ?? null,
@@ -365,6 +376,7 @@ export const adminDashboardService = {
       expiringKeys: expiringCandidates.slice(0, MAX_EXPIRING_ROWS),
       openTickets: openTicketRows.slice(0, MAX_OPEN_TICKETS),
       automation: {
+        vendorApiEnabled: vendorConfig.enabled,
         lastVendorCheckAt,
         vendorApiKeysCount,
         alertMilestonesDays: [...siteConfig.defaults.expiryAlertMilestonesDays],

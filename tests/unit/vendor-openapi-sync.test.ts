@@ -193,4 +193,35 @@ describe("Phase 5.2 — Vendor OpenAPI, AES-256-GCM Settings & Multi-Vendor Sync
     const mwRes = middleware(portalCronReq);
     expect(mwRes.status).toBe(404);
   });
+
+  it("operates cleanly in no-vendor-API standalone mode when vendor_gstarcad_config.enabled is false (BD-18)", async () => {
+    // Turn OFF vendor OpenAPI integration completely
+    const updated = await systemSettingsService.updateGstarCadConfig(
+      {
+        enabled: false,
+        mode: "sandbox",
+        baseUrl: "https://openapi.gstarcad.net",
+      },
+      "Phạm Quốc Hưng",
+    );
+    expect(updated.enabled).toBe(false);
+
+    // 1. Manual vendor check endpoints cleanly reject with 400 Bad Request
+    await expect(
+      keyCheckLogsService.checkSingleCustomerKey(ENJI_KEY_ACTIVE, "Admin"),
+    ).rejects.toBeInstanceOf(VendorCheckBadRequestError);
+
+    await expect(
+      keyCheckLogsService.checkSinglePoolKey(POOL_ENJI_STOCK),
+    ).rejects.toBeInstanceOf(VendorCheckBadRequestError);
+
+    // 2. Scheduled Cron Worker skips Phase A (0 vendor API calls) and STILL succeeds Phase B (fixed_months expiry sync)
+    const syncRes = await integrationSyncLogsService.runVendorSyncSync({
+      syncMode: "scheduled",
+      triggeredBy: "Cron Standalone Mode",
+    });
+    expect(syncRes.status).toBe("success");
+    expect(Number(syncRes.errorDetails?.vendorApiChecked ?? -1)).toBe(0);
+    expect(Number(syncRes.errorDetails?.fixedMonthsSynced ?? 0)).toBeGreaterThanOrEqual(2);
+  });
 });

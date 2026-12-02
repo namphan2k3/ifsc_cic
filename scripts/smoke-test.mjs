@@ -100,6 +100,7 @@ const CRITICAL_API_ROUTES = [
   "src/app/api/admin/customer-keys/[id]/check-logs/route.ts",
   "src/app/api/admin/customer-keys/[id]/check-vendor/route.ts",
   "src/app/api/admin/key-pool/[id]/check-vendor/route.ts",
+  "src/app/api/admin/integrations/vendor-api/route.ts",
   "src/app/api/admin/integrations/run-vendor-sync/route.ts",
   "src/app/api/admin/integrations/sync-logs/[id]/route.ts",
   "src/app/api/internal/jobs/sync-vendor-keys/route.ts",

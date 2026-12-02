@@ -295,7 +295,9 @@ export function AdminDashboardActionTables({
               />
               <div className="min-w-0">
                 <div className="font-medium text-slate-700">
-                  Đồng bộ OpenAPI ({automation.vendorApiKeysCount} key)
+                  {automation.vendorApiEnabled
+                    ? `Đồng bộ OpenAPI (${automation.vendorApiKeysCount} key)`
+                    : "Tính hạn nội bộ (OpenAPI hãng: Tắt)"}
                 </div>
                 <div className="truncate text-[11px] text-slate-400 tabular-nums">
                   {formatDateTimeShort(automation.lastVendorCheckAt)}
