@@ -92,7 +92,7 @@ export function AdminDashboardKpiSection({
         {/* 1. Key CIC đang hiệu lực */}
         <Link
           href="/admin/customer-keys"
-          className="cic-kpi-card-interactive cic-kpi-glow-orange"
+          className="group cic-kpi-card-interactive cic-kpi-glow-orange"
           data-testid="kpi-active-keys"
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -124,7 +124,7 @@ export function AdminDashboardKpiSection({
         {/* 2. Sắp hết hạn <= 30 ngày */}
         <Link
           href="/admin/customer-keys?status=expiring_soon"
-          className="cic-kpi-card-interactive cic-kpi-glow-amber"
+          className="group cic-kpi-card-interactive cic-kpi-glow-amber"
           data-testid="kpi-expiring-soon"
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -157,7 +157,7 @@ export function AdminDashboardKpiSection({
         {kpis.canNavigateKeyPool ? (
           <Link
             href="/admin/key-pool?status=in_stock"
-            className="cic-kpi-card-interactive cic-kpi-glow-indigo"
+            className="group cic-kpi-card-interactive cic-kpi-glow-indigo"
             data-testid="kpi-key-pool"
           >
             {poolCardInner}
@@ -174,7 +174,7 @@ export function AdminDashboardKpiSection({
         {/* 4. Yêu cầu hỗ trợ đang mở */}
         <Link
           href="/admin/support-requests?status=open"
-          className="cic-kpi-card-interactive cic-kpi-glow-rose"
+          className="group cic-kpi-card-interactive cic-kpi-glow-rose"
           data-testid="kpi-open-support"
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -206,7 +206,7 @@ export function AdminDashboardKpiSection({
         {/* 5. Khách hàng đang hoạt động */}
         <Link
           href="/admin/customers"
-          className="cic-kpi-card-interactive cic-kpi-glow-emerald sm:col-span-2 lg:col-span-1"
+          className="group cic-kpi-card-interactive cic-kpi-glow-emerald sm:col-span-2 lg:col-span-1"
           data-testid="kpi-customers"
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
