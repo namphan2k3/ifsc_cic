@@ -4,6 +4,48 @@ import {
   type LicenseKeyListItem,
   type LicenseVendorStatus,
 } from "@/features/license-keys/schema";
+import type { ContractListItem } from "@/features/contracts/schema";
+import type { Customer } from "@/features/customers/schema";
+import type { KeyPoolListItem } from "@/features/key-pool/schema";
+import type { PortalAccountListItem } from "@/features/customer-contacts/schema";
+
+export interface RelatedCustomerKeysData {
+  inStockPool?: KeyPoolListItem[];
+  contracts?: ContractListItem[];
+  customers?: Customer[];
+  portalAccounts?: PortalAccountListItem[];
+}
+
+export async function fetchCustomerKeysRelatedData(): Promise<RelatedCustomerKeysData> {
+  const result: RelatedCustomerKeysData = {};
+  try {
+    const [poolRes, contractsRes, customersRes, portalRes] = await Promise.all([
+      fetch("/api/admin/key-pool?status=in_stock"),
+      fetch("/api/admin/contracts"),
+      fetch("/api/admin/customers"),
+      fetch("/api/admin/portal-accounts"),
+    ]);
+    if (poolRes.ok) {
+      const json = (await poolRes.json()) as { data?: KeyPoolListItem[] };
+      if (json.data) result.inStockPool = json.data;
+    }
+    if (contractsRes.ok) {
+      const json = (await contractsRes.json()) as { data?: ContractListItem[] };
+      if (json.data) result.contracts = json.data;
+    }
+    if (customersRes.ok) {
+      const json = (await customersRes.json()) as { data?: Customer[] };
+      if (json.data) result.customers = json.data;
+    }
+    if (portalRes.ok) {
+      const json = (await portalRes.json()) as { data?: PortalAccountListItem[] };
+      if (json.data) result.portalAccounts = json.data;
+    }
+  } catch {
+    // Non-blocking background sync
+  }
+  return result;
+}
 
 export const VENDOR_BADGE_CLASS: Record<LicenseVendorStatus, string> = {
   initialized: "bg-sky-50 text-sky-700",

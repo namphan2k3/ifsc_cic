@@ -28,7 +28,7 @@ const VENDOR_API_KEY_REVOKED = "66666666-6666-4666-8666-666666666607";
 const FIXED_MONTHS_KEY = "66666666-6666-4666-8666-666666666601";
 const INTERNAL_KEY = "66666666-6666-4666-8666-666666666608";
 const POOL_VENDOR_API_STOCK = "55555555-5555-4555-8555-555555555501";
-const POOL_FIXED_MONTHS_STOCK = "55555555-5555-4555-8555-555555555504";
+const POOL_PERPETUAL_STOCK = "55555555-5555-4555-8555-555555555504";
 
 describe("Phase 5.2 — Optional Vendor OpenAPI, AES-256-GCM Settings & Standalone Sync Worker", () => {
   beforeEach(() => {
@@ -137,7 +137,7 @@ describe("Phase 5.2 — Optional Vendor OpenAPI, AES-256-GCM Settings & Standalo
     expect(poolResult.vendorStatus).toBe("initialized");
 
     await expect(
-      keyCheckLogsService.checkSinglePoolKey(POOL_FIXED_MONTHS_STOCK),
+      keyCheckLogsService.checkSinglePoolKey(POOL_PERPETUAL_STOCK),
     ).rejects.toBeInstanceOf(VendorCheckBadRequestError);
   });
 

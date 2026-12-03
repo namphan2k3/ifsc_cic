@@ -17,6 +17,7 @@ const CONTRACT_BT = "55555555-5555-4555-8555-555555555503";
 const CONTRACT_ITEM_BT = "55555555-5555-4555-8555-555555555603"; // qty 5, issued 0 (SKETCHUP 12M v2026)
 const PRODUCT_ENJICAD = "11111111-1111-4111-8111-111111111101";
 const PRODUCT_SKETCHUP = "11111111-1111-4111-8111-111111111102";
+const PRODUCT_PLAXIS = "11111111-1111-4111-8111-111111111103";
 
 describe("License Keys service & Mốc 3.2 business rules", () => {
   beforeEach(() => {
@@ -30,39 +31,56 @@ describe("License Keys service & Mốc 3.2 business rules", () => {
     expect(addMonthsClampedDateOnly("2026-11-26", 12)).toBe("2027-11-26");
   });
 
-  it("withdraws FIFO from key_pool, calculates clamped 12-month expiry, and increments exact contract_item_id issuedCount (BR-3.2.1..3.2.3)", async () => {
-    const issued = await licenseKeysService.issueCustomerKeys(
+  it("supports direct Back-to-Back subscription assignment with clamped 12-month expiry AND FIFO perpetual withdrawal from key_pool (BR-3.2.1..3.2.3)", async () => {
+    // 1. Back-to-Back direct assignment for subscription SketchUp 12M (no key_pool needed)
+    const directIssued = await licenseKeysService.issueCustomerKeys(
       {
-        sourceMode: "fifo_pool",
+        sourceMode: "manual_paste",
         customerId: CUSTOMER_PC_BT,
         contractId: CONTRACT_BT,
         contractItemId: CONTRACT_ITEM_BT,
         productId: PRODUCT_SKETCHUP,
         version: "2026",
-        quantity: 1,
+        rawText: "SKP-2026-DIRECT-0001",
         issuedAt: "2026-01-31",
-        adminNote: "Cấp đợt 1 từ kho FIFO",
+        adminNote: "Cấp thẳng key thuê bao hãng gửi theo đơn",
       },
       "Phạm Quốc Hưng",
     );
 
-    expect(issued).toHaveLength(1);
-    const created = issued[0];
-    expect(created?.key.keyCode).toBe("SKP-2026-STU-44B8-1001");
-    expect(created?.key.expiredAt?.slice(0, 10)).toBe("2027-01-31");
-    expect(created?.canReturnToPool).toBe(true);
+    expect(directIssued).toHaveLength(1);
+    expect(directIssued[0]?.key.keyCode).toBe("SKP-2026-DIRECT-0001");
+    expect(directIssued[0]?.key.expiredAt?.slice(0, 10)).toBe("2027-01-31");
 
     // Contract item issuedCount incremented 0 -> 1
     const contract = await getContractRepository().findById(CONTRACT_BT);
     const item = contract?.items.find((i) => i.id === CONTRACT_ITEM_BT);
     expect(item?.issuedCount).toBe(1);
 
+    // 2. FIFO stock pool withdrawal for Perpetual Plaxis 2D
+    const fifoIssued = await licenseKeysService.issueCustomerKeys(
+      {
+        sourceMode: "fifo_pool",
+        customerId: CUSTOMER_PC_TG,
+        contractId: null,
+        productId: PRODUCT_PLAXIS,
+        version: "2025",
+        quantity: 1,
+        issuedAt: "2026-12-01",
+        adminNote: "Xuất FIFO Plaxis 2D Vĩnh viễn từ kho dự trữ",
+      },
+      "Phạm Quốc Hưng",
+    );
+    expect(fifoIssued).toHaveLength(1);
+    expect(fifoIssued[0]?.key.keyCode).toBe("PLX-2025-2D-88E1-3004");
+    expect(fifoIssued[0]?.canReturnToPool).toBe(true);
+
     // Pool row marked allocated with license key ID
     const poolRow = await getKeyPoolRepository().findById(
       "55555555-5555-4555-8555-555555555504",
     );
     expect(poolRow?.poolStatus).toBe("allocated");
-    expect(poolRow?.allocatedLicenseKeyId).toBe(created?.key.id);
+    expect(poolRow?.allocatedLicenseKeyId).toBe(fifoIssued[0]?.key.id);
   });
 
   it("enforces mandatory adminNote when over-issuing contract SKU quantity (BD-02) and when issuing Demo key without contract (BR-3.2.6)", async () => {
@@ -113,36 +131,57 @@ describe("License Keys service & Mốc 3.2 business rules", () => {
     ).rejects.toThrow("không gắn Hợp đồng");
   });
 
-  it("revokes unactivated pool key, burns checkinTokenHash, decrements issuedCount, returns to pool (BD-10), and allows re-issuing to another customer (BR-3.2.4)", async () => {
-    const keyId = "66666666-6666-4666-8666-666666666601"; // SKP-2026-STU-44B8-1002 (initialized, has checkinTokenHash, from pool 5555...5505)
-    const beforeRaw = await getLicenseKeyRepository().findById(keyId);
+  it("revokes direct key (burns checkinTokenHash & decrements issuedCount) AND revokes unactivated pool key returning to pool (BD-10) for re-issue (BR-3.2.4)", async () => {
+    // 1. Direct Back-to-Back SketchUp key revoke burns checkinTokenHash & decrements issuedCount
+    const directKeyId = "66666666-6666-4666-8666-666666666601";
+    const beforeRaw = await getLicenseKeyRepository().findById(directKeyId);
     expect(beforeRaw?.checkinTokenHash).toBe("demo-hash-active-checkin-01");
 
-    const revoked = await licenseKeysService.revokeCustomerKey(
-      keyId,
+    const revokedDirect = await licenseKeysService.revokeCustomerKey(
+      directKeyId,
       {
-        reason: "Cấp nhầm hợp đồng, thu hồi trả về kho",
-        returnToPool: true,
+        reason: "Cấp nhầm hợp đồng, thu hồi hủy mã",
+        returnToPool: false,
       },
       "Phạm Quốc Hưng",
     );
-
-    expect(revoked.returnedToPool).toBe(true);
-    expect(revoked.item.key.vendorStatus).toBe("revoked");
-    expect(revoked.item.key.adminNote).toContain("Cấp nhầm hợp đồng");
-
-    // Verify checkinTokenHash was burned (`BR-3.2.5`)
-    const afterRaw = await getLicenseKeyRepository().findById(keyId);
+    expect(revokedDirect.returnedToPool).toBe(false);
+    expect(revokedDirect.item.key.vendorStatus).toBe("revoked");
+    const afterRaw = await getLicenseKeyRepository().findById(directKeyId);
     expect(afterRaw?.checkinTokenHash).toBeNull();
 
-    // Verify contract issuedCount decremented 2 -> 1 on SKETCHUP contract item
     const contract = await getContractRepository().findById(CONTRACT_TG);
     const item = contract?.items.find((i) => i.id === CONTRACT_ITEM_TG_SKP);
     expect(item?.issuedCount).toBe(1);
 
-    // Verify pool row returned to in_stock and can be re-issued to Customer B without Unique error!
+    // 2. Perpetual pool key FIFO -> revoke with returnToPool -> re-issue to Customer B without Unique error!
+    const issuedFromPool = await licenseKeysService.issueCustomerKeys(
+      {
+        sourceMode: "fifo_pool",
+        customerId: CUSTOMER_PC_TG,
+        contractId: null,
+        productId: PRODUCT_PLAXIS,
+        version: "2025",
+        quantity: 1,
+        adminNote: "Cấp tạm Plaxis 2D Vĩnh viễn từ kho",
+      },
+      "Phạm Quốc Hưng",
+    );
+    const poolKeyId = issuedFromPool[0]!.key.id;
+    expect(issuedFromPool[0]?.key.keyCode).toBe("PLX-2025-2D-88E1-3004");
+
+    const revokedPool = await licenseKeysService.revokeCustomerKey(
+      poolKeyId,
+      {
+        reason: "Khách đổi phương án, thu hồi trả về kho",
+        returnToPool: true,
+      },
+      "Phạm Quốc Hưng",
+    );
+    expect(revokedPool.returnedToPool).toBe(true);
+
     const poolRow = await getKeyPoolRepository().findById(
-      "55555555-5555-4555-8555-555555555505",
+      "55555555-5555-4555-8555-555555555504",
     );
     expect(poolRow?.poolStatus).toBe("in_stock");
 
@@ -150,17 +189,16 @@ describe("License Keys service & Mốc 3.2 business rules", () => {
       {
         sourceMode: "fifo_pool",
         customerId: CUSTOMER_PC_BT,
-        contractId: CONTRACT_BT,
-        contractItemId: CONTRACT_ITEM_BT,
-        productId: PRODUCT_SKETCHUP,
-        version: "2026",
+        contractId: null,
+        productId: PRODUCT_PLAXIS,
+        version: "2025",
         quantity: 1,
-        adminNote: "Cấp lại mã đã thu hồi trả kho cho khách mới",
+        adminNote: "Cấp lại mã Vĩnh viễn đã thu hồi trả kho cho khách mới",
       },
       "Phạm Quốc Hưng",
     );
     expect(reissued).toHaveLength(1);
-    expect(reissued[0]?.key.keyCode).toBe("SKP-2026-STU-44B8-1002");
+    expect(reissued[0]?.key.keyCode).toBe("PLX-2025-2D-88E1-3004");
   });
 
   it("forbids returning an already-activated key to pool (BD-10)", async () => {

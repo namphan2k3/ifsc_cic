@@ -3,7 +3,6 @@ import {
   getCustomerContactRepository,
   getCustomerRepository,
   getContractRepository,
-  getKeyPoolRepository,
   resetRepositoriesForTest,
 } from "@/lib/repo-factory";
 import { quickHandoverService } from "@/features/quick-handover/service";
@@ -24,18 +23,13 @@ describe("1-Click Smart Handover Wizard Service (Mốc 3.3)", () => {
     resetRepositoriesForTest();
   });
 
-  it("withdraws FIFO keys for existing customer + contract, preserves existing Portal password (BR-3.3.2), and issues BBBG-CIC", async () => {
+  it("hands over Back-to-Back SketchUp keys directly for existing customer + contract, preserves existing Portal password (BR-3.3.2), and issues BBBG-CIC", async () => {
     // Capture passwordHash BEFORE quick handover
     const beforeCandidates = await getCustomerContactRepository().findLoginCandidatesByEmail(
       "it.group@evnspc.vn",
     );
     const beforeHash = beforeCandidates[0]?.passwordHash;
     expect(beforeHash).toBeTruthy();
-
-    const poolBefore = await getKeyPoolRepository().findAll({
-      productId: PRODUCT_SKETCHUP,
-      status: "in_stock",
-    });
 
     const res = await quickHandoverService.execute(
       {
@@ -46,8 +40,8 @@ describe("1-Click Smart Handover Wizard Service (Mốc 3.3)", () => {
         contractItemId: CONTRACT_ITEM_BT,
         productId: PRODUCT_SKETCHUP,
         version: "2026",
-        sourceMode: "fifo_pool",
-        quantity: 2,
+        sourceMode: "manual_paste",
+        rawText: "SKP-2026-BT-ORDER-001\nSKP-2026-BT-ORDER-002",
         issuedAt: "2026-12-01",
         enablePortal: true,
         portalContactEmail: "it.group@evnspc.vn",
@@ -64,13 +58,6 @@ describe("1-Click Smart Handover Wizard Service (Mốc 3.3)", () => {
     expect(res.contract.totalIssued).toBe(2);
     expect(res.contract.totalQuantity).toBe(5);
     expect(res.contract.contract.docsCount).toBe(1);
-
-    // FIFO stock decreased by 2
-    const poolAfter = await getKeyPoolRepository().findAll({
-      productId: PRODUCT_SKETCHUP,
-      status: "in_stock",
-    });
-    expect(poolAfter.length).toBe(poolBefore.length - 2);
 
     // Zero Password Disruption (`BR-3.3.2`)
     expect(res.portalAction).toBe("preserved_existing");
@@ -194,8 +181,8 @@ describe("1-Click Smart Handover Wizard Service (Mốc 3.3)", () => {
           contractId: CONTRACT_TG,
           contractItemId: CONTRACT_ITEM_TG_SKP,
           productId: PRODUCT_SKETCHUP,
-          sourceMode: "fifo_pool",
-          quantity: 1,
+          sourceMode: "manual_paste",
+          rawText: "SKP-2026-OVER-0001",
           enablePortal: false,
           issueHandoverDoc: false,
         },
@@ -220,8 +207,8 @@ describe("1-Click Smart Handover Wizard Service (Mốc 3.3)", () => {
         contractItemId: CONTRACT_ITEM_BT,
         productId: PRODUCT_SKETCHUP,
         version: "2026",
-        sourceMode: "fifo_pool",
-        quantity: 1,
+        sourceMode: "manual_paste",
+        rawText: "SKP-2026-REACTIVATE-01",
         enablePortal: true,
         portalContactEmail: "it.group@evnspc.vn",
         issueHandoverDoc: false,

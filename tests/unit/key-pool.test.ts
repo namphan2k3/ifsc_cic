@@ -4,7 +4,7 @@ import { sanitizeLicenseKey } from "@/lib/erp-seam";
 import { keyPoolService } from "@/features/key-pool/service";
 
 const PRODUCT_ENJICAD = "11111111-1111-4111-8111-111111111101";
-const PRODUCT_SKETCHUP = "11111111-1111-4111-8111-111111111102";
+const PRODUCT_PLAXIS = "11111111-1111-4111-8111-111111111103";
 
 describe("Key Pool service & Smart Paste rules (Mốc 3.1)", () => {
   beforeEach(() => {
@@ -100,9 +100,9 @@ describe("Key Pool service & Smart Paste rules (Mốc 3.1)", () => {
     });
     expect(retired.item.poolStatus).toBe("retired");
 
-    // Return allocated key (66666666-6666-4666-8666-666666666601) back to in_stock
+    // Return allocated perpetual key (66666666-6666-4666-8666-666666666604) back to in_stock
     const returned = await keyPoolService.returnKeyToPoolByLicenseKeyId(
-      "66666666-6666-4666-8666-666666666601",
+      "66666666-6666-4666-8666-666666666604",
     );
     expect(returned).not.toBeNull();
     expect(returned?.poolStatus).toBe("in_stock");
@@ -111,7 +111,7 @@ describe("Key Pool service & Smart Paste rules (Mốc 3.1)", () => {
 
   it("masks key codes when listing for sales_viewer role", async () => {
     const masked = await keyPoolService.listKeyPool(
-      { productId: PRODUCT_SKETCHUP },
+      { productId: PRODUCT_PLAXIS },
       { maskKeys: true },
     );
     expect(masked.length).toBeGreaterThan(0);

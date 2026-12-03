@@ -12,6 +12,10 @@ import {
 import { toast } from "sonner";
 import { SlideOverPanel } from "@/components/ui/slide-over-panel";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import {
+  isSubscriptionProduct,
+  pickPreferredPoolProduct,
+} from "@/lib/key-source-policy";
 import type { Product } from "@/features/products/schema";
 import type {
   KeyPoolListItem,
@@ -58,10 +62,16 @@ export function KeyPoolSmartPasteDrawer({
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
+  const selectedProduct = React.useMemo(
+    () => activeProducts.find((p) => p.id === productId) ?? null,
+    [activeProducts, productId],
+  );
+  const showSubscriptionWarning = isSubscriptionProduct(selectedProduct);
+
   React.useEffect(() => {
     if (!open) return;
     setStep("input");
-    const firstProduct = activeProducts[0];
+    const firstProduct = pickPreferredPoolProduct(activeProducts);
     setProductId(firstProduct?.id ?? "");
     setVersion(firstProduct?.version ?? "");
     setLicenseTypeLabel(licenseTypeOptions[0] ?? "");
@@ -248,6 +258,22 @@ export function KeyPoolSmartPasteDrawer({
                   </option>
                 ))}
               </select>
+              {showSubscriptionWarning ? (
+                <div
+                  data-testid="key-pool-subscription-warning"
+                  className="mt-2 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    <strong>Gói thuê bao có hạn cố định:</strong> Nên nhập thẳng vào Hợp
+                    đồng theo đơn đặt hãng (Back-to-Back) để tránh trôi hạn nằm kho. Chỉ
+                    lưu Kho dự trữ nếu đây là mã Voucher / Redeem chưa kích hoạt.
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <div>

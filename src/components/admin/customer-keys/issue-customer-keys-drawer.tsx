@@ -5,6 +5,12 @@ import { KeyRound, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { SlideOverPanel } from "@/components/ui/slide-over-panel";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import {
+  countMatchingPoolStock,
+  getRecommendedKeySourceMode,
+  isSubscriptionProduct,
+  pickNextPendingContractItem,
+} from "@/lib/key-source-policy";
 import type { Customer } from "@/features/customers/schema";
 import type { ContractListItem } from "@/features/contracts/schema";
 import type { Product } from "@/features/products/schema";
@@ -104,10 +110,21 @@ export function IssueCustomerKeysDrawer({
     [],
   );
 
+  const applyRecommendedSource = React.useCallback(
+    (nextProduct: Product | undefined, nextVersion: string | null | undefined) => {
+      if (!nextProduct) return;
+      const stock = countMatchingPoolStock(inStockPool, {
+        productId: nextProduct.id,
+        version: nextVersion ?? nextProduct.version ?? null,
+      });
+      setSourceMode(getRecommendedKeySourceMode(nextProduct, stock));
+    },
+    [inStockPool],
+  );
+
   React.useEffect(() => {
     if (!open) return;
     const today = new Date().toISOString().slice(0, 10);
-    setSourceMode("fifo_pool");
     setCustomerId(customers[0]?.id ?? "");
     setContractId("");
     setContractItemId("");
@@ -123,10 +140,11 @@ export function IssueCustomerKeysDrawer({
         ? computeClampedExpiryDateOnly(today, firstProd.defaultDurationMonths)
         : "",
     );
+    applyRecommendedSource(firstProd, firstProd?.version);
     setWarrantyInfo("");
     setAdminNote("");
     setErrorMessage(null);
-  }, [open, customers, activeProducts]);
+  }, [open, customers, activeProducts, applyRecommendedSource]);
 
   function handleCustomerChange(nextCustomerId: string) {
     setCustomerId(nextCustomerId);
@@ -141,18 +159,17 @@ export function IssueCustomerKeysDrawer({
       return;
     }
     const found = customerContracts.find((c) => c.contract.id === nextContractId);
-    const firstItem = found?.contract.items[0];
-    if (firstItem) {
-      setContractItemId(firstItem.id);
-      if (firstItem.productId) {
-        setProductId(firstItem.productId);
-        applyDefaultExpiry(
-          products.find((p) => p.id === firstItem.productId),
-          issuedAt,
-        );
+    const nextItem = pickNextPendingContractItem(found?.contract.items ?? []);
+    if (nextItem) {
+      setContractItemId(nextItem.id);
+      if (nextItem.productId) {
+        const prod = products.find((p) => p.id === nextItem.productId);
+        setProductId(nextItem.productId);
+        applyDefaultExpiry(prod, issuedAt);
+        applyRecommendedSource(prod, nextItem.version);
       }
-      setVersion(firstItem.version ?? "");
-      setWarrantyInfo(firstItem.warrantyInfo ?? "");
+      setVersion(nextItem.version ?? "");
+      setWarrantyInfo(nextItem.warrantyInfo ?? "");
     } else {
       setContractItemId("");
     }
@@ -163,11 +180,10 @@ export function IssueCustomerKeysDrawer({
     const item = selectedContract?.contract.items.find((it) => it.id === nextItemId);
     if (!item) return;
     if (item.productId) {
+      const prod = products.find((p) => p.id === item.productId);
       setProductId(item.productId);
-      applyDefaultExpiry(
-        products.find((p) => p.id === item.productId),
-        issuedAt,
-      );
+      applyDefaultExpiry(prod, issuedAt);
+      applyRecommendedSource(prod, item.version);
     }
     setVersion(item.version ?? "");
     setWarrantyInfo(item.warrantyInfo ?? "");
@@ -178,6 +194,7 @@ export function IssueCustomerKeysDrawer({
     const prod = products.find((p) => p.id === nextProductId);
     setVersion(prod?.version ?? "");
     applyDefaultExpiry(prod, issuedAt);
+    applyRecommendedSource(prod, prod?.version);
   }
 
   const parsedPasteCount = React.useMemo(
@@ -194,18 +211,15 @@ export function IssueCustomerKeysDrawer({
       ? Math.max(1, Number.parseInt(quantity, 10) || 1)
       : parsedPasteCount;
 
-  const matchingStockCount = React.useMemo(() => {
-    const vNorm = version.trim().toLowerCase();
-    const lNorm = licenseTypeLabel.trim().toLowerCase();
-    return inStockPool.filter((row) => {
-      if (row.item.productId !== productId) return false;
-      if (vNorm && (row.item.version?.trim().toLowerCase() ?? "") !== vNorm) return false;
-      if (lNorm && (row.item.licenseTypeLabel?.trim().toLowerCase() ?? "") !== lNorm) {
-        return false;
-      }
-      return true;
-    }).length;
-  }, [inStockPool, productId, version, licenseTypeLabel]);
+  const matchingStockCount = React.useMemo(
+    () =>
+      countMatchingPoolStock(inStockPool, {
+        productId,
+        version,
+        licenseTypeLabel,
+      }),
+    [inStockPool, productId, version, licenseTypeLabel],
+  );
 
   const overIssuanceInfo =
     selectedContractItem &&
@@ -334,6 +348,7 @@ export function IssueCustomerKeysDrawer({
           rawText={rawText}
           onRawTextChange={setRawText}
           overIssuanceInfo={overIssuanceInfo}
+          isSubscription={isSubscriptionProduct(selectedProduct)}
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

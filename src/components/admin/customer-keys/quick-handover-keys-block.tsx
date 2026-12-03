@@ -4,6 +4,10 @@ import * as React from "react";
 import { AlertTriangle, ClipboardPaste, Layers } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { sanitizeLicenseKey } from "@/lib/erp-seam";
+import {
+  countMatchingPoolStock,
+  isSubscriptionProduct,
+} from "@/lib/key-source-policy";
 import type { ContractItem } from "@/features/contracts/schema";
 import type { Product } from "@/features/products/schema";
 import type { KeyPoolListItem } from "@/features/key-pool/schema";
@@ -104,23 +108,16 @@ export function QuickHandoverKeysBlock({
 
   const effectiveVersion = version.trim() || selectedContractItem?.version || selectedProduct?.version || "";
 
-  const availableFifoCount = React.useMemo(() => {
-    if (!selectedProductId) return 0;
-    return inStockPool.filter((row) => {
-      if (row.item.productId !== selectedProductId) return false;
-      if (effectiveVersion && row.item.version && row.item.version !== effectiveVersion) {
-        return false;
-      }
-      if (
-        licenseTypeLabel &&
-        row.item.licenseTypeLabel &&
-        row.item.licenseTypeLabel !== licenseTypeLabel
-      ) {
-        return false;
-      }
-      return true;
-    }).length;
-  }, [inStockPool, selectedProductId, effectiveVersion, licenseTypeLabel]);
+  const availableFifoCount = React.useMemo(
+    () =>
+      countMatchingPoolStock(inStockPool, {
+        productId: selectedProductId,
+        version: effectiveVersion,
+        licenseTypeLabel,
+      }),
+    [inStockPool, selectedProductId, effectiveVersion, licenseTypeLabel],
+  );
+  const subscriptionProduct = isSubscriptionProduct(selectedProduct);
 
   const issueCount = sourceMode === "fifo_pool" ? quantity : pasteStats.valid;
   const isOverIssued =
@@ -222,31 +219,45 @@ export function QuickHandoverKeysBlock({
       </div>
 
       {/* Source mode toggle */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => onSourceModeChange("fifo_pool")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
-            sourceMode === "fifo_pool"
-              ? "border-brand-500 bg-brand-50 text-brand-700"
-              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>Rút FIFO từ Kho</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onSourceModeChange("manual_paste")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
-            sourceMode === "manual_paste"
-              ? "border-brand-500 bg-brand-50 text-brand-700"
-              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          <ClipboardPaste className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>Dán Smart Paste</span>
-        </button>
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            aria-pressed={sourceMode === "fifo_pool"}
+            data-testid="quick-source-fifo-pool"
+            onClick={() => onSourceModeChange("fifo_pool")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
+              sourceMode === "fifo_pool"
+                ? "border-brand-500 bg-brand-50 text-brand-700"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span>Rút FIFO từ Kho dự trữ</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={sourceMode === "manual_paste"}
+            data-testid="quick-source-manual-paste"
+            onClick={() => onSourceModeChange("manual_paste")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
+              sourceMode === "manual_paste"
+                ? "border-brand-500 bg-brand-50 text-brand-700"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span>Nhập thẳng Key hãng (Theo đơn)</span>
+          </button>
+        </div>
+        {subscriptionProduct && sourceMode === "manual_paste" ? (
+          <p
+            data-testid="quick-subscription-hint"
+            className="text-[11.5px] text-slate-500"
+          >
+            Gói thuê bao có hạn — ưu tiên nhập thẳng Key hãng theo đơn đặt hàng (Back-to-Back).
+          </p>
+        ) : null}
       </div>
 
       {sourceMode === "fifo_pool" ? (

@@ -5,6 +5,11 @@ import { Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { SlideOverPanel } from "@/components/ui/slide-over-panel";
 import { addMonthsClampedDateOnly } from "@/lib/date-utils";
+import {
+  countMatchingPoolStock,
+  getRecommendedKeySourceMode,
+  pickNextPendingContractItem,
+} from "@/lib/key-source-policy";
 import type { Customer } from "@/features/customers/schema";
 import type { ContractListItem } from "@/features/contracts/schema";
 import type { Product } from "@/features/products/schema";
@@ -29,6 +34,7 @@ interface QuickHandoverDrawerProps {
   inStockPool: KeyPoolListItem[];
   portalAccounts: PortalAccountListItem[];
   licenseTypeOptions: string[];
+  initialContractId?: string | null;
   onCompleted: (result: QuickHandoverResult) => void;
 }
 
@@ -69,6 +75,7 @@ export function QuickHandoverDrawer({
   inStockPool,
   portalAccounts,
   licenseTypeOptions,
+  initialContractId = null,
   onCompleted,
 }: QuickHandoverDrawerProps) {
   const [customerMode, setCustomerMode] = React.useState<"existing" | "new">("existing");
@@ -149,78 +156,102 @@ export function QuickHandoverDrawer({
     setResult(null);
   }
 
-  function handleSelectCustomer(nextCustomerId: string) {
-    setSelectedCustomerId(nextCustomerId);
-    const cust = customers.find((c) => c.id === nextCustomerId) ?? null;
-
-    // Auto-select first active contract for this customer
-    const firstContract =
-      contracts.find(
-        (c) =>
-          c.contract.customerId === nextCustomerId &&
-          c.contract.contractStatus !== "cancelled",
-      ) ?? null;
-
-    if (firstContract) {
-      setContractMode("existing");
-      handleSelectContract(firstContract.contract.id);
-    } else {
-      setSelectedContractId("");
-      setSelectedContractItemId("");
-      if (nextCustomerId) {
-        setContractMode("new");
-      }
-    }
-
-    // Auto-fill Sale & Representative from customer profile
-    if (cust) {
+  const prefillCustomerProfile = React.useCallback(
+    (cust: Customer | null) => {
+      if (!cust) return;
       setNewContract((prev) => ({
         ...prev,
         saleOwnerName: cust.saleOwnerName ?? prev.saleOwnerName,
         saleOwnerEmail: cust.saleOwnerEmail ?? prev.saleOwnerEmail,
       }));
       setCustomerRepresentativeName(cust.representativeName ?? "");
-
       const primaryContact = portalAccounts.find(
-        (a) => a.contact.customerId === nextCustomerId && a.contact.isActive,
+        (a) => a.contact.customerId === cust.id && a.contact.isActive,
       );
-      if (primaryContact) {
-        setPortalContactEmail(primaryContact.contact.email);
-        setPortalContactName(primaryContact.contact.fullName);
-        setPortalContactPhone(primaryContact.contact.phone ?? "");
+      setPortalContactEmail(primaryContact?.contact.email ?? cust.email ?? "");
+      setPortalContactName(primaryContact?.contact.fullName ?? cust.representativeName ?? "");
+      setPortalContactPhone(primaryContact?.contact.phone ?? cust.phone ?? "");
+    },
+    [portalAccounts],
+  );
+
+  const applyProductDefaults = React.useCallback(
+    (productId: string, overrideVersion?: string | null, baseIssuedAt?: string) => {
+      setSelectedProductId(productId);
+      const prod = products.find((p) => p.id === productId) ?? null;
+      if (!prod) return;
+      const nextVersion = overrideVersion ?? prod.version ?? "";
+      setVersion(nextVersion);
+      const refDate = baseIssuedAt ?? issuedAt;
+      setExpiredAt(
+        prod.expiryMode === "fixed_months" && prod.defaultDurationMonths && refDate
+          ? addMonthsClampedDateOnly(refDate, prod.defaultDurationMonths)
+          : "",
+      );
+      const stock = countMatchingPoolStock(inStockPool, {
+        productId,
+        version: nextVersion,
+      });
+      setSourceMode(getRecommendedKeySourceMode(prod, stock));
+    },
+    [products, inStockPool, issuedAt],
+  );
+
+  const handleSelectContract = React.useCallback(
+    (nextContractId: string) => {
+      setSelectedContractId(nextContractId);
+      const found = contracts.find((c) => c.contract.id === nextContractId) ?? null;
+      const nextItem = pickNextPendingContractItem(found?.contract.items ?? []);
+      if (nextItem) {
+        setSelectedContractItemId(nextItem.id);
+        if (nextItem.productId) {
+          applyProductDefaults(nextItem.productId, nextItem.version);
+        }
       } else {
-        setPortalContactEmail(cust.email ?? "");
-        setPortalContactName(cust.representativeName ?? "");
-        setPortalContactPhone(cust.phone ?? "");
+        setSelectedContractItemId("");
       }
-    }
-  }
+    },
+    [contracts, applyProductDefaults],
+  );
 
-  function applyProductDefaults(productId: string, overrideVersion?: string | null, baseIssuedAt?: string) {
-    setSelectedProductId(productId);
-    const prod = products.find((p) => p.id === productId) ?? null;
-    if (!prod) return;
-    setVersion(overrideVersion ?? prod.version ?? "");
-    const refDate = baseIssuedAt ?? issuedAt;
-    if (prod.expiryMode === "fixed_months" && prod.defaultDurationMonths && refDate) {
-      setExpiredAt(addMonthsClampedDateOnly(refDate, prod.defaultDurationMonths));
-    } else {
-      setExpiredAt("");
+  const appliedContractRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!open) {
+      appliedContractRef.current = null;
+      return;
     }
-  }
+    if (!initialContractId || appliedContractRef.current === initialContractId) return;
+    const target = contracts.find((c) => c.contract.id === initialContractId);
+    if (!target) return;
+    appliedContractRef.current = initialContractId;
+    setResult(null);
+    setCustomerMode("existing");
+    setSelectedCustomerId(target.contract.customerId);
+    setContractMode("existing");
+    prefillCustomerProfile(
+      customers.find((c) => c.id === target.contract.customerId) ?? null,
+    );
+    handleSelectContract(target.contract.id);
+  }, [open, initialContractId, contracts, customers, prefillCustomerProfile, handleSelectContract]);
 
-  function handleSelectContract(nextContractId: string) {
-    setSelectedContractId(nextContractId);
-    const found = contracts.find((c) => c.contract.id === nextContractId) ?? null;
-    const firstItem = found?.contract.items[0] ?? null;
-    if (firstItem) {
-      setSelectedContractItemId(firstItem.id);
-      if (firstItem.productId) {
-        applyProductDefaults(firstItem.productId, firstItem.version);
-      }
+  function handleSelectCustomer(nextCustomerId: string) {
+    setSelectedCustomerId(nextCustomerId);
+    const cust = customers.find((c) => c.id === nextCustomerId) ?? null;
+    const firstContract =
+      contracts.find(
+        (c) =>
+          c.contract.customerId === nextCustomerId &&
+          c.contract.contractStatus !== "cancelled",
+      ) ?? null;
+    if (firstContract) {
+      setContractMode("existing");
+      handleSelectContract(firstContract.contract.id);
     } else {
+      setSelectedContractId("");
       setSelectedContractItemId("");
+      if (nextCustomerId) setContractMode("new");
     }
+    prefillCustomerProfile(cust);
   }
 
   function handleSelectContractItem(itemId: string) {
@@ -319,7 +350,7 @@ export function QuickHandoverDrawer({
     <SlideOverPanel
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && result) {
+        if (!nextOpen && (result || appliedContractRef.current)) {
           resetWizard();
         }
         onOpenChange(nextOpen);

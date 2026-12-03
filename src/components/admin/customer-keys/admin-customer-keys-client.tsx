@@ -25,6 +25,7 @@ import type { PortalAccountListItem } from "@/features/customer-contacts/schema"
 import type { QuickHandoverResult } from "@/features/quick-handover/schema";
 import {
   downloadCustomerKeysCsv,
+  fetchCustomerKeysRelatedData,
   formatKeyDate,
   VENDOR_BADGE_CLASS,
 } from "./customer-keys-helpers";
@@ -44,6 +45,7 @@ interface AdminCustomerKeysClientProps {
   canManage: boolean;
   vendorApiEnabled?: boolean;
   initialQuickHandoverOpen?: boolean;
+  initialContractId?: string | null;
   initialStatusFilter?: LicenseVendorStatus | "all";
   initialSearch?: string;
 }
@@ -59,6 +61,7 @@ export function AdminCustomerKeysClient({
   canManage,
   vendorApiEnabled = true,
   initialQuickHandoverOpen = false,
+  initialContractId = null,
   initialStatusFilter = "all",
   initialSearch = "",
 }: AdminCustomerKeysClientProps) {
@@ -73,17 +76,26 @@ export function AdminCustomerKeysClient({
   );
   const [search, setSearch] = React.useState(initialSearch);
   const [productFilter, setProductFilter] = React.useState("all");
-  const [contractFilter, setContractFilter] = React.useState("all");
+  const [contractFilter, setContractFilter] = React.useState(
+    initialContractId && !initialQuickHandoverOpen ? initialContractId : "all",
+  );
   const [statusFilter, setStatusFilter] = React.useState<LicenseVendorStatus | "all">(
     initialStatusFilter,
   );
   const [issueOpen, setIssueOpen] = React.useState(false);
   const [quickOpen, setQuickOpen] = React.useState(initialQuickHandoverOpen);
+  const [quickContractId, setQuickContractId] = React.useState<string | null>(
+    initialQuickHandoverOpen ? initialContractId : null,
+  );
   const [detailTarget, setDetailTarget] = React.useState<LicenseKeyListItem | null>(null);
 
   React.useEffect(() => {
+    const paramContractId = searchParams.get("contractId");
     if (canManage && searchParams.get("quickHandover") === "1") {
+      setQuickContractId(paramContractId);
       setQuickOpen(true);
+    } else if (paramContractId) {
+      setContractFilter(paramContractId);
     }
   }, [canManage, searchParams]);
 
@@ -139,42 +151,20 @@ export function AdminCustomerKeysClient({
   }, [keys, search, productFilter, contractFilter, statusFilter]);
 
   async function refreshRelatedStockAndContracts() {
-    try {
-      const [poolRes, contractsRes, customersRes, portalRes] = await Promise.all([
-        fetch("/api/admin/key-pool?status=in_stock"),
-        fetch("/api/admin/contracts"),
-        fetch("/api/admin/customers"),
-        fetch("/api/admin/portal-accounts"),
-      ]);
-      if (poolRes.ok) {
-        const poolJson = (await poolRes.json()) as { data?: KeyPoolListItem[] };
-        if (poolJson.data) setInStockPool(poolJson.data);
-      }
-      if (contractsRes.ok) {
-        const contractJson = (await contractsRes.json()) as {
-          data?: ContractListItem[];
-        };
-        if (contractJson.data) setContracts(contractJson.data);
-      }
-      if (customersRes.ok) {
-        const custJson = (await customersRes.json()) as { data?: Customer[] };
-        if (custJson.data) setCustomers(custJson.data);
-      }
-      if (portalRes.ok) {
-        const portalJson = (await portalRes.json()) as {
-          data?: PortalAccountListItem[];
-        };
-        if (portalJson.data) setPortalAccounts(portalJson.data);
-      }
-    } catch {
-      // Non-blocking background sync
-    }
+    const data = await fetchCustomerKeysRelatedData();
+    if (data.inStockPool) setInStockPool(data.inStockPool);
+    if (data.contracts) setContracts(data.contracts);
+    if (data.customers) setCustomers(data.customers);
+    if (data.portalAccounts) setPortalAccounts(data.portalAccounts);
   }
 
   function handleQuickHandoverOpenChange(nextOpen: boolean) {
     setQuickOpen(nextOpen);
-    if (!nextOpen && searchParams.get("quickHandover") === "1") {
-      router.replace("/admin/customer-keys", { scroll: false });
+    if (!nextOpen) {
+      setQuickContractId(null);
+      if (searchParams.get("quickHandover") === "1") {
+        router.replace("/admin/customer-keys", { scroll: false });
+      }
     }
   }
 
@@ -228,7 +218,10 @@ export function AdminCustomerKeysClient({
               </button>
               <button
                 type="button"
-                onClick={() => setQuickOpen(true)}
+                onClick={() => {
+                  setQuickContractId(null);
+                  setQuickOpen(true);
+                }}
                 className="btn-primary-cic inline-flex items-center gap-1.5"
               >
                 <Zap className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -463,6 +456,7 @@ export function AdminCustomerKeysClient({
         inStockPool={inStockPool}
         portalAccounts={portalAccounts}
         licenseTypeOptions={licenseTypeOptions}
+        initialContractId={quickContractId}
         onCompleted={handleQuickHandoverCompleted}
       />
 

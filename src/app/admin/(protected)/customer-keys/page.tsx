@@ -17,6 +17,7 @@ import { AdminCustomerKeysClient } from "@/components/admin/customer-keys/admin-
 interface AdminCustomerKeysPageProps {
   searchParams?: {
     quickHandover?: string;
+    contractId?: string;
     status?: string;
     search?: string;
   };
@@ -71,6 +72,7 @@ export default async function AdminCustomerKeysPage({
       canManage={canManage}
       vendorApiEnabled={vendorConfig.enabled}
       initialQuickHandoverOpen={canManage && searchParams?.quickHandover === "1"}
+      initialContractId={searchParams?.contractId?.trim() || null}
       initialStatusFilter={initialStatusFilter}
       initialSearch={initialSearch}
     />

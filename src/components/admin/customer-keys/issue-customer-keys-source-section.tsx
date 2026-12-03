@@ -13,6 +13,7 @@ interface IssueCustomerKeysSourceSectionProps {
   rawText: string;
   onRawTextChange: (value: string) => void;
   overIssuanceInfo: { projected: number; purchased: number } | null;
+  isSubscription?: boolean;
 }
 
 export function IssueCustomerKeysSourceSection({
@@ -25,12 +26,15 @@ export function IssueCustomerKeysSourceSection({
   rawText,
   onRawTextChange,
   overIssuanceInfo,
+  isSubscription = false,
 }: IssueCustomerKeysSourceSectionProps) {
   return (
     <div className="space-y-3">
-      <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[12.5px] font-medium">
+      <div className="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 text-[12.5px] font-medium">
         <button
           type="button"
+          aria-pressed={sourceMode === "fifo_pool"}
+          data-testid="issue-source-fifo-pool"
           onClick={() => onSourceModeChange("fifo_pool")}
           className={`rounded-lg px-3 py-1.5 transition-colors ${
             sourceMode === "fifo_pool"
@@ -38,10 +42,12 @@ export function IssueCustomerKeysSourceSection({
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          Rút FIFO từ Kho Keys
+          Rút FIFO từ Kho dự trữ
         </button>
         <button
           type="button"
+          aria-pressed={sourceMode === "manual_paste"}
+          data-testid="issue-source-manual-paste"
           onClick={() => onSourceModeChange("manual_paste")}
           className={`rounded-lg px-3 py-1.5 transition-colors ${
             sourceMode === "manual_paste"
@@ -49,9 +55,14 @@ export function IssueCustomerKeysSourceSection({
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          Nhập / Dán mã trực tiếp
+          Nhập thẳng Key hãng (Theo đơn)
         </button>
       </div>
+      {isSubscription && sourceMode === "manual_paste" ? (
+        <p className="text-[11.5px] text-slate-500">
+          Gói thuê bao có hạn — mặc định nhập thẳng Key hãng theo đơn đặt hàng (Back-to-Back).
+        </p>
+      ) : null}
 
       {sourceMode === "fifo_pool" ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
