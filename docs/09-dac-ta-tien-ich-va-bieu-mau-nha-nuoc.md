@@ -158,13 +158,13 @@ V. CAM KẾT VÀ HIỆU LỰC
 ---
 
 ### 2.2. Tiện ích 3 – Luồng `⚡ Bàn Giao Key Nhanh` 1 Màn Hình (`1-Click Smart Handover Wizard`)
-- **Nguyên tắc kiến trúc**: Giữ nguyên toàn bộ các màn hình quản lý độc lập (`/admin/customers`, `/admin/contracts`, `/admin/key-pool`, `/admin/customer-keys`, `/admin/portal-accounts`), đồng thời cung cấp nút hành động nổi bật **`⚡ Bàn giao Key nhanh`** mở `<SlideOverPanel size="2xl" />` điều phối trọn gói trong 60 giây.
+- **Nguyên tắc kiến trúc**: Giữ nguyên toàn bộ các màn hình quản lý độc lập (`/admin/customers`, `/admin/contracts`, `/admin/key-pool`, `/admin/customer-keys`, `/admin/portal-accounts`), đồng thời cung cấp nút hành động nổi bật **`⚡ Bàn giao Key nhanh`** trên Header và nút 1-click **`Nhập & Gán Key`** ngay trên từng dòng Hợp đồng (`/admin/contracts` → `/admin/customer-keys?quickHandover=1&contractId=<id>`) để mở `<SlideOverPanel size="xl" />` điều phối trọn gói trong 60 giây.
 - **Luồng dữ liệu & Transaction Nguyên tử**:
-  1. **Bước chọn Khách hàng & Đầu mối IT**: Chọn khách cũ hoặc gõ MST tạo khách mới ngay tại chỗ; chọn/thêm 1 người liên hệ nhận bản quyền (`fullName`, `email`, `phone`).
+  1. **Bước chọn Khách hàng & Đầu mối IT**: Chọn khách cũ hoặc gõ MST tạo khách mới ngay tại chỗ; chọn/thêm 1 người liên hệ nhận bản quyền (`fullName`, `email`, `phone`). Nếu mở từ nút **`Nhập & Gán Key`** trên `/admin/contracts`, tự động điền sẵn Khách hàng, Hợp đồng và dòng sản phẩm còn thiếu Key đầu tiên.
   2. **Bước chọn Hợp đồng / Đợt cấp**: Chọn hợp đồng hiện có của khách đó hoặc nhập Số Hợp đồng mới + Ngày ký + Email Sale phụ trách.
-  3. **Bước nạp Key (2 chế độ)**:
-     - *Chế độ A – Dán danh sách mã Key mới*: Chọn Sản phẩm $\rightarrow$ dán danh sách Key $\rightarrow$ hệ thống tự tính `expired_at` nếu sản phẩm thuộc loại `fixed_months` (VD: `+12 tháng`).
-     - *Chế độ B – Xuất tự động từ `Kho dữ liệu Keys` (`key_pool`)*: Chọn Sản phẩm $\rightarrow$ nhập số lượng `N` $\rightarrow$ hệ thống tự rút `N` key đang `in_stock` theo nguyên tắc nhập trước xuất trước (`FIFO`) và chuyển sang `pool_status = 'allocated'`.
+  3. **Bước nạp Key (2 nhánh thông minh theo `BD-19` — `src/lib/key-source-policy.ts`)**:
+     - *Chế độ A – Nhập thẳng Key hãng theo đơn (`manual_paste`, Back-to-Back)*: **Tự động chọn mặc định** cho mọi sản phẩm **Thuê bao có hạn (`fixed_months`)** hoặc khi Kho không có tồn phù hợp. Nhân viên dán trực tiếp danh sách mã Key hãng trả về theo đơn hàng $\rightarrow$ hệ thống tự làm sạch (`Smart Paste`) và tự chốt `expired_at` (VD: `+12 tháng`), hoàn toàn **không phải nhập vòng qua Kho Key**.
+     - *Chế độ B – Rút FIFO từ Kho dự trữ (`fifo_pool`)*: **Tự động gợi ý** cho sản phẩm **Vĩnh viễn (`perpetual`) / OpenAPI (`vendor_api`)** đang có tồn kho khớp `(product_id, version, license_type_label)` $> 0$. Nhân viên chỉ cần nhập số lượng `N` $\rightarrow$ hệ thống tự rút `N` key đang `in_stock` theo `FIFO` và chuyển sang `pool_status = 'allocated'`.
   4. **Quy tắc Bảo vệ Tài khoản Khách Hàng Cũ (`Zero Password Disruption`)**:
      - Nếu email đầu mối IT **chưa có tài khoản đăng nhập** (`can_login = FALSE` hoặc bản ghi mới): Bật `can_login = TRUE`, sinh token kích hoạt 24h và gửi mẫu email *Chào mừng + Bàn giao bản quyền*.
      - Nếu email đầu mối IT **đã có tài khoản đang hoạt động**: **TUYỆT ĐỐI KHÔNG sinh lại hay xóa mật khẩu cũ của khách!** Chỉ gắn lô Key mới vào `customer_id` và gửi mẫu email *Thông báo bàn giao bổ sung bản quyền mới*.

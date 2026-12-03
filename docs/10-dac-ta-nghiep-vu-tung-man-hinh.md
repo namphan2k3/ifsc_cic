@@ -1,7 +1,7 @@
 # 10. Tổng Hợp Quyết Định Nghiệp Vụ (BA Master Hub) & Mục Lục Đặc Tả Từng Phase
 
 > [!IMPORTANT]
-> **Mục đích tài liệu:** Đây là tài liệu BA gốc lưu trữ **Sổ Quyết Định Nghiệp Vụ dùng chung (`BD-01` → `BD-18`)**, **Sổ Hạng Mục Đã Bỏ (tránh hiểu nhầm/làm lại)** và **điều hướng sang tài liệu đặc tả riêng của từng Phase**. Mọi tên trường tham chiếu 1–1 theo `docs/02-data-model.md` và `supabase/migrations/0001_init_cic_license_schema.sql`.
+> **Mục đích tài liệu:** Đây là tài liệu BA gốc lưu trữ **Sổ Quyết Định Nghiệp Vụ dùng chung (`BD-01` → `BD-19`)**, **Sổ Hạng Mục Đã Bỏ (tránh hiểu nhầm/làm lại)** và **điều hướng sang tài liệu đặc tả riêng của từng Phase**. Mọi tên trường tham chiếu 1–1 theo `docs/02-data-model.md` và `supabase/migrations/0001_init_cic_license_schema.sql`.
 
 ---
 
@@ -12,7 +12,7 @@
 | **Phase 2** | [`docs/phases/phase-2-quan-tri-loi.md`](./phases/phase-2-quan-tri-loi.md) | `/admin/catalogs`, `/admin/products`, `/admin/customers`, `/admin/portal-accounts`, `/admin/contracts` | ✅ Hoàn thành 5/5 |
 | **Phase 3** | [`docs/phases/phase-3-kho-key-va-bieu-mau-nd30.md`](./phases/phase-3-kho-key-va-bieu-mau-nd30.md) | `/admin/key-pool`, `/admin/customer-keys`, `⚡ Bàn giao Key nhanh`, `/admin/handover-docs`, `/verify/[code]` | ✅ Hoàn thành 100% |
 | **Phase 4** | [`docs/phases/phase-4-cong-khach-hang-portal.md`](./phases/phase-4-cong-khach-hang-portal.md) | `/portal`, `/portal/profile`, `/portal/cic-keys`, `/checkin/[token]`, `/portal/internal-keys`, `/portal/support`, `/admin/support-requests` | ✅ Hoàn thành 100% |
-| **Phase 5** | [`docs/phases/phase-5-dashboard-openapi-email-db.md`](./phases/phase-5-dashboard-openapi-email-db.md) | `/admin` Dashboard, Worker Quét Hạn & Cổng OpenAPI Tùy chọn, Email Tự động, `/admin/integrations`, `/admin/audit-logs`, PostgreSQL `cic_license` & Migrate `:8080` | 🟢 Đã chốt BA Spec |
+| **Phase 5** | [`docs/phases/phase-5-dashboard-openapi-email-db.md`](./phases/phase-5-dashboard-openapi-email-db.md) | `/admin` Dashboard, Worker Quét Hạn & Cổng OpenAPI Tùy chọn, Email Tự động, `/admin/integrations`, `/admin/audit-logs`, PostgreSQL `cic_license` & Migrate `:8080` | ✅ Hoàn thành Mock (`T5.1→T5.4A`), chờ chuyển DB thật (`T5.4B`) |
 
 ---
 
@@ -36,6 +36,7 @@
 | **`BD-14`** | **Bỏ phân hệ Báo cáo thừa** | Không làm phân hệ Báo cáo tổng hợp PDF riêng (web cũ không dùng); mọi nhu cầu trích xuất số liệu dùng nút **Xuất Excel/CSV 1 chạm** ngay trên từng màn hình danh sách. |
 | **`BD-17`** | **Chuyển Font UI thống nhất sang `Roboto` (`02/12/2026`)** | Toàn bộ giao diện Web (Admin, Portal, Login, `/verify`, `/checkin`, bảng `.cic-grid-*`, KPI, mã Key/MST/MAC/HĐ) sử dụng **duy nhất 01 font `Roboto` (`--font-roboto`, `weight: 400/500/700`, `subsets: latin + vietnamese`, kèm `tabular-nums`)** thay cho `Inter`; cấm `font-mono`/`font-display`. Riêng biểu mẫu hành chính A4 chuẩn Nghị định 30/2020/NĐ-CP (`.nd30-sheet` & xuất `.docx`) vẫn giữ nguyên `Times New Roman`. |
 | **`BD-18`** | **Vận hành Độc lập Không Cần API Hãng & Chốt Hạn Lúc Bàn Giao (Công tắc Bật/Tắt OpenAPI mặc định Tắt)** | Do thực tế phần lớn phần mềm thương mại B2B không cung cấp OpenAPI tra cứu serial (và không gắn cứng tên bất kỳ phần mềm/hãng cụ thể nào trong đặc tả & giao diện): **(1)** Trên Hợp đồng lúc ký chỉ ghi thời lượng gói (VD: *12 tháng*), còn **Web License là nơi chốt lịch hạn thực tế tại thời điểm bàn giao Key & phát hành Biên bản bàn giao (`Ngày bàn giao + số tháng gói = Ngày hết hạn`)**, in rõ `Từ DD/MM/YYYY đến DD/MM/YYYY` kèm chú thích pháp lý; **(2)** Cổng OpenAPI hãng (`vendor_api_config.enabled`) **tắt mặc định (`false`)**, quản trị viên có thể Bật/Tắt tập trung tại `/admin/integrations` (`GET/PATCH /api/admin/integrations/vendor-api`). Khi tắt: ẩn nút kiểm tra hãng ở `/admin/key-pool`, khóa gọn nút ở `/admin/customer-keys`, Dashboard hiển thị *Tính hạn nội bộ (OpenAPI hãng: Tắt)*, và Worker định kỳ bỏ qua Pha A nhưng **vẫn chạy trọn vẹn Pha B** cập nhật hạn & gửi Email nhắc gia hạn. |
+| **`BD-19`** | **Luồng Nhập & Cấp Key 2 Nhánh (`Back-to-Back Thuê bao` vs `Kho dự trữ Vĩnh viễn / Demo`)** | Phản ánh đúng thực tế thương mại B2B (không bao giờ ôm sẵn key thuê bao vào kho vì nằm không ngày nào trôi hạn ngày đó): **(1) Nhánh 1 — Mua nối lưng (`Back-to-Back`) cho gói Thuê bao có hạn (`fixed_months`)**: không đi qua `/admin/key-pool`; nhân viên bấm 1-click **`Nhập & Gán Key`** ngay trên dòng Hợp đồng (`/admin/contracts`) hoặc mở `⚡ Bàn giao Key nhanh`, hệ thống **tự động chọn `Nhập thẳng Key hãng (Theo đơn)`** (`manual_paste`) và tự tính ngày hết hạn để gắn thẳng vào Hợp đồng & phát hành Biên bản NĐ30 ngay; **(2) Nhánh 2 — Kho dự trữ (`Key Pool` FIFO)** chỉ dùng cho bản quyền **không bị trôi hạn** (Bản quyền Vĩnh viễn `perpetual`, USB Dongle, phần mềm In-house, Voucher/Redeem chưa kích hoạt hạn, Key Demo/Trial hoặc Key thu hồi chưa kích hoạt): khi chọn sản phẩm phi thuê bao có tồn kho phù hợp $> 0$, hệ thống **tự động gợi ý `Rút FIFO từ Kho dự trữ`** (`fifo_pool`). Riêng màn `/admin/key-pool` mặc định chọn sản phẩm phi thuê bao và hiện **cảnh báo mềm màu hổ phách** (không chặn cứng) nếu nhân viên chọn gói thuê bao để nhập kho *(quy chuẩn tập trung tại `src/lib/key-source-policy.ts`)*. |
 
 ---
 
@@ -80,3 +81,42 @@
    - **Trên Cổng Khách hàng (`/portal/cic-keys`)**: cột **`Hạn dùng`** và bộ lọc trạng thái bản quyền **chỉ hiển thị đúng 4 trạng thái pháp lý rõ nghĩa**: **`Đang hiệu lực`** *(xanh lá)*, **`Sắp hết hạn`** *(vàng)*, **`Đã hết hạn`** *(xám)*, **`Đã thu hồi`** *(đỏ)* — xóa bỏ hoàn toàn khái niệm `Chưa kích hoạt` / `Đang hoạt động` trên bảng chính để không chồng chéo với cột máy trạm.
    - **Cột `Trạng thái máy`** (`usageStatus`) của IT Khách hàng dùng nhãn **`Chưa gán máy`** / **`Đã gán máy`** / **`Bảo trì / Đổi máy`** kèm **tự động hóa 2 chiều**: điền `Tên máy PC` hoặc `Người dùng` (khi đang `Chưa gán máy`) → tự chuyển **`Đã gán máy`**; xóa trắng toàn bộ thông tin máy & người dùng (khi đang `Đã gán máy`, không chọn `Bảo trì`) → tự trả về **`Chưa gán máy`**.
    - Điều kiện **trả Key về Kho khi thu hồi (`BD-10`, `canReturnToPool`)**: dựa trên **`sourcePoolId !== null && vendorStatus !== 'revoked' && activatedAt === null && usageStatus === 'unused'`** (cho phép thu hồi trả kho khi xuất nhầm hợp đồng dù Key `fixed_months` mang trạng thái pháp lý `Đang hiệu lực`).
+
+---
+
+## 5. Quy Trình & Sơ Đồ Luồng Vận Hành Nhập – Cấp Key 2 Nhánh (`BD-19`)
+
+Để bám sát thực tế thương mại B2B (không bao giờ nhập sẵn key thuê bao vào kho vì nằm không sẽ tự trôi hạn), hệ thống vận hành song song **02 nhánh nhập & bàn giao Key** thống nhất trên cùng bộ dữ liệu Hợp đồng, Biên bản NĐ 30 và Cổng Khách hàng:
+
+```mermaid
+flowchart TD
+    A["1. Ký Hợp đồng / Đợt cấp (/admin/contracts)"] --> B{"Loại phần mềm trên dòng Hợp đồng"}
+
+    B -->|"Thuê bao có hạn (fixed_months)"| C1["Nhánh 1: Mua nối lưng Back-to-Back"]
+    C1 --> C2["Đặt đơn hãng đích danh theo HĐ → nhận mã Key + hạn cứng"]
+    C2 --> C3["Bấm 1-click 'Nhập & Gán Key' trên dòng HĐ"]
+    C3 --> C4["Tự mở Bàn giao nhanh: chọn sẵn 'Nhập thẳng Key hãng (Theo đơn)' + tự chốt ngày hết hạn"]
+
+    B -->|"Vĩnh viễn / In-house / Demo / Voucher chưa nạp"| D1["Nhánh 2: Kho dự trữ Key Pool"]
+    D1 --> D2["Nhập sỉ lô Key vào /admin/key-pool (Smart Paste 2 bước)"]
+    D2 --> D3["Bấm 'Nhập & Gán Key' trên HĐ hoặc '⚡ Bàn giao Key nhanh'"]
+    D3 --> D4["Tự chọn 'Rút FIFO từ Kho dự trữ' khi tồn kho khớp > 0 (hết kho tự rơi về nhập thẳng)"]
+
+    C4 --> E["2. Ghi nhận nguyên tử (license_keys + tiến độ contract_items)"]
+    D4 --> E
+    E --> F["3. Mở/Giữ nguyên tài khoản Portal (qlkh.cic.com.vn) & Phát hành BBBG-CIC chuẩn NĐ 30"]
+    F --> G["4. Gửi Email thông báo bàn giao (hậu kỳ ngoài Transaction)"]
+    G --> H["5. IT Khách hàng phân bổ máy / tạo Link Kỹ sư Tự khai báo (/checkin/[token])"]
+    H --> I["6. Worker quét hạn & gửi Email Digest nhắc gia hạn (-30, 0, +30, +60 ngày)"]
+```
+
+### Bảng đối chiếu quy tắc tự chọn nguồn cấp (`src/lib/key-source-policy.ts`)
+
+| Loại sản phẩm (`expiryMode`) | Màn hình `/admin/key-pool` (Nhập Kho) | Màn hình `⚡ Bàn giao Key nhanh` & `Cấp Key / Rút kho` | Ghi chú vận hành |
+| :--- | :--- | :--- | :--- |
+| **Thuê bao có hạn (`fixed_months`)** | Không chọn làm mặc định; nếu nhân viên tự chọn sẽ hiện **cảnh báo mềm màu hổ phách** nhắc ưu tiên nhập thẳng theo HĐ *(vẫn cho phép nhập nếu là Voucher/Redeem chưa kích hoạt)*. | **Luôn tự chọn `Nhập thẳng Key hãng (Theo đơn)`** (`manual_paste`), tự tính `expiredAt = issuedAt + defaultDurationMonths` (kẹp ngày cuối tháng `BD-11`). | Không cần qua Kho Key; bấm thẳng **`Nhập & Gán Key`** từ `/admin/contracts` để điền sẵn Khách hàng + HĐ + SKU còn thiếu. |
+| **Vĩnh viễn (`perpetual`) / OpenAPI (`vendor_api`)** | Được chọn làm sản phẩm mặc định khi nhập lô dự trữ. | Tự đếm tồn kho khớp `(productId, version, licenseTypeLabel)`: nếu **tồn `> 0` → tự chọn `Rút FIFO từ Kho dự trữ`** (`fifo_pool`); nếu **tồn `= 0` → tự chuyển về `Nhập thẳng Key hãng`**. | Khi thu hồi Key xuất nhầm chưa kích hoạt/chưa gán máy (`BD-10`), cho phép trả lại đúng bản ghi `key_pool` về `in_stock`. |
+
+### Trình tự thao tác chuẩn cho nhân viên vận hành (1 phút / đơn)
+1. **Nhánh Thuê bao (Back-to-Back)**: Vào `/admin/contracts` → tìm Hợp đồng vừa nhận Key từ hãng → bấm **`Nhập & Gán Key`** → kiểm tra thông tin đã điền sẵn (Khách hàng, Hợp đồng, dòng sản phẩm, chế độ **`Nhập thẳng Key hãng (Theo đơn)`**, ngày hết hạn) → dán danh sách mã Key (`Ctrl+V`) → bấm **Xác nhận bàn giao** → tải ngay Biên bản `BBBG-CIC` (`.docx`/PDF) và hệ thống tự đẩy Key lên Cổng khách hàng.
+2. **Nhánh Vĩnh viễn / Demo (Kho dự trữ)**: Khi nhập lô sỉ từ hãng, vào `/admin/key-pool` → bấm **Dán lô Key (Smart Paste)** → Kiểm tra & Xem trước → Nhập Kho. Khi có Hợp đồng bán ra, vào `/admin/contracts` bấm **`Nhập & Gán Key`** (hoặc bấm **`⚡ Bàn giao Key nhanh`** trên Header) → hệ thống tự chọn **`Rút FIFO từ Kho dự trữ`** → nhập số lượng cần xuất → bấm **Xác nhận bàn giao** (tự trừ tồn kho FIFO, tăng tiến độ Hợp đồng và phát hành Biên bản NĐ 30).
