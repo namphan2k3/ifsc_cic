@@ -150,4 +150,40 @@ describe("Architecture, Security & CIC ERP Design Guardrails", () => {
       expect(sql).toContain("cic_license.");
     }
   });
+
+  it("enforces compact <= 130px action column width on all .cic-grid-th 'Thao tác' headers (AGENTS.md Section 4)", () => {
+    const actionThRegex =
+      /<th[^>]*cic-grid-th[^>]*>(?:(?!<\/th>)[\s\S])*?Thao tác(?:(?!<\/th>)[\s\S])*?<\/th>/g;
+    const twScalePx: Record<string, number> = {
+      "w-36": 144,
+      "w-40": 160,
+      "w-44": 176,
+      "w-48": 192,
+      "w-52": 208,
+      "w-56": 224,
+      "w-60": 240,
+      "w-64": 256,
+    };
+    const violations: string[] = [];
+
+    for (const file of allTsxFiles) {
+      const content = fs.readFileSync(file, "utf-8");
+      const matches = content.match(actionThRegex);
+      if (!matches) continue;
+      const rel = path.relative(SRC_DIR, file);
+      for (const th of matches) {
+        for (const [cls, px] of Object.entries(twScalePx)) {
+          if (new RegExp(`\\b${cls}\\b`).test(th)) {
+            violations.push(`${rel}: action header uses ${cls} (${px}px > 130px)`);
+          }
+        }
+        const arb = th.match(/\bw-\[(\d+)px\]/);
+        if (arb && Number(arb[1]) > 130) {
+          violations.push(`${rel}: action header uses w-[${arb[1]}px] (> 130px)`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

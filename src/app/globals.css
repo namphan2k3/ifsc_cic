@@ -157,6 +157,7 @@ body.slide-panel-open {
   font-size: 13px;
   line-height: 1.45;
   vertical-align: middle;
+  min-width: 0;
 }
 
 .cic-grid-strong {

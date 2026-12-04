@@ -314,10 +314,13 @@ export function AdminEmailLogsClient({
                     </div>
                   </td>
                   <td className="cic-grid-cell">
-                    <div className="max-w-[360px] truncate font-medium text-slate-800">
+                    <div
+                      title={item.log.subject}
+                      className="truncate font-medium text-slate-800"
+                    >
                       {item.log.subject}
                     </div>
-                    <div className="mt-0.5 text-[11.5px] text-slate-400">
+                    <div className="mt-0.5 truncate text-[11.5px] text-slate-400">
                       {EMAIL_TRIGGER_TYPE_LABELS[item.log.triggerType]} ·{" "}
                       <span className="tabular-nums">
                         {formatDateTimeVn(item.log.createdAt)}
@@ -326,12 +329,15 @@ export function AdminEmailLogsClient({
                   </td>
                   <td className="cic-grid-cell">
                     <span
-                      className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASS[item.log.status]}`}
+                      className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASS[item.log.status]}`}
                     >
                       {EMAIL_LOG_STATUS_LABELS[item.log.status]}
                     </span>
                     {item.log.errorMessage ? (
-                      <div className="mt-0.5 max-w-[160px] truncate text-[11px] text-rose-600">
+                      <div
+                        title={item.log.errorMessage}
+                        className="mt-0.5 truncate text-[11px] text-rose-600"
+                      >
                         {item.log.errorMessage}
                       </div>
                     ) : null}

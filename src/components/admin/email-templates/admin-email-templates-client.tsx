@@ -143,7 +143,10 @@ export function AdminEmailTemplatesClient({
                     <div className="text-xs font-medium text-slate-700">
                       {EMAIL_TEMPLATE_TYPE_LABELS[item.templateType]}
                     </div>
-                    <div className="max-w-[380px] truncate text-[12px] text-slate-400">
+                    <div
+                      title={item.subjectTemplate}
+                      className="truncate text-[12px] text-slate-400"
+                    >
                       {item.subjectTemplate}
                     </div>
                   </td>

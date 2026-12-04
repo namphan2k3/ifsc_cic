@@ -186,11 +186,13 @@ export function AdminContractsClient({
                 <th className="cic-grid-th w-36 text-left text-slate-600">
                   Tiến độ cấp Key
                 </th>
-                <th className="cic-grid-th w-40 text-left text-slate-600">
+                <th className="cic-grid-th w-44 text-left text-slate-600">
                   Sale phụ trách
                 </th>
-                <th className="cic-grid-th w-24 text-left text-slate-600">Trạng thái</th>
-                <th className="cic-grid-th w-44 text-right text-slate-600">Thao tác</th>
+                <th className="cic-grid-th w-28 text-left text-slate-600">Trạng thái</th>
+                <th className="cic-grid-th w-[130px] !px-2.5 text-right text-slate-600">
+                  Thao tác
+                </th>
               </tr>
             </thead>
             <tbody className="cic-grid-body">
@@ -209,22 +211,31 @@ export function AdminContractsClient({
                   const firstProduct =
                     item.contract.items[0]?.productNameSnapshot ?? "Chưa có dòng sản phẩm";
                   const extraCount = item.contract.items.length - 1;
+                  const productLine = `${formatDate(item.contract.signedDate)} · ${firstProduct}${extraCount > 0 ? ` (+${extraCount})` : ""}`;
                   return (
                     <tr key={item.contract.id}>
                       <td className="cic-grid-cell">
-                        <div className="font-semibold text-slate-900 tabular-nums">
+                        <div
+                          title={item.contract.contractCode}
+                          className="truncate font-semibold text-slate-900 tabular-nums"
+                        >
                           {item.contract.contractCode}
                         </div>
-                        <div className="mt-0.5 max-w-[200px] truncate text-[11.5px] text-slate-500">
-                          {formatDate(item.contract.signedDate)} · {firstProduct}
-                          {extraCount > 0 ? ` (+${extraCount})` : ""}
+                        <div
+                          title={productLine}
+                          className="mt-0.5 truncate text-[11.5px] text-slate-500"
+                        >
+                          {productLine}
                         </div>
                       </td>
                       <td className="cic-grid-cell">
-                        <div className="max-w-[190px] truncate font-medium text-slate-800">
+                        <div
+                          title={item.companyName}
+                          className="truncate font-medium text-slate-800"
+                        >
                           {item.companyName}
                         </div>
-                        <div className="mt-0.5 text-[11.5px] text-slate-500 tabular-nums">
+                        <div className="mt-0.5 truncate text-[11.5px] text-slate-500 tabular-nums">
                           MST: {item.taxCode}
                         </div>
                       </td>
@@ -260,56 +271,65 @@ export function AdminContractsClient({
                         </div>
                       </td>
                       <td className="cic-grid-cell">
-                        <div className="max-w-[150px] truncate font-medium text-slate-800">
+                        <div
+                          title={item.contract.saleOwnerName ?? undefined}
+                          className="truncate font-medium text-slate-800"
+                        >
                           {item.contract.saleOwnerName ?? "—"}
                         </div>
-                        <div className="mt-0.5 max-w-[150px] truncate text-[11.5px] text-slate-500">
+                        <div
+                          title={item.contract.saleOwnerEmail ?? undefined}
+                          className="mt-0.5 truncate text-[11.5px] text-slate-500"
+                        >
                           {item.contract.saleOwnerEmail ?? "Chưa gắn email"}
                         </div>
                       </td>
-                      <td className="cic-grid-cell">
+                      <td className="cic-grid-cell whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASS[item.contract.contractStatus]}`}
+                          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASS[item.contract.contractStatus]}`}
                         >
                           {CONTRACT_STATUS_LABELS[item.contract.contractStatus]}
                         </span>
                       </td>
-                      <td className="cic-grid-cell whitespace-nowrap text-right">
-                        <div className="inline-flex items-center justify-end gap-1">
+                      <td className="cic-grid-cell !px-2.5 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center justify-end gap-0.5">
                           {canManage && item.contract.contractStatus !== "cancelled" ? (
                             <Link
                               href={`/admin/customer-keys?quickHandover=1&contractId=${item.contract.id}`}
                               data-testid={`assign-contract-keys-${item.contract.contractCode}`}
+                              aria-label="Nhập & Gán Key trực tiếp cho hợp đồng này"
                               title="Nhập & Gán Key trực tiếp cho hợp đồng này"
-                              className="inline-flex h-7 items-center gap-1 rounded-md bg-brand-50 px-2 text-[11.5px] font-semibold text-brand-700 transition-colors hover:bg-brand-100"
+                              className="inline-flex h-7 w-[26px] items-center justify-center rounded-md bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-700"
                             >
-                              <Zap className="h-3 w-3 shrink-0" strokeWidth={2} />
-                              <span>Nhập &amp; Gán Key</span>
+                              <Zap className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                             </Link>
                           ) : null}
                           <Link
                             href={`/admin/customer-keys?contractId=${item.contract.id}`}
+                            aria-label="Xem danh sách Key thuộc hợp đồng"
                             title="Xem danh sách Key thuộc hợp đồng"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                            className="inline-flex h-7 w-[26px] items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
                           >
                             <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} />
                           </Link>
                           <Link
                             href={`/admin/handover-docs?contractId=${item.contract.id}`}
+                            aria-label="Biên bản bàn giao NĐ30"
                             title="Biên bản bàn giao NĐ30"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                            className="inline-flex h-7 w-[26px] items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
                           >
                             <FileCheck2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                           </Link>
                           {canManage ? (
                             <button
                               type="button"
+                              aria-label="Chỉnh sửa hợp đồng"
                               title="Chỉnh sửa hợp đồng"
                               onClick={() => {
                                 setEditingItem(item);
                                 setDrawerOpen(true);
                               }}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                              className="inline-flex h-7 w-[26px] items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600"
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                             </button>

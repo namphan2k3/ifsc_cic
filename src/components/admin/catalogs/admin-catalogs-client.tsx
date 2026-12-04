@@ -197,13 +197,13 @@ export function AdminCatalogsClient({
           <table className="cic-grid-table">
             <thead className="cic-grid-head">
               <tr>
-                <th className="cic-grid-th w-40 text-left text-slate-600">Mã danh mục</th>
-                <th className="cic-grid-th w-64 text-left text-slate-600">Tên hiển thị</th>
+                <th className="cic-grid-th w-36 text-left text-slate-600">Mã danh mục</th>
+                <th className="cic-grid-th w-48 text-left text-slate-600">Tên hiển thị</th>
                 {activeTab === "duration_preset" ? (
-                  <th className="cic-grid-th w-28 text-center text-slate-600">Số tháng</th>
+                  <th className="cic-grid-th w-24 text-center text-slate-600">Số tháng</th>
                 ) : null}
                 <th className="cic-grid-th text-left text-slate-600">Ghi chú nghiệp vụ</th>
-                <th className="cic-grid-th w-20 text-center text-slate-600">Thứ tự</th>
+                <th className="cic-grid-th w-16 text-center text-slate-600">Thứ tự</th>
                 <th className="cic-grid-th w-28 text-left text-slate-600">Trạng thái</th>
                 {canManage ? (
                   <th className="cic-grid-th w-24 text-right text-slate-600">Thao tác</th>

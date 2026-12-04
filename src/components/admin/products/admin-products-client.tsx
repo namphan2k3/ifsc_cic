@@ -206,14 +206,14 @@ export function AdminProductsClient({
             <thead className="cic-grid-head">
               <tr>
                 <th className="cic-grid-th text-left text-slate-600">Sản phẩm / Hãng</th>
-                <th className="cic-grid-th w-56 text-left text-slate-600">
-                  Phân loại & Kiểu License
+                <th className="cic-grid-th w-44 text-left text-slate-600">
+                  Phân loại &amp; Kiểu License
                 </th>
-                <th className="cic-grid-th w-48 text-left text-slate-600">
+                <th className="cic-grid-th w-40 text-left text-slate-600">
                   Cơ chế kiểm tra hạn
                 </th>
-                <th className="cic-grid-th w-44 text-left text-slate-600">
-                  Download & Setup Hub
+                <th className="cic-grid-th w-36 text-left text-slate-600">
+                  Download &amp; HDSD
                 </th>
                 <th className="cic-grid-th w-28 text-left text-slate-600">Trạng thái</th>
                 {canManage ? (
@@ -235,8 +235,10 @@ export function AdminProductsClient({
                 filteredProducts.map((item) => (
                   <tr key={item.id}>
                     <td className="cic-grid-cell">
-                      <div className="font-semibold text-slate-900">{item.name}</div>
-                      <div className="mt-0.5 text-[11.5px] text-slate-500 tabular-nums">
+                      <div title={item.name} className="truncate font-semibold text-slate-900">
+                        {item.name}
+                      </div>
+                      <div className="mt-0.5 truncate text-[11.5px] text-slate-500 tabular-nums">
                         SKU: {item.code} · {item.vendorName}
                         {item.version ? ` · v${item.version}` : ""}
                       </div>
