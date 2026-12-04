@@ -102,10 +102,14 @@ export interface TaxCodeLookupResult {
   taxCode: string;
   latencyMs: number;
   message: string;
+  provider?: string;
   data?: {
     companyName: string;
     shortName: string | null;
     address: string | null;
     province: string | null;
+    taxDepartment?: string | null;
+    taxStatus?: string | null;
+    isTaxActive?: boolean | null;
   };
 }

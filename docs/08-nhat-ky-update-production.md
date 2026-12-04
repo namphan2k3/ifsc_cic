@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Nâng cấp tầng Tra cứu MST tự động sang kiến trúc Pluggable Adapter (`Casso Open Platform IDKit` + fallback `VietQR v2`)
+- **Phạm vi thay đổi:**
+  - Xây dựng module kiến trúc Adapter có thể thay thế nhà cung cấp dễ dàng tại `src/lib/integrations/tax-lookup/` (`types.ts`, `casso-idkit.adapter.ts`, `vietqr-legacy.adapter.ts`, `index.ts`):
+    - `CassoIdkitTaxLookupAdapter`: gọi OAuth2 2 bước (`POST /oauth/token` + `GET /idkit/v1/business/{taxCode}` & `/household/{taxCode}` cho MST 12 số) hoàn toàn ở backend, cache JWT in-memory (~14 phút, chống chạm hạn mức `30 req/phút/IP`, gộp request đồng thời), tự lấy lại token 1 lần nếu gặp `401`, nhận diện trạng thái hoạt động MST (`isTaxActive`) từ dữ liệu Tổng cục Thuế (`gdt.gov.vn`).
+    - `VietQrLegacyTaxLookupAdapter`: dự phòng tự động khi Casso chưa cấu hình hoặc tạm gián đoạn (`429`/`502`), giới hạn cứng timeout `3.000ms` (`BR-2.3.3`).
+  - Nối `customersService.lookupTaxCode()` qua `lookupTaxCodeExternal()`, mở rộng hỗ trợ MST 12 số (hộ kinh doanh) và gắn cảnh báo trạng thái nếu MST đã ngừng hoạt động.
+- **Biến môi trường (`.env.production` / `.env.local` / Vercel):** Bổ sung 4 biến tùy chọn trong `src/lib/env.ts` và `.env.example`: `TAX_LOOKUP_PROVIDER` (`auto` | `casso` | `vietqr` | `none`, mặc định `auto`), `CASSO_IDKIT_APP_ID`, `CASSO_IDKIT_APP_SECRET` (khuyến nghị dùng Private App Key từ `open.casso.vn` khi Go-Live), và tùy chọn `CASSO_IDKIT_BASE_URL`.
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Mở `/admin/customers` $\rightarrow$ **Thêm khách hàng**, nhập MST `0316794479` hoặc `0100106169` bấm **Tra cứu MST tự động**, xác nhận điền đúng tên pháp nhân + địa chỉ + tỉnh/TP từ `casso_idkit` trong < 1 giây.
+
 ## [2026-12-04] – Tự động kích hoạt SMTP thật theo biến `.env` (tương thích chuẩn `cic-web`) & chặn rò gửi thật khi chạy `vitest`
 - **Phạm vi thay đổi:**
   - Nâng cấp `systemSettingsService.getPublicSmtpConfig()` và `getRuntimeSmtpConfig()` trong `src/features/system-settings/service.ts`: khi bảng `cic_license.system_settings` (`smtp_config`) chưa lưu tài khoản SMTP riêng nhưng môi trường đã cấu hình đủ `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (giống chuẩn `cic-web`), hệ thống tự kích hoạt `mode: "smtp"` cùng đúng `SMTP_PORT` (`587`/`465`), `SMTP_SECURE`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `ADMIN_NOTIFICATION_EMAIL` và `EMAIL_TEST_REDIRECT`.

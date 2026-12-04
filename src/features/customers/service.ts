@@ -2,6 +2,10 @@ import "server-only";
 import { getCustomerRepository } from "@/lib/repo-factory";
 import { normalizeTaxCode } from "@/lib/erp-seam";
 import {
+  lookupTaxCodeExternal,
+  type TaxLookupKind,
+} from "@/lib/integrations/tax-lookup";
+import {
   CreateCustomerInputSchema,
   UpdateCustomerInputSchema,
   type Customer,
@@ -25,17 +29,6 @@ function validateTaxCodeFormat(normTax: string, entityType: EntityType): void {
   if (entityType === "individual" && normTax.length < 9) {
     throw new Error("Số CCCD / SĐT định danh cá nhân tối thiểu 9 ký tự.");
   }
-}
-
-function extractProvinceFromAddress(address: string | null): string | null {
-  if (!address) return null;
-  const parts = address
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const last = parts[parts.length - 1];
-  if (!last) return null;
-  return last.replace(/^(Thành phố|TP\.|Tỉnh)\s+/i, "").trim() || null;
 }
 
 export const customersService = {
@@ -113,13 +106,16 @@ export const customersService = {
     const started = Date.now();
     const normTax = normalizeTaxCode(rawTaxCode);
 
-    if (!/^(\d{10}|\d{10}-\d{3})$/.test(normTax)) {
+    const isBusiness = /^(\d{10}|\d{10}-\d{3})$/.test(normTax);
+    const isHousehold = /^\d{12}$/.test(normTax);
+    if (!isBusiness && !isHousehold) {
       return {
         found: false,
         fallback: true,
         taxCode: normTax,
         latencyMs: Date.now() - started,
-        message: "Mã số thuế doanh nghiệp chưa đúng định dạng 10 hoặc 13 số.",
+        message:
+          "Mã số thuế chưa đúng định dạng (10 số, 13 số chi nhánh hoặc 12 số hộ kinh doanh).",
       };
     }
 
@@ -131,6 +127,7 @@ export const customersService = {
         fallback: false,
         taxCode: normTax,
         latencyMs: Date.now() - started,
+        provider: "internal",
         message: "Đã khớp hồ sơ có sẵn trong hệ thống CIC.",
         data: {
           companyName: existing.companyName,
@@ -141,67 +138,56 @@ export const customersService = {
       };
     }
 
-    // External VietQR business lookup with strict 3000ms hard timeout (BR-2.3.3)
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-    try {
-      const res = await fetch(
-        `https://api.vietqr.io/v2/business/${encodeURIComponent(normTax)}`,
-        {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-        },
-      );
-      if (!res.ok) {
-        return {
-          found: false,
-          fallback: true,
-          taxCode: normTax,
-          latencyMs: Date.now() - started,
-          message:
-            "Không tra cứu được tự động từ cổng thông tin. Vui lòng nhập tay thông tin pháp nhân.",
-        };
-      }
-      const json = (await res.json()) as {
-        code?: string;
-        data?: { name?: string; shortName?: string; address?: string } | null;
-      };
-      if (json.code !== "00" || !json.data?.name) {
-        return {
-          found: false,
-          fallback: true,
-          taxCode: normTax,
-          latencyMs: Date.now() - started,
-          message: `Không tìm thấy MST "${normTax}" trên cổng tra cứu. Bạn có thể tự nhập tay.`,
-        };
-      }
+    // External pluggable provider chain (Casso IDKit -> VietQR fallback) under 3000ms hard timeout (BR-2.3.3)
+    const kind: TaxLookupKind = isHousehold ? "household" : "business";
+    const external = await lookupTaxCodeExternal(normTax, kind, { timeoutMs: 3000 });
 
-      const address = json.data.address?.trim() || null;
+    if (external.status === "found" && external.record) {
+      const rec = external.record;
+      const statusWarning =
+        rec.isTaxActive === false && rec.taxStatus
+          ? ` Lưu ý: ${rec.taxStatus}.`
+          : "";
       return {
         found: true,
         fallback: false,
-        taxCode: normTax,
+        taxCode: rec.taxCode || normTax,
         latencyMs: Date.now() - started,
-        message: "Đã khớp dữ liệu pháp nhân từ Cổng thông tin Quốc gia.",
+        provider: external.provider,
+        message: `Đã khớp dữ liệu pháp nhân từ Cổng Tổng cục Thuế.${statusWarning}`,
         data: {
-          companyName: json.data.name.trim(),
-          shortName: json.data.shortName?.trim() || null,
-          address,
-          province: extractProvinceFromAddress(address),
+          companyName: rec.companyName,
+          shortName: rec.shortName,
+          address: rec.address,
+          province: rec.province,
+          taxDepartment: rec.taxDepartment,
+          taxStatus: rec.taxStatus,
+          isTaxActive: rec.isTaxActive,
         },
       };
-    } catch {
+    }
+
+    if (external.status === "not_found") {
       return {
         found: false,
         fallback: true,
         taxCode: normTax,
         latencyMs: Date.now() - started,
+        provider: external.provider,
         message:
-          "Tra cứu tự động quá 3 giây hoặc mất kết nối. Vui lòng nhập tay thông tin pháp nhân.",
+          external.message ??
+          `Không tìm thấy MST "${normTax}" trên cổng tra cứu. Bạn có thể tự nhập tay.`,
       };
-    } finally {
-      clearTimeout(timeoutId);
     }
+
+    return {
+      found: false,
+      fallback: true,
+      taxCode: normTax,
+      latencyMs: Date.now() - started,
+      provider: external.provider,
+      message:
+        "Tra cứu tự động quá 3 giây hoặc cổng tra cứu tạm thời gián đoạn. Vui lòng nhập tay thông tin pháp nhân.",
+    };
   },
 };
