@@ -1,7 +1,17 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from "pg";
+import {
+  Pool,
+  types as pgTypes,
+  type PoolClient,
+  type QueryResult,
+  type QueryResultRow,
+} from "pg";
 import { loadServerEnv } from "@/lib/env";
+
+// Preserve PostgreSQL DATE (OID 1082) as raw "YYYY-MM-DD" strings to prevent
+// local-timezone (+07:00) off-by-one shifts when converting via `.toISOString()`.
+pgTypes.setTypeParser(1082, (value: string) => value);
 
 const globalForPg = globalThis as typeof globalThis & {
   __cicLicensePgPool?: Pool;

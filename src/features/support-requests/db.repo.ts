@@ -1,5 +1,7 @@
 import "server-only";
+import { dbQuery, dbQueryOne, withDbTransaction } from "@/lib/db/pool";
 import {
+  DuplicateActiveTicketError,
   SupportRequestSchema,
   type CreateSupportRequestRecord,
   type SupportRequest,
@@ -35,6 +37,15 @@ function toIsoOrNull(val: string | Date | null): string | null {
   return val instanceof Date ? val.toISOString() : val;
 }
 
+function isPgUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "23505"
+  );
+}
+
 export function mapRowToSupportRequest(row: SupportRequestDbRow): SupportRequest {
   return SupportRequestSchema.parse({
     id: row.id,
@@ -59,42 +70,192 @@ export function mapRowToSupportRequest(row: SupportRequestDbRow): SupportRequest
 }
 
 export class DbSupportRequestRepository implements SupportRequestRepository {
-  async findAll(_filter?: SupportRequestFilter): Promise<SupportRequest[]> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findAll(filter?: SupportRequestFilter): Promise<SupportRequest[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter?.customerId) {
+      params.push(filter.customerId);
+      conditions.push(`customer_id = $${params.length}`);
+    }
+    if (filter?.status && filter.status !== "all") {
+      params.push(filter.status);
+      conditions.push(`status = $${params.length}`);
+    }
+    if (filter?.requestType && filter.requestType !== "all") {
+      params.push(filter.requestType);
+      conditions.push(`request_type = $${params.length}`);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const res = await dbQuery<SupportRequestDbRow>(
+      `SELECT *
+       FROM cic_license.support_requests
+       ${whereClause}
+       ORDER BY created_at DESC`,
+      params,
+    );
+    return res.rows.map(mapRowToSupportRequest);
   }
 
-  async findById(_id: string): Promise<SupportRequest | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findById(id: string): Promise<SupportRequest | null> {
+    const row = await dbQueryOne<SupportRequestDbRow>(
+      "SELECT * FROM cic_license.support_requests WHERE id = $1",
+      [id],
+    );
+    return row ? mapRowToSupportRequest(row) : null;
   }
 
   async findActiveByKeyAndType(
-    _licenseKeyId: string,
-    _requestType: SupportRequestType,
+    licenseKeyId: string,
+    requestType: SupportRequestType,
   ): Promise<SupportRequest | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+    const row = await dbQueryOne<SupportRequestDbRow>(
+      `SELECT *
+       FROM cic_license.support_requests
+       WHERE license_key_id = $1
+         AND request_type = $2
+         AND status IN ('open', 'processing')
+       LIMIT 1`,
+      [licenseKeyId, requestType],
+    );
+    return row ? mapRowToSupportRequest(row) : null;
   }
 
-  async countOpenByCustomer(_customerId: string): Promise<number> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async countOpenByCustomer(customerId: string): Promise<number> {
+    const row = await dbQueryOne<{ cnt: string }>(
+      `SELECT COUNT(*)::TEXT AS cnt
+       FROM cic_license.support_requests
+       WHERE customer_id = $1 AND status IN ('open', 'processing')`,
+      [customerId],
+    );
+    return Number.parseInt(row?.cnt ?? "0", 10) || 0;
   }
 
-  async create(_entry: CreateSupportRequestRecord): Promise<SupportRequest> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async create(entry: CreateSupportRequestRecord): Promise<SupportRequest> {
+    return withDbTransaction(async () => {
+      if (entry.licenseKeyId) {
+        const dup = await this.findActiveByKeyAndType(
+          entry.licenseKeyId,
+          entry.requestType,
+        );
+        if (dup) {
+          throw new DuplicateActiveTicketError(dup.id, dup.ticketCode);
+        }
+      }
+
+      const year = new Date().getUTCFullYear();
+      const prefix = `YC-${year}-`;
+      await dbQuery("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        `cic_license_ticket_${year}`,
+      ]);
+
+      const maxRow = await dbQueryOne<{ max_seq: string | null }>(
+        `SELECT MAX(SUBSTRING(ticket_code FROM ${prefix.length + 1})::INT)::TEXT AS max_seq
+         FROM cic_license.support_requests
+         WHERE ticket_code ~ $1`,
+        [`^YC-${year}-[0-9]+$`],
+      );
+      const nextSeq = (Number.parseInt(maxRow?.max_seq ?? "0", 10) || 0) + 1;
+      const ticketCode = `${prefix}${String(nextSeq).padStart(4, "0")}`;
+
+      try {
+        const row = await dbQueryOne<SupportRequestDbRow>(
+          `INSERT INTO cic_license.support_requests
+            (ticket_code, customer_id, contact_id, license_key_id, request_type,
+             subject, description, old_pc_info, new_pc_info, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'open')
+           RETURNING *`,
+          [
+            ticketCode,
+            entry.customerId,
+            entry.contactId,
+            entry.licenseKeyId,
+            entry.requestType,
+            entry.subject,
+            entry.description,
+            entry.oldPcInfo,
+            entry.newPcInfo,
+          ],
+        );
+        if (!row) {
+          throw new Error("Không thể tạo yêu cầu hỗ trợ mới.");
+        }
+        return mapRowToSupportRequest(row);
+      } catch (err) {
+        if (isPgUniqueViolation(err) && entry.licenseKeyId) {
+          const dup = await this.findActiveByKeyAndType(
+            entry.licenseKeyId,
+            entry.requestType,
+          );
+          throw new DuplicateActiveTicketError(
+            dup?.id ?? "existing",
+            dup?.ticketCode ?? "Đang xử lý",
+          );
+        }
+        throw err;
+      }
+    });
   }
 
-  async closeByPortal(_id: string, _customerId: string): Promise<SupportRequest> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async closeByPortal(id: string, customerId: string): Promise<SupportRequest> {
+    const existing = await this.findById(id);
+    if (!existing || existing.customerId !== customerId) {
+      throw new Error("Không tìm thấy yêu cầu hỗ trợ thuộc đơn vị của bạn.");
+    }
+    if (existing.status !== "open" && existing.status !== "resolved") {
+      throw new Error(
+        "Chỉ có thể đóng yêu cầu khi đang ở trạng thái Mới tiếp nhận hoặc Đã xử lý.",
+      );
+    }
+
+    const row = await dbQueryOne<SupportRequestDbRow>(
+      `UPDATE cic_license.support_requests
+       SET status = 'closed', updated_at = NOW()
+       WHERE id = $1 AND customer_id = $2
+       RETURNING *`,
+      [id, customerId],
+    );
+    if (!row) {
+      throw new Error("Không tìm thấy yêu cầu hỗ trợ thuộc đơn vị của bạn.");
+    }
+    return mapRowToSupportRequest(row);
   }
 
   async updateByAdmin(
-    _id: string,
-    _patch: {
+    id: string,
+    patch: {
       status: SupportRequestStatus;
       adminReply: string | null;
       handledBy: string;
       resolvedAt: string | null;
     },
   ): Promise<SupportRequest> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+    const existing = await this.findById(id);
+    if (!existing) {
+      throw new Error("Không tìm thấy yêu cầu hỗ trợ.");
+    }
+
+    const row = await dbQueryOne<SupportRequestDbRow>(
+      `UPDATE cic_license.support_requests
+       SET status = $1,
+           admin_reply = $2,
+           handled_by = $3,
+           resolved_at = $4::timestamptz,
+           updated_at = NOW()
+       WHERE id = $5
+       RETURNING *`,
+      [
+        patch.status,
+        patch.adminReply !== null ? patch.adminReply : existing.adminReply,
+        patch.handledBy,
+        patch.resolvedAt ?? existing.resolvedAt,
+        id,
+      ],
+    );
+    if (!row) {
+      throw new Error("Không tìm thấy yêu cầu hỗ trợ.");
+    }
+    return mapRowToSupportRequest(row);
   }
 }

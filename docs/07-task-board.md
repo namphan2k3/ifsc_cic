@@ -55,7 +55,8 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 - [ ] **T5.4B**: *(Đang triển khai theo 5 Đợt trên Supabase Cloud Demo)*:
   - [x] **Đợt 1**: Tầng PostgreSQL Pool `src/lib/db/pool.ts` (`AsyncLocalStorage` transaction + Supabase TLS), Migration `0005_align_db_schema_for_phase5.sql` (cô lập `cic_license`, 20 bảng, 0 chạm `public`), nâng cấp `GET /api/health`, `npm run db:migrate` & `npm run db:seed:demo` (kèm dữ liệu mẫu đối chiếu `CIC ERP`, đã verify live trên Supabase Cloud).
   - [x] **Đợt 2**: Hoàn thiện 6 `db.repo.ts` nền tảng (`admin-users`, `catalogs`, `products`, `customers`, `customer-contacts` kèm đồng bộ mật khẩu đa công ty `BD-07` & khóa OTP 5 lần nguyên tử, `system-settings` mã hóa AES-256-GCM) — đã test live 100% trên Supabase Cloud.
-  - [ ] **Đợt 3 → 5**: Hoàn thiện 11 `db.repo.ts` còn lại (`contracts`, `key-pool` `FOR UPDATE SKIP LOCKED`, `license-keys` `One-Time Burn`, `handover-documents`, `support-requests`, Email/Sync/Audit), kiểm thử E2E trên `DATA_SOURCE=db` (Vercel + Supabase Cloud Demo) & công cụ Migrate `:8080`.
+  - [x] **Đợt 3**: Hoàn thiện 5 `db.repo.ts` nghiệp vụ lõi (`contracts` + `contract_items`, `key-pool` với `FOR UPDATE SKIP LOCKED` & trả kho `BD-10`, `license-keys` + `db-mappers.ts` kèm `One-Time Burn` & `BR-5.2.1`, `handover-documents` đánh số NĐ 30 nguyên tử qua `pg_advisory_xact_lock`, `support-requests` chống trùng `409` `BR-4.4.3`) + fix `pgTypes.setTypeParser(1082)` chống lệch ngày múi giờ `+07:00` — đã test live trên Supabase Cloud & kiểm thử tương tác qua Chrome DevTools MCP (`DATA_SOURCE=db`).
+  - [ ] **Đợt 4 → 5**: Hoàn thiện 6 `db.repo.ts` Automation/Email/Audit (`key-check-logs`, `integration-sync-logs`, `email-templates`, `alert-rules`, `email-logs` + `email_alert_dispatches`, `audit-logs`), bật `DATA_SOURCE=db` toàn hệ thống, cấu hình Vercel + Supabase Cloud Demo & test E2E trọn luồng.
 
 ---
 
