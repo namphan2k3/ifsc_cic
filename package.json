@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:smoke": "node scripts/smoke-test.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed:demo": "node scripts/seed-supabase-demo.mjs",
     "security:secrets": "node scripts/secret-scan.mjs",
     "security:audit": "node scripts/dependency-audit.mjs",
     "ci:gate": "npm run security:secrets && npm run security:audit && npm run typecheck && npm run lint && npm test && npm run test:smoke"

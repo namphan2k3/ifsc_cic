@@ -6,6 +6,7 @@ const EnvSchema = z.object({
   DATA_SOURCE: z.enum(["mock", "db"]).default("mock"),
   ALLOW_PREVIEW_MOCK: z.enum(["true", "false"]).default("false"),
   DATABASE_URL: z.string().optional(),
+  DATABASE_SSL: z.enum(["true", "false"]).optional(),
   DB_SCHEMA: z.string().default("cic_license"),
   ADMIN_SESSION_SECRET: z
     .string()

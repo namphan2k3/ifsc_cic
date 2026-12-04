@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Triển khai Mốc 5.4B Đợt 1 (Tầng PostgreSQL Pool `src/lib/db/pool.ts`, Migration `0005`, Health DB Check & Script Migrate/Seed Demo Supabase Cloud)
+- **Phạm vi thay đổi:**
+  - Xây dựng tầng kết nối PostgreSQL cô lập `src/lib/db/pool.ts` (singleton `pg.Pool`, tự bật TLS cho Supabase Cloud qua `DATABASE_SSL`, hỗ trợ transaction lồng nhau tự động qua `AsyncLocalStorage` với `withDbTransaction`, `dbQuery`, `dbQueryOne`, `dbExec` và hàm kiểm tra sẵn sàng `pingDatabase()`).
+  - Nâng cấp `GET /api/health` kiểm tra trực tiếp `SELECT 1` và số lượng bảng trong `cic_license` khi `DATA_SOURCE=db` (trả `200 healthy` hoặc `503 degraded`, không lộ `DATABASE_URL`).
+  - Đối soát 100% 17 `DbRow` với `0001 → 0004` và bổ sung Migration `supabase/migrations/0005_align_db_schema_for_phase5.sql` (cô lập 100% trong `cic_license.*`, idempotent): bảng theo dõi `cic_license._schema_migrations`, cột `issued_count` trên `contract_items`, các cột bất biến `customer_snapshot`, `contract_code_snapshot`, `contract_signed_date_snapshot` trên `handover_documents` (`BD-09`), và `is_system_template` trên `email_templates`.
+  - Tạo 2 CLI vận hành `scripts/db-migrate.mjs` (`npm run db:migrate`, có chốt chặn cấm chạm `public.*`/`auth.*`) và `scripts/seed-supabase-demo.mjs` (`npm run db:seed:demo`, chỉ chạy cho Demo/Staging khi đặt tường minh `ALLOW_DEMO_SEED=true` và chặn tuyệt đối khi `NODE_ENV=production`, nạp idempotent dữ liệu mẫu liên kết kèm 3 đơn vị & hợp đồng đối chiếu từ `CIC ERP` qua `scripts/erp-demo-samples.mjs`).
+- **Biến môi trường (`.env.production`):** Bổ sung biến tùy chọn `DATABASE_SSL=true` (tự bật sẵn nếu `DATABASE_URL` trỏ tới Supabase Cloud `*.supabase.com` / `*.supabase.co`).
+- **Database (`cic_license`):** Chạy tuần tự `0001` $\rightarrow$ `0002` $\rightarrow$ `0003` $\rightarrow$ `0004` $\rightarrow$ `0005_align_db_schema_for_phase5.sql` (hoặc chạy `npm run db:migrate`). Đã kiểm chứng trực tiếp trên Supabase Cloud Demo: `20` bảng tạo mới trong `cic_license`, `0` bảng tạo trong `public`.
+- **Kiểm tra sau deploy:** Chạy `npm run db:migrate` (xác nhận idempotent 5/5 skipped khi chạy lại), kiểm tra `GET /api/health` với `DATA_SOURCE=db` trả về `200 OK` (`connected: true, schemaReady: true, tableCount: 20`).
+
 ## [2026-12-02] – Triển khai Mốc 5.4A (Màn hình Kết nối & Tích hợp `/admin/integrations`, Nhật ký Audit bất biến `/admin/audit-logs` & Migration `0004`)
 - **Phạm vi thay đổi:**
   - Mở rộng `system-settings` bổ sung cấu hình `cic_erp_config` (chế độ Độc lập / Cầu nối Read-only chờ sẵn Phase 6) cùng mã hóa AES-256-GCM & chống ghi đè chuỗi che `••••` (`BR-5.2.3`).
