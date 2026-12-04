@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { loadServerEnv } from "@/lib/env";
 import { getServerAdminSession } from "@/lib/auth/server-session";
 import { AdminLoginForm } from "@/components/admin/auth/admin-login-form";
 
@@ -11,10 +10,6 @@ export default function AdminLoginPage() {
     redirect("/admin");
   }
 
-  const env = loadServerEnv();
-  return (
-    <AdminLoginForm
-      isDevMode={env.NODE_ENV !== "production" || env.ALLOW_PREVIEW_MOCK === "true"}
-    />
-  );
+  // TODO(go-live): revert prefill to `env.NODE_ENV !== "production" || env.ALLOW_PREVIEW_MOCK === "true"`
+  return <AdminLoginForm isDevMode={true} />;
 }

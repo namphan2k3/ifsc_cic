@@ -36,7 +36,9 @@ const PORTAL_HIGHLIGHTS: AuthHighlightItem[] = [
 
 export function PortalLoginCard({ isDevMode }: { isDevMode: boolean }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<"otp" | "password">("otp");
+  const [activeTab, setActiveTab] = React.useState<"otp" | "password">(
+    isDevMode ? "password" : "otp",
+  );
 
   const [otpEmail, setOtpEmail] = React.useState(
     isDevMode ? "it.admin@pctiengiang.vn" : "",
