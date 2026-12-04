@@ -5,6 +5,8 @@ import { Eye, EyeOff, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   CATALOG_TYPE_LABELS,
   type CatalogItem,
@@ -73,6 +75,8 @@ export function AdminCatalogsClient({
       })
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));
   }, [items, activeTab, search, statusFilter]);
+
+  const pagination = usePagination(filteredItems, { defaultPageSize: 20 });
 
   function handleSaved(saved: CatalogItem, isNew: boolean) {
     setItems((prev) =>
@@ -221,7 +225,7 @@ export function AdminCatalogsClient({
                   </td>
                 </tr>
               ) : (
-                filteredItems.map((item) => (
+                pagination.pageItems.map((item) => (
                   <tr key={item.id}>
                     <td className="cic-grid-cell font-semibold text-slate-900 tabular-nums">
                       {item.code}
@@ -300,7 +304,7 @@ export function AdminCatalogsClient({
               Không có mục danh mục nào phù hợp bộ lọc.
             </div>
           ) : (
-            filteredItems.map((item) => (
+            pagination.pageItems.map((item) => (
               <div key={item.id} className="space-y-2 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -363,6 +367,7 @@ export function AdminCatalogsClient({
             ))
           )}
         </div>
+        <CicPagination {...pagination.controlsProps} itemLabel="mục danh mục" />
       </div>
 
       <CatalogDrawer

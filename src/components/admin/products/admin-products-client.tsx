@@ -16,6 +16,8 @@ import {
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   EXPIRY_MODE_LABELS,
   LICENSE_MODEL_LABELS,
@@ -76,6 +78,8 @@ export function AdminProductsClient({
       return true;
     });
   }, [products, search, vendorFilter, expiryFilter, statusFilter]);
+
+  const pagination = usePagination(filteredProducts, { defaultPageSize: 20 });
 
   function handleSaved(saved: Product, isNew: boolean) {
     setProducts((prev) =>
@@ -232,7 +236,7 @@ export function AdminProductsClient({
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((item) => (
+                pagination.pageItems.map((item) => (
                   <tr key={item.id}>
                     <td className="cic-grid-cell">
                       <div title={item.name} className="truncate font-semibold text-slate-900">
@@ -370,7 +374,7 @@ export function AdminProductsClient({
               Không có sản phẩm phần mềm nào phù hợp bộ lọc.
             </div>
           ) : (
-            filteredProducts.map((item) => (
+            pagination.pageItems.map((item) => (
               <div key={item.id} className="space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -434,6 +438,7 @@ export function AdminProductsClient({
             ))
           )}
         </div>
+        <CicPagination {...pagination.controlsProps} itemLabel="sản phẩm" />
       </div>
 
       <ProductDrawer

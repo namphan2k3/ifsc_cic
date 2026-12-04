@@ -136,9 +136,18 @@ Tài liệu này trích xuất chính xác 100% hệ thống **Design Tokens, Ty
   - Nút lọc tiêu chí phụ: `px-3 py-1.5 rounded-lg text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600`.
   - Ô tìm kiếm danh sách: `min-h-[38px] px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-sm placeholder-slate-400`.
   - Nút CTA chính góc phải (VD: `+ Cấp Key mới`): `flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-semibold text-sm shadow-sm shadow-orange-500/30`.
-- **Bảng Dữ liệu `.cic-grid-table` (Kết hợp quy tắc Không Cuộn Ngang `<= 960px` của `robot-web`):**
-  - Header bảng (`thead th`): Sticky, nền `#f1f5f9` (`slate-100`), viền đáy `#e2e8f0`, `padding: 8px 10px`, chữ **`11px` in hoa đậm (`font-bold uppercase tracking-[0.03em] text-slate-600`)**, icon sắp xếp chỉ hiện khi hover hoặc đang active màu cam `#ea580c`.
-  - Dòng & Ô dữ liệu (`tbody td`): `padding: 8px 10px`, `font-size: 12px`, viền ngang mảnh `border-b border-slate-100`, hover dòng `hover:bg-slate-50/90`.
+- **Bảng Dữ liệu `.cic-grid-table` (Kết hợp quy tắc Không Cuộn Ngang trên Desktop):**
+  - Header bảng (`thead th`): Sticky, nền `#f1f5f9` (`slate-100`), viền đáy `#e2e8f0`, `padding: 11px 16px`, chữ **`11px` in hoa đậm (`font-semibold uppercase tracking-[0.04em] text-slate-600`)**, icon sắp xếp chỉ hiện khi hover hoặc đang active màu cam `#ea580c`.
+  - Dòng & Ô dữ liệu (`tbody td`): `padding: 13px 16px`, `font-size: 13px`, `min-width: 0`, viền ngang mảnh `border-b border-slate-100`, hover dòng `hover:bg-slate-50/90`.
+  - **Cột `Thao tác` tinh gọn `<= 130px` (Khóa tự động trong `tests/unit/guardrails.test.ts`):** Bảng dùng `table-layout: fixed; width: 100%` nên **CẤM** đặt nút chữ dài trong cột `Thao tác` gây tràn ngang; dùng tối đa 3–4 nút icon gọn (`26px–28px`) kèm `title`/`aria-label`. Trong các cột co giãn, dùng `truncate` trực tiếp thay vì đặt cứng `max-w-[190px]` gây khoảng trắng chết.
+- **Phân trang chuẩn dùng chung (`usePagination` + `<CicPagination />`):**
+  - Mọi bảng dữ liệu danh sách ở cả **Admin** và **Portal** (từ 10+ bản ghi thực tế) **BẮT BUỘC** dùng chung cặp hook `src/hooks/use-pagination.ts` + component `src/components/ui/cic-pagination.tsx` (hoặc `CicDataGrid` đã tích hợp sẵn):
+    ```tsx
+    const pagination = usePagination(filteredRows, { defaultPageSize: 20 });
+    // Render `pagination.pageItems` cho cả Desktop Table và Mobile Cards
+    <CicPagination {...pagination.controlsProps} itemLabel="hợp đồng" />
+    ```
+  - **Hành vi chuẩn bắt buộc:** Mặc định `20` dòng/trang, cho chọn nhanh `10 / 20 / 50 / 100` dòng/trang, hiển thị rõ `Hiển thị X–Y / Tổng`, tự động kẹp về trang hợp lệ khi lọc/xóa dữ liệu, rút gọn số trang bằng dấu `…` trên Desktop và `Trang X / Y` trên Mobile `< 640px`. Với bảng có checkbox chọn nhiều (*Kho Key*, *Portal Key CIC*), checkbox "Chọn tất cả" ở header chỉ tác động trên các dòng đủ điều kiện của trang đang xem.
 - **Quy chuẩn Icon đơn sắc (`lucide-react`):** Được phép và khuyến khích dùng icon nét mảnh (`14px–16px`, `strokeWidth={1.75}`) tại Sidebar, ô tìm kiếm, nút CTA, nút thao tác bảng (*Sửa / Xem / Tải bộ cài / Gửi lại link / Khóa / Tra cứu MST*) để người dùng quét nhanh bằng mắt thay vì toàn chữ. Chỉ dùng tông đơn sắc trung tính (`text-slate-400`/`text-slate-500`, `text-brand-600` khi active/hover, `text-rose-600` khi hủy/khóa) — **cấm** emoji màu mè hoặc hộp icon nền gradient sặc sỡ kiểu AI.
 - **Định dạng ô thông tin:**
   - Ô Tên thực thể (Khách hàng / Sản phẩm): Avatar chữ cái đầu vuông bo góc (`w-8 h-8 rounded bg-slate-100 border border-slate-200 text-xs font-bold text-slate-500`) + Tên đậm `12px font-semibold hover:text-orange-600` ở dòng trên + dòng phụ `text-[11px] text-slate-500` ở dòng dưới.

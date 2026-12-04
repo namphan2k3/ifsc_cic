@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   ENTITY_TYPE_LABELS,
   type Customer,
@@ -79,6 +81,8 @@ export function AdminCustomersClient({
       return true;
     });
   }, [customers, contactsByCustomer, search, entityFilter, portalFilter]);
+
+  const pagination = usePagination(filteredCustomers, { defaultPageSize: 20 });
 
   function handleSaved(saved: Customer, isNew: boolean) {
     setCustomers((prev) =>
@@ -266,7 +270,7 @@ export function AdminCustomersClient({
                   </td>
                 </tr>
               ) : (
-                filteredCustomers.map((item) => {
+                pagination.pageItems.map((item) => {
                   const contacts = contactsByCustomer[item.id] ?? [];
                   const activeContact = contacts.find((c) => c.canLogin && c.isActive);
                   return (
@@ -363,7 +367,7 @@ export function AdminCustomersClient({
               Không có đơn vị khách hàng nào phù hợp bộ lọc.
             </div>
           ) : (
-            filteredCustomers.map((item) => {
+            pagination.pageItems.map((item) => {
               const contacts = contactsByCustomer[item.id] ?? [];
               const activeContact = contacts.find((c) => c.canLogin && c.isActive);
               return (
@@ -421,6 +425,7 @@ export function AdminCustomersClient({
             })
           )}
         </div>
+        <CicPagination {...pagination.controlsProps} itemLabel="đơn vị" />
       </div>
 
       <Customer360Drawer

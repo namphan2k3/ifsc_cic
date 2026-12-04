@@ -11,6 +11,8 @@ import {
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   EMAIL_LOG_STATUS_LABELS,
   EMAIL_TRIGGER_TYPE_LABELS,
@@ -99,6 +101,8 @@ export function AdminEmailLogsClient({
       return true;
     });
   }, [logs, search, statusFilter, triggerFilter]);
+
+  const pagination = usePagination(filtered, { defaultPageSize: 20 });
 
   async function handleQuickResend(item: EmailLogListItem) {
     if (!item.canResend || resendingId) return;
@@ -303,7 +307,7 @@ export function AdminEmailLogsClient({
               </tr>
             </thead>
             <tbody className="cic-grid-body">
-              {filtered.map((item) => (
+              {pagination.pageItems.map((item) => (
                 <tr key={item.log.id}>
                   <td className="cic-grid-cell">
                     <div className="cic-grid-strong text-slate-900">
@@ -389,7 +393,7 @@ export function AdminEmailLogsClient({
 
         {/* Mobile Cards */}
         <div className="space-y-2.5 md:hidden">
-          {filtered.map((item) => (
+          {pagination.pageItems.map((item) => (
             <div
               key={item.log.id}
               className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 space-y-2"
@@ -436,6 +440,11 @@ export function AdminEmailLogsClient({
             </div>
           ))}
         </div>
+        <CicPagination
+          {...pagination.controlsProps}
+          itemLabel="email"
+          className="rounded-xl border border-slate-200/80"
+        />
       </div>
 
       <EmailLogDetailDrawer

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import type { LicenseUsageStatus } from "@/features/license-keys/schema";
 import type { PortalCicKeyItem } from "@/features/portal-cic-keys/schema";
 import {
@@ -149,20 +151,25 @@ export function PortalCicKeysClient({
     });
   }
 
-  const selectableFiltered = React.useMemo(
-    () => filteredKeys.filter((k) => !k.isRevokedLocked),
-    [filteredKeys],
+  const pagination = usePagination(filteredKeys, { defaultPageSize: 20 });
+
+  const selectablePage = React.useMemo(
+    () => pagination.pageItems.filter((k) => !k.isRevokedLocked),
+    [pagination.pageItems],
   );
 
   function handleToggleAllSelectable() {
-    if (
-      selectableFiltered.length > 0 &&
-      selectableFiltered.every((k) => selectedIds.has(k.id))
-    ) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(selectableFiltered.map((k) => k.id)));
-    }
+    const allSelected =
+      selectablePage.length > 0 && selectablePage.every((k) => selectedIds.has(k.id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const k of selectablePage) next.delete(k.id);
+      } else {
+        for (const k of selectablePage) next.add(k.id);
+      }
+      return next;
+    });
   }
 
   function handleOpenBatchLinks() {
@@ -339,10 +346,10 @@ export function PortalCicKeysClient({
                     <th className="cic-grid-th w-9">
                       <input
                         type="checkbox"
-                        aria-label="Chọn tất cả bản quyền hiệu lực"
+                        aria-label="Chọn tất cả bản quyền hiệu lực trên trang này"
                         checked={
-                          selectableFiltered.length > 0 &&
-                          selectableFiltered.every((k) => selectedIds.has(k.id))
+                          selectablePage.length > 0 &&
+                          selectablePage.every((k) => selectedIds.has(k.id))
                         }
                         onChange={handleToggleAllSelectable}
                         className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
@@ -358,7 +365,7 @@ export function PortalCicKeysClient({
                   </tr>
                 </thead>
                 <tbody className="cic-grid-body tabular-nums">
-                  {filteredKeys.map((item) => (
+                  {pagination.pageItems.map((item) => (
                     <PortalCicKeysInlineRow
                       key={item.id}
                       item={item}
@@ -377,25 +384,29 @@ export function PortalCicKeysClient({
             </div>
 
             <PortalCicKeysMobileCards
-              items={filteredKeys}
+              items={pagination.pageItems}
               onCopyKey={(item) => void handleCopyMobile(item)}
               onOpenDetail={setDetailTarget}
               onOpenCheckin={(item) => setCheckinTargets([item])}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-[12px] text-slate-500">
-              <span>
-                Hiển thị <strong className="text-slate-700">{filteredKeys.length}</strong> bản quyền
-                {statusFilter === "active" && counts.revoked > 0
-                  ? ` (đã ẩn ${counts.revoked} mã đã thu hồi — chọn bộ lọc "Đã thu hồi" để xem lịch sử che mã).`
-                  : "."}
-              </span>
-              {inlineMode ? (
-                <span className="hidden md:inline">
-                  Nhấn <strong>Tab</strong> để chuyển ô, <strong>Enter</strong> để lưu nhanh từng dòng.
-                </span>
-              ) : null}
-            </div>
+            {(statusFilter === "active" && counts.revoked > 0) || inlineMode ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-2 text-[12px] text-slate-500">
+                {statusFilter === "active" && counts.revoked > 0 ? (
+                  <span>
+                    Đã ẩn {counts.revoked} mã đã thu hồi — chọn bộ lọc &quot;Đã thu hồi&quot; để xem lịch sử che mã.
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {inlineMode ? (
+                  <span className="hidden md:inline">
+                    Nhấn <strong>Tab</strong> để chuyển ô, <strong>Enter</strong> để lưu nhanh từng dòng.
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            <CicPagination {...pagination.controlsProps} itemLabel="bản quyền" />
           </>
         )}
       </div>

@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   VENDOR_STATUS_LABELS,
   type LicenseKeyListItem,
@@ -149,6 +151,8 @@ export function AdminCustomerKeysClient({
       return true;
     });
   }, [keys, search, productFilter, contractFilter, statusFilter]);
+
+  const pagination = usePagination(filteredKeys, { defaultPageSize: 20 });
 
   async function refreshRelatedStockAndContracts() {
     const data = await fetchCustomerKeysRelatedData();
@@ -318,7 +322,7 @@ export function AdminCustomerKeysClient({
                   </tr>
                 </thead>
                 <tbody className="cic-grid-body tabular-nums">
-                  {filteredKeys.map((row) => (
+                  {pagination.pageItems.map((row) => (
                     <tr key={row.key.id} className="hover:bg-slate-50/70">
                       <td className="cic-grid-cell">
                         <div className="flex items-center gap-1.5">
@@ -397,7 +401,7 @@ export function AdminCustomerKeysClient({
 
             {/* Mobile Stacked Cards */}
             <div className="divide-y divide-slate-100 md:hidden">
-              {filteredKeys.map((row) => (
+              {pagination.pageItems.map((row) => (
                 <div key={row.key.id} className="space-y-2 p-3.5 tabular-nums">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -429,6 +433,7 @@ export function AdminCustomerKeysClient({
                 </div>
               ))}
             </div>
+            <CicPagination {...pagination.controlsProps} itemLabel="bản quyền" />
           </>
         )}
       </div>

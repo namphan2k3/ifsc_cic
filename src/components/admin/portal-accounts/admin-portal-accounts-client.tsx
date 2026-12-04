@@ -13,6 +13,8 @@ import {
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import type { Customer } from "@/features/customers/schema";
 import type { PortalAccountListItem } from "@/features/customer-contacts/schema";
 import { PortalAccountDrawer } from "./portal-account-drawer";
@@ -67,6 +69,8 @@ export function AdminPortalAccountsClient({
       return true;
     });
   }, [accounts, search, statusFilter]);
+
+  const pagination = usePagination(filteredAccounts, { defaultPageSize: 20 });
 
   function handleSaved(saved: PortalAccountListItem, isNew: boolean) {
     setAccounts((prev) => {
@@ -223,7 +227,7 @@ export function AdminPortalAccountsClient({
                   </td>
                 </tr>
               ) : (
-                filteredAccounts.map((item) => {
+                pagination.pageItems.map((item) => {
                   const enabled = item.contact.canLogin && item.contact.isActive;
                   return (
                     <tr key={item.contact.id}>
@@ -320,7 +324,7 @@ export function AdminPortalAccountsClient({
               Không có tài khoản Cổng Khách hàng nào phù hợp bộ lọc.
             </div>
           ) : (
-            filteredAccounts.map((item) => {
+            pagination.pageItems.map((item) => {
               const enabled = item.contact.canLogin && item.contact.isActive;
               return (
                 <div key={item.contact.id} className="space-y-2 p-4">
@@ -386,6 +390,7 @@ export function AdminPortalAccountsClient({
             })
           )}
         </div>
+        <CicPagination {...pagination.controlsProps} itemLabel="tài khoản" />
       </div>
 
       <PortalAccountDrawer

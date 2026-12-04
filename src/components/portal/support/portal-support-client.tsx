@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Eye, Plus, Search } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   SUPPORT_REQUEST_STATUS_LABELS,
   type PortalSelectableKeyOption,
@@ -62,6 +64,8 @@ export function PortalSupportClient({
       return true;
     });
   }, [tickets, search, statusFilter]);
+
+  const pagination = usePagination(filtered, { defaultPageSize: 20 });
 
   function handleCreated(created: SupportRequestListItem) {
     setTickets((prev) => [created, ...prev]);
@@ -148,7 +152,7 @@ export function PortalSupportClient({
                   </tr>
                 </thead>
                 <tbody className="cic-grid-body tabular-nums">
-                  {filtered.map((item) => (
+                  {pagination.pageItems.map((item) => (
                     <tr key={item.ticket.id} className="hover:bg-slate-50/70">
                       <td className="cic-grid-cell font-semibold text-slate-900">
                         {item.ticket.ticketCode}
@@ -203,7 +207,7 @@ export function PortalSupportClient({
             </div>
 
             <div className="divide-y divide-slate-100 md:hidden">
-              {filtered.map((item) => (
+              {pagination.pageItems.map((item) => (
                 <div key={item.ticket.id} className="space-y-2 p-3.5 tabular-nums">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -241,6 +245,7 @@ export function PortalSupportClient({
                 </div>
               ))}
             </div>
+            <CicPagination {...pagination.controlsProps} itemLabel="yêu cầu hỗ trợ" />
           </>
         )}
       </div>

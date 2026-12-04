@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Eye, Search, Wrench } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   SUPPORT_REQUEST_STATUS_LABELS,
   type SupportRequestListItem,
@@ -69,6 +71,8 @@ export function AdminSupportRequestsClient({
       return true;
     });
   }, [items, search, statusFilter, typeFilter]);
+
+  const pagination = usePagination(filtered, { defaultPageSize: 20 });
 
   function handleUpdated(updated: SupportRequestListItem) {
     setItems((prev) =>
@@ -206,7 +210,7 @@ export function AdminSupportRequestsClient({
                   </tr>
                 </thead>
                 <tbody className="cic-grid-body tabular-nums">
-                  {filtered.map((item) => (
+                  {pagination.pageItems.map((item) => (
                     <tr key={item.ticket.id} className="hover:bg-slate-50/70">
                       <td className="cic-grid-cell">
                         <div className="font-semibold text-slate-900">
@@ -276,7 +280,7 @@ export function AdminSupportRequestsClient({
             </div>
 
             <div className="divide-y divide-slate-100 md:hidden">
-              {filtered.map((item) => (
+              {pagination.pageItems.map((item) => (
                 <div key={item.ticket.id} className="space-y-2 p-3.5 tabular-nums">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -312,6 +316,7 @@ export function AdminSupportRequestsClient({
                 </div>
               ))}
             </div>
+            <CicPagination {...pagination.controlsProps} itemLabel="yêu cầu hỗ trợ" />
           </>
         )}
       </div>

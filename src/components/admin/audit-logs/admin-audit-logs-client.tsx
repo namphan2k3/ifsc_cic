@@ -10,6 +10,8 @@ import {
   Settings2,
 } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   AUDIT_ACTOR_TYPE_LABELS,
   AUDIT_ENTITY_LABELS,
@@ -93,6 +95,8 @@ export function AdminAuditLogsClient({
       return true;
     });
   }, [initialLogs, search, actorFilter, entityFilter, dateFrom, dateTo]);
+
+  const pagination = usePagination(filtered, { defaultPageSize: 20 });
 
   const exportHref = React.useMemo(() => {
     const params = new URLSearchParams();
@@ -245,7 +249,7 @@ export function AdminAuditLogsClient({
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
+                pagination.pageItems.map((row) => (
                   <tr key={row.id}>
                     <td className="cic-grid-cell text-xs text-slate-600 tabular-nums">
                       {formatDateTimeVn(row.createdAt)}
@@ -293,7 +297,7 @@ export function AdminAuditLogsClient({
 
         {/* Mobile Cards */}
         <div className="space-y-2.5 md:hidden">
-          {filtered.map((row) => (
+          {pagination.pageItems.map((row) => (
             <div
               key={row.id}
               className="space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5"
@@ -328,6 +332,11 @@ export function AdminAuditLogsClient({
             </div>
           ))}
         </div>
+        <CicPagination
+          {...pagination.controlsProps}
+          itemLabel="nhật ký"
+          className="rounded-xl border border-slate-200/80"
+        />
       </div>
 
       <AuditLogDetailDrawer

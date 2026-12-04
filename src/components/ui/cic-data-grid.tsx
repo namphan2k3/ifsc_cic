@@ -11,6 +11,8 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Inbox } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { usePagination } from "@/hooks/use-pagination";
+import { CicPagination } from "@/components/ui/cic-pagination";
 
 export interface CicDataGridProps<TData> {
   data: TData[];
@@ -19,6 +21,9 @@ export interface CicDataGridProps<TData> {
   emptyDescription?: string;
   loading?: boolean;
   getRowId?: (row: TData, index: number) => string;
+  paginated?: boolean;
+  defaultPageSize?: number;
+  itemLabel?: string;
 }
 
 export function CicDataGrid<TData>({
@@ -28,6 +33,9 @@ export function CicDataGrid<TData>({
   emptyDescription = "Thử thay đổi bộ lọc tìm kiếm hoặc thêm bản ghi mới.",
   loading = false,
   getRowId,
+  paginated = true,
+  defaultPageSize = 20,
+  itemLabel = "bản ghi",
 }: CicDataGridProps<TData>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
 
@@ -40,6 +48,10 @@ export function CicDataGrid<TData>({
     getSortedRowModel: getSortedRowModel(),
     getRowId,
   });
+
+  const sortedRows = table.getRowModel().rows;
+  const pagination = usePagination(sortedRows, { defaultPageSize });
+  const visibleRows = paginated ? pagination.pageItems : sortedRows;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -95,7 +107,7 @@ export function CicDataGrid<TData>({
                 </td>
               </tr>
             ))
-          ) : table.getRowModel().rows.length === 0 ? (
+          ) : visibleRows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center">
                 <div className="mx-auto flex max-w-sm flex-col items-center gap-1.5 px-4">
@@ -108,7 +120,7 @@ export function CicDataGrid<TData>({
               </td>
             </tr>
           ) : (
-            table.getRowModel().rows.map((row) => (
+            visibleRows.map((row) => (
               <tr key={row.id}>
                 {row.getVisibleCells().map((cell) => {
                   const cellClass =
@@ -125,6 +137,9 @@ export function CicDataGrid<TData>({
           )}
         </tbody>
       </table>
+      {paginated && !loading ? (
+        <CicPagination {...pagination.controlsProps} itemLabel={itemLabel} />
+      ) : null}
     </div>
   );
 }

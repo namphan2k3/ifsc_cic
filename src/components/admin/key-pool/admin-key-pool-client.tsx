@@ -5,6 +5,8 @@ import { ClipboardPaste, Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import type { KeyPoolListItem, KeyPoolStatus } from "@/features/key-pool/schema";
 import type { Product } from "@/features/products/schema";
 import { KeyPoolSmartPasteDrawer } from "./key-pool-smart-paste-drawer";
@@ -65,9 +67,16 @@ export function AdminKeyPoolClient({
     });
   }, [items, search, productFilter, statusFilter]);
 
+  const pagination = usePagination(filteredItems, { defaultPageSize: 20 });
+
   const filteredInStockIds = React.useMemo(
     () => filteredItems.filter((r) => r.item.poolStatus === "in_stock").map((r) => r.item.id),
     [filteredItems],
+  );
+
+  const pageInStockIds = React.useMemo(
+    () => pagination.pageItems.filter((r) => r.item.poolStatus === "in_stock").map((r) => r.item.id),
+    [pagination.pageItems],
   );
 
   // Drop selections that are no longer visible or no longer in_stock
@@ -80,16 +89,20 @@ export function AdminKeyPoolClient({
     return next;
   }, [selectedIds, filteredInStockIds]);
 
-  const allInStockSelected =
-    filteredInStockIds.length > 0 && activeSelectedIds.size === filteredInStockIds.length;
-  const someInStockSelected = activeSelectedIds.size > 0;
+  const allPageInStockSelected =
+    pageInStockIds.length > 0 && pageInStockIds.every((id) => activeSelectedIds.has(id));
+  const somePageInStockSelected = pageInStockIds.some((id) => activeSelectedIds.has(id));
 
   function handleToggleSelectAll() {
-    if (allInStockSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredInStockIds));
-    }
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageInStockSelected) {
+        for (const id of pageInStockIds) next.delete(id);
+      } else {
+        for (const id of pageInStockIds) next.add(id);
+      }
+      return next;
+    });
   }
 
   function handleToggleSelectRow(id: string) {
@@ -301,14 +314,14 @@ export function AdminKeyPoolClient({
         ) : null}
 
         <KeyPoolTable
-          items={filteredItems}
+          items={pagination.pageItems}
           canManage={canManage}
           vendorApiEnabled={vendorApiEnabled}
           checkingPoolId={checkingPoolId}
           selectedIds={activeSelectedIds}
-          allInStockSelected={allInStockSelected}
-          someInStockSelected={someInStockSelected}
-          inStockCount={filteredInStockIds.length}
+          allInStockSelected={allPageInStockSelected}
+          someInStockSelected={somePageInStockSelected}
+          inStockCount={pageInStockIds.length}
           onToggleSelectAll={handleToggleSelectAll}
           onToggleSelectRow={handleToggleSelectRow}
           onCopyKey={(code) => void handleCopyKey(code)}
@@ -316,6 +329,7 @@ export function AdminKeyPoolClient({
           onEditNote={setNoteTarget}
           onRetireSingle={setRetireTarget}
         />
+        <CicPagination {...pagination.controlsProps} itemLabel="Key trong kho" />
       </div>
 
       <KeyPoolSmartPasteDrawer

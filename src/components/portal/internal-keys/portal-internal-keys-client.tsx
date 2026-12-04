@@ -14,6 +14,8 @@ import {
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { portalMutationFetch } from "@/lib/portal-client-fetch";
 import {
   USAGE_STATUS_LABELS,
@@ -79,6 +81,8 @@ export function PortalInternalKeysClient({
       return true;
     });
   }, [items, search, statusFilter, usageFilter]);
+
+  const pagination = usePagination(filtered, { defaultPageSize: 20 });
 
   function handleSaved(saved: PortalInternalKeyItem, isNew: boolean) {
     setItems((prev) =>
@@ -244,7 +248,7 @@ export function PortalInternalKeysClient({
                   </tr>
                 </thead>
                 <tbody className="cic-grid-body">
-                  {filtered.map((item) => (
+                  {pagination.pageItems.map((item) => (
                     <PortalInternalKeysRow
                       key={item.id}
                       item={item}
@@ -264,7 +268,7 @@ export function PortalInternalKeysClient({
 
             {/* Mobile stacked cards */}
             <div className="divide-y divide-slate-100 md:hidden">
-              {filtered.map((item) => {
+              {pagination.pageItems.map((item) => {
                 const legal = resolvePortalLegalStatus(item.effectiveStatus);
                 return (
                   <div key={item.id} className="space-y-2 p-3.5 tabular-nums">
@@ -325,6 +329,7 @@ export function PortalInternalKeysClient({
                 );
               })}
             </div>
+            <CicPagination {...pagination.controlsProps} itemLabel="phần mềm" />
           </>
         )}
       </div>

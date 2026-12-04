@@ -12,6 +12,8 @@ import {
   Zap,
 } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { CicPagination } from "@/components/ui/cic-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import {
   CONTRACT_STATUS_LABELS,
   type ContractListItem,
@@ -90,6 +92,8 @@ export function AdminContractsClient({
       return true;
     });
   }, [contracts, search, statusFilter, yearFilter]);
+
+  const pagination = usePagination(filteredContracts, { defaultPageSize: 20 });
 
   function handleSaved(saved: ContractListItem, isNew: boolean) {
     setContracts((prev) =>
@@ -203,7 +207,7 @@ export function AdminContractsClient({
                   </td>
                 </tr>
               ) : (
-                filteredContracts.map((item) => {
+                pagination.pageItems.map((item) => {
                   const pct =
                     item.totalQuantity > 0
                       ? Math.min(100, Math.round((item.totalIssued / item.totalQuantity) * 100))
@@ -351,7 +355,7 @@ export function AdminContractsClient({
               Không có hợp đồng nào phù hợp bộ lọc.
             </div>
           ) : (
-            filteredContracts.map((item) => {
+            pagination.pageItems.map((item) => {
               const pct =
                 item.totalQuantity > 0
                   ? Math.min(100, Math.round((item.totalIssued / item.totalQuantity) * 100))
@@ -418,6 +422,7 @@ export function AdminContractsClient({
             })
           )}
         </div>
+        <CicPagination {...pagination.controlsProps} itemLabel="hợp đồng" />
       </div>
 
       <ContractDrawer
