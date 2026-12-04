@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { loadServerEnv } from "@/lib/env";
 import {
+  getAdminUserRepository,
   getCustomerContactRepository,
   getCustomerRepository,
 } from "@/lib/repo-factory";
@@ -23,6 +24,37 @@ export function getServerAdminSession(): AdminSessionPayload | null {
   const env = loadServerEnv();
   const rawToken = cookies().get(ADMIN_SESSION_COOKIE)?.value;
   return verifyHmacToken<AdminSessionPayload>(rawToken, env.ADMIN_SESSION_SECRET);
+}
+
+export type VerifiedAdminServerState =
+  | { status: "unauthenticated" }
+  | { status: "revoked" }
+  | { status: "active"; session: AdminSessionPayload };
+
+/**
+ * Live server-side Admin session verifier matching Portal `BR-4.1.1`:
+ * checks live `cic_license.admin_users` active status & role on every protected layout load.
+ */
+export async function verifyActiveServerAdminSession(): Promise<VerifiedAdminServerState> {
+  const session = getServerAdminSession();
+  if (!session || !session.sub) {
+    return { status: "unauthenticated" };
+  }
+
+  const liveUser = await getAdminUserRepository().findById(session.sub);
+  if (!liveUser || !liveUser.isActive) {
+    return { status: "revoked" };
+  }
+
+  return {
+    status: "active",
+    session: {
+      ...session,
+      username: liveUser.username,
+      fullName: liveUser.fullName,
+      role: liveUser.role,
+    },
+  };
 }
 
 export function getServerPortalSession(): PortalSessionPayload | null {

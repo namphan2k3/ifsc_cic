@@ -1,5 +1,6 @@
 import "server-only";
 import { loadServerEnv } from "@/lib/env";
+import { getAdminUserRepository } from "@/lib/repo-factory";
 import { parseCookieValue, signHmacToken, verifyHmacToken } from "./crypto-session";
 
 export const ADMIN_SESSION_COOKIE = "cic_lms_admin_session";
@@ -36,6 +37,10 @@ export function createAdminSessionToken(
   return signHmacToken(payload, env.ADMIN_SESSION_SECRET);
 }
 
+/**
+ * Verifies the Admin HMAC cookie AND performs live DB revocation + role check
+ * against `cic_license.admin_users` so locked or demoted staff are blocked immediately.
+ */
 export async function requireAdminSession(
   request: Request,
   allowedRoles?: readonly AdminRole[],
@@ -44,13 +49,26 @@ export async function requireAdminSession(
   const rawToken = parseCookieValue(request.headers.get("cookie"), ADMIN_SESSION_COOKIE);
   const session = verifyHmacToken<AdminSessionPayload>(rawToken, env.ADMIN_SESSION_SECRET);
 
-  if (!session) {
+  if (!session || !session.sub) {
     throw new UnauthorizedAdminError();
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(session.role)) {
+  const liveUser = await getAdminUserRepository().findById(session.sub);
+  if (!liveUser || !liveUser.isActive) {
+    throw new UnauthorizedAdminError(
+      "Tài khoản quản trị đã bị khóa hoặc không còn hiệu lực truy cập.",
+      401,
+    );
+  }
+
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(liveUser.role)) {
     throw new UnauthorizedAdminError("Tài khoản không đủ quyền thực hiện thao tác này.", 403);
   }
 
-  return session;
+  return {
+    ...session,
+    username: liveUser.username,
+    fullName: liveUser.fullName,
+    role: liveUser.role,
+  };
 }

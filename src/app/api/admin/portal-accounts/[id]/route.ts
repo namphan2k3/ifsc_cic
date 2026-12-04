@@ -53,7 +53,11 @@ export async function POST(request: Request, context: RouteContext) {
       "super_admin",
       "license_operator",
     ]);
-    const result = await customerContactsService.sendActivationLink(context.params.id);
+    const origin = new URL(request.url).origin;
+    const result = await customerContactsService.sendActivationLink(
+      context.params.id,
+      origin,
+    );
     await auditLogsService.recordAuditSafe({
       actorType: "admin",
       actorId: session.sub,

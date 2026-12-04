@@ -7,3 +7,18 @@ export async function POST() {
   response.cookies.set(ADMIN_SESSION_COOKIE, "", buildCookieOptions(0));
   return response;
 }
+
+/**
+ * Safe cookie-clearing Route Handler for Server Layout live-revocation redirects.
+ */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const reason = url.searchParams.get("reason");
+  const redirectUrl = new URL("/admin/login", url.origin);
+  if (reason) {
+    redirectUrl.searchParams.set("reason", reason);
+  }
+  const response = NextResponse.redirect(redirectUrl);
+  response.cookies.set(ADMIN_SESSION_COOKIE, "", buildCookieOptions(0));
+  return response;
+}

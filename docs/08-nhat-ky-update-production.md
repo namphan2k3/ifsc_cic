@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Siết chặt bảo mật Đăng nhập (Brute-Force Rate Limit, Live Revocation Admin, Gửi Email OTP/Reset thật) & Mở rộng chỉnh sửa biểu mẫu NĐ 30 trước khi phát hành
+- **Phạm vi thay đổi:**
+  - **Chống Brute-Force đăng nhập & OTP (`src/lib/auth/login-rate-limit.ts`)**: Khóa tạm thời `15 phút` (`429 Too Many Requests` kèm header `Retry-After`) sau `5` lần nhập sai mật khẩu trên cùng `(IP, tài khoản)` hoặc `15` lần trên 1 IP tại `/api/admin/auth/login` và `/api/portal/auth/login`; giới hạn `5 lượt / 15 phút / IP` tại `/api/portal/auth/otp-request` và `/api/portal/auth/forgot-password`; đồng thời ghi vết `auth.login_failed` vào `audit_logs`.
+  - **Live Revocation cho Quản trị CIC (`src/lib/auth/admin-session.ts`, `src/lib/auth/server-session.ts`, `src/app/admin/(protected)/layout.tsx`)**: Mọi API Route và Layout Admin đều đối chiếu trực tiếp `cic_license.admin_users` (`isActive`, `role`), tự động thu hồi cookie ngay lập tức qua `GET /api/admin/auth/logout?reason=locked` nếu tài khoản bị khóa hoặc hạ quyền giữa phiên.
+  - **Nối SMTP Email thật cho Portal Auth (`src/features/customer-contacts/portal-auth-mailer.ts`)**: `requestLoginOtp`, `requestPasswordReset`, và `sendActivationLink` sử dụng mẫu `PORTAL_OTP` / `PORTAL_RESET_PASSWORD` kết hợp `emailLogsService.dispatchAndSendEmail(..., triggerType: "portal_auth")` để gửi email thật qua SMTP và lưu vết khóa gửi lại (`BR-5.3.4`).
+  - **Mở rộng chỉnh sửa Văn bản Pháp lý NĐ 30 trước khi phát hành**: Bổ sung ô sửa **Giấy ủy quyền Bên Giao (`senderAuthNote`)**, **Địa chỉ & Điện thoại Bên Nhận** (`receiverAddressOverride`, `receiverPhoneOverride`), và **Danh sách Căn cứ pháp lý (`legalBases`)** ngay trong Ngăn trượt lập văn bản (`create-handover-doc-parties-fields.tsx`); làm sạch chuỗi tên đại diện mẫu trong `scripts/erp-demo-samples.mjs`.
+- **Biến môi trường (`.env.production`):** Không đổi.
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Thử nhập sai mật khẩu Admin/Portal 5 lần xác nhận lần thứ 6 trả `429`; khóa 1 tài khoản Admin ở tab khác xác nhận bị đăng xuất ngay sang `?reason=locked`; bấm Quên mật khẩu / Nhận mã OTP trên Portal xác nhận ghi nhận log `portal_auth` và gửi email thật qua SMTP; mở `/admin/handover-docs` → **Lập văn bản NĐ 30** xác nhận sửa được đầy đủ Căn cứ pháp lý, Giấy ủy quyền và Địa chỉ/SĐT Bên Nhận trước khi phát hành.
+
 ## [2026-12-04] – Khắc phục triệt để lỗi `(EMAXCONNSESSION)` trên Vercel Serverless (`Transaction Pooler :6543`, `max=2`, Retry & Tắt prefetch Sidebar)
 - **Phạm vi thay đổi:**
   - Nâng cấp `src/lib/db/pool.ts`:

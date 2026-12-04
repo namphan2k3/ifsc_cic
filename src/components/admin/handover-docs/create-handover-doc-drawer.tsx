@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { SlideOverPanel } from "@/components/ui/slide-over-panel";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { siteConfig } from "@/config/site";
+import { buildDefaultNd30LegalBases } from "@/lib/nd30-format";
 import type { Customer } from "@/features/customers/schema";
 import type { ContractListItem } from "@/features/contracts/schema";
 import type { LicenseKeyListItem } from "@/features/license-keys/schema";
@@ -64,9 +65,14 @@ export function CreateHandoverDocDrawer({
   const [senderRepTitle, setSenderRepTitle] = React.useState<string>(
     siteConfig.legalIssuer.defaultSenderRepTitle,
   );
+  const [senderAuthNote, setSenderAuthNote] = React.useState("");
   const [receiverRepName, setReceiverRepName] = React.useState("");
   const [receiverRepTitle, setReceiverRepTitle] = React.useState("");
   const [receiverItContact, setReceiverItContact] = React.useState("");
+  const [receiverAddress, setReceiverAddress] = React.useState("");
+  const [receiverPhone, setReceiverPhone] = React.useState("");
+  const [legalBasesText, setLegalBasesText] = React.useState("");
+  const [legalBasesDirty, setLegalBasesDirty] = React.useState(false);
   const [copiesCount, setCopiesCount] = React.useState("4");
   const [replacesDocId, setReplacesDocId] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -104,9 +110,24 @@ export function CreateHandoverDocDrawer({
       setReceiverRepName(found?.representativeName ?? "");
       setReceiverRepTitle(found?.representativeTitle ?? "");
       setReceiverItContact(found?.email ?? "");
+      setReceiverAddress(found?.address ?? "");
+      setReceiverPhone(found?.phone ?? "");
     },
     [customers],
   );
+
+  React.useEffect(() => {
+    if (!open || legalBasesDirty) return;
+    const cust = customers.find((c) => c.id === customerId);
+    const cont = contracts.find((c) => c.contract.id === contractId)?.contract;
+    const lines = buildDefaultNd30LegalBases({
+      docType,
+      companyName: cust?.companyName ?? "",
+      contractCode: cont?.contractCode ?? null,
+      signedDate: cont?.signedDate ?? null,
+    });
+    setLegalBasesText(lines.join("\n"));
+  }, [open, legalBasesDirty, docType, customerId, contractId, customers, contracts]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -115,6 +136,8 @@ export function CreateHandoverDocDrawer({
     setIssueDate(today);
     setSenderRepName(siteConfig.legalIssuer.defaultSenderRepName);
     setSenderRepTitle(siteConfig.legalIssuer.defaultSenderRepTitle);
+    setSenderAuthNote("");
+    setLegalBasesDirty(false);
     setCopiesCount("4");
     setErrorMessage(null);
 
@@ -189,11 +212,18 @@ export function CreateHandoverDocDrawer({
             docType === "usage_certificate" ? "summary_only" : keyDisplayMode,
           issuePlace: issuePlace.trim() || siteConfig.legalIssuer.defaultIssuePlace,
           issueDate,
+          legalBases: legalBasesText
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
           senderRepName: senderRepName.trim(),
           senderRepTitle: senderRepTitle.trim(),
+          senderAuthNote: senderAuthNote.trim() || null,
           receiverRepName: receiverRepName.trim() || null,
           receiverRepTitle: receiverRepTitle.trim() || null,
           receiverItContact: receiverItContact.trim() || null,
+          receiverAddressOverride: receiverAddress.trim() || null,
+          receiverPhoneOverride: receiverPhone.trim() || null,
           copiesCount: Number.parseInt(copiesCount, 10) || 4,
           replacesDocId: replacesDocId || null,
         }),
@@ -398,12 +428,23 @@ export function CreateHandoverDocDrawer({
           onSenderRepNameChange={setSenderRepName}
           senderRepTitle={senderRepTitle}
           onSenderRepTitleChange={setSenderRepTitle}
+          senderAuthNote={senderAuthNote}
+          onSenderAuthNoteChange={setSenderAuthNote}
           receiverRepName={receiverRepName}
           onReceiverRepNameChange={setReceiverRepName}
           receiverRepTitle={receiverRepTitle}
           onReceiverRepTitleChange={setReceiverRepTitle}
           receiverItContact={receiverItContact}
           onReceiverItContactChange={setReceiverItContact}
+          receiverAddress={receiverAddress}
+          onReceiverAddressChange={setReceiverAddress}
+          receiverPhone={receiverPhone}
+          onReceiverPhoneChange={setReceiverPhone}
+          legalBasesText={legalBasesText}
+          onLegalBasesTextChange={(val) => {
+            setLegalBasesDirty(true);
+            setLegalBasesText(val);
+          }}
         />
       </form>
     </SlideOverPanel>

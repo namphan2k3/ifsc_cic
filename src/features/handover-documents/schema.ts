@@ -131,6 +131,20 @@ export const CreateHandoverDocInputSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v && v.length > 0 ? v : null)),
+  receiverAddressOverride: z
+    .string()
+    .trim()
+    .max(400)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  receiverPhoneOverride: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   copiesCount: z.coerce.number().int().min(1).max(10).default(4),
   bilingualMode: z.boolean().default(false),
   replacesDocId: z

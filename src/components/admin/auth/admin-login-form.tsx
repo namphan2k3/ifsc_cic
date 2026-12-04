@@ -42,6 +42,15 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
   const [showForgotHelp, setShowForgotHelp] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [lockedNotice, setLockedNotice] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "locked") {
+      setLockedNotice(true);
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,6 +90,11 @@ export function AdminLoginForm({ isDevMode }: { isDevMode: boolean }) {
       heading="Đăng nhập"
       subheading="Sử dụng email công vụ @cic.com.vn để truy cập hệ thống quản trị"
     >
+      {lockedNotice ? (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-800">
+          Phiên quản trị trước đã kết thúc do tài khoản vừa bị khóa hoặc thay đổi quyền truy cập. Vui lòng đăng nhập lại.
+        </div>
+      ) : null}
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
         <div className="space-y-1.5">
           <label

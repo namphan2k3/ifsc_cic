@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { resetRepositoriesForTest } from "@/lib/repo-factory";
 import { customerContactsService } from "@/features/customer-contacts/service";
+import { emailLogsService } from "@/features/email-logs/service";
 
 describe("Customer Portal Dual Auth: 6-Digit Email OTP & Password Reset (T1.4)", () => {
   beforeEach(() => {
@@ -137,5 +138,29 @@ describe("Customer Portal Dual Auth: 6-Digit Email OTP & Password Reset (T1.4)",
         newPassword: "AnotherPassword@2026",
       }),
     ).rejects.toThrow(/không hợp lệ hoặc đã hết hạn/);
+  });
+
+  it("dispatches real email_logs entries (triggerType=portal_auth, resend locked) for OTP, reset & activation", async () => {
+    const otpReq = await customerContactsService.requestLoginOtp({
+      email: "it.admin@pctiengiang.vn",
+    });
+    expect(otpReq.devOtpPreview).toMatch(/^\d{6}$/);
+
+    const resetReq = await customerContactsService.requestPasswordReset(
+      { email: "it.admin@pctiengiang.vn" },
+      "https://qlkh.cic.com.vn",
+    );
+    expect(resetReq.devResetToken).toBeTruthy();
+
+    const actReq = await customerContactsService.sendActivationLink(
+      "44444444-4444-4444-8444-444444444401",
+      "https://qlkh.cic.com.vn",
+    );
+    expect(actReq.devResetToken).toBeTruthy();
+
+    const logs = await emailLogsService.listLogs({ triggerType: "portal_auth" });
+    const recentTo = logs.filter((l) => l.log.recipientTo === "it.admin@pctiengiang.vn");
+    expect(recentTo.length).toBeGreaterThanOrEqual(3);
+    expect(recentTo.every((l) => l.log.status === "sent" && l.canResend === false)).toBe(true);
   });
 });

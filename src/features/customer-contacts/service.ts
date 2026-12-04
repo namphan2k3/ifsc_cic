@@ -14,6 +14,10 @@ import {
 } from "@/lib/auth/password";
 import type { Customer } from "@/features/customers/schema";
 import {
+  dispatchPortalOtpEmail,
+  dispatchPortalResetOrActivationEmail,
+} from "./portal-auth-mailer";
+import {
   CreatePortalAccountInputSchema,
   PortalForgotPasswordSchema,
   PortalOtpRequestSchema,
@@ -179,7 +183,10 @@ export const customerContactsService = {
     };
   },
 
-  async sendActivationLink(id: string): Promise<{ message: string; devResetToken?: string }> {
+  async sendActivationLink(
+    id: string,
+    baseUrl?: string,
+  ): Promise<{ message: string; devResetToken?: string }> {
     const contactRepo = getCustomerContactRepository();
     const current = await contactRepo.findById(id);
     if (!current) {
@@ -194,9 +201,21 @@ export const customerContactsService = {
     const expiresAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     await contactRepo.saveResetToken(current.id, tokenHash, expiresAtIso);
 
+    const customer = await getCustomerRepository().findById(current.customerId);
+    await dispatchPortalResetOrActivationEmail({
+      customerId: current.customerId,
+      email: current.email,
+      recipientName: current.fullName,
+      companyName: customer?.companyName ?? "Quý đơn vị",
+      taxCode: customer?.taxCode ?? "—",
+      rawToken,
+      baseUrl,
+      mode: "activation",
+    });
+
     const env = loadServerEnv();
     const message = `Đã gửi liên kết kích hoạt & đặt mật khẩu (hiệu lực 24 giờ) tới ${current.email}.`;
-    if (env.NODE_ENV !== "production" || env.ALLOW_PREVIEW_MOCK === "true") {
+    if (env.NODE_ENV !== "production") {
       return { message, devResetToken: rawToken };
     }
     return { message };
@@ -296,6 +315,16 @@ export const customerContactsService = {
       cooldownUntilIso,
     );
 
+    const customer = await getCustomerRepository().findById(first.contact.customerId);
+    await dispatchPortalOtpEmail({
+      customerId: first.contact.customerId,
+      email,
+      recipientName: first.contact.fullName,
+      companyName: customer?.companyName ?? "Quý đơn vị",
+      taxCode: customer?.taxCode ?? "—",
+      otpCode,
+    });
+
     const env = loadServerEnv();
     if (env.NODE_ENV !== "production") {
       return { message: GENERIC_OTP_SENT_MESSAGE, devOtpPreview: otpCode };
@@ -371,7 +400,10 @@ export const customerContactsService = {
     return { status: "authenticated", contact: chosen.contact, customer };
   },
 
-  async requestPasswordReset(rawInput: unknown): Promise<{
+  async requestPasswordReset(
+    rawInput: unknown,
+    baseUrl?: string,
+  ): Promise<{
     message: string;
     devResetToken?: string;
   }> {
@@ -386,11 +418,24 @@ export const customerContactsService = {
       return { message: GENERIC_RESET_SENT_MESSAGE };
     }
 
+    const primaryContact = candidates[0]!.contact;
     const rawToken = generateOpaqueToken(32);
     const tokenHash = sha256Hex(rawToken);
     const expiresAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    await contactRepo.saveResetToken(candidates[0]!.contact.id, tokenHash, expiresAtIso);
+    await contactRepo.saveResetToken(primaryContact.id, tokenHash, expiresAtIso);
+
+    const customer = await getCustomerRepository().findById(primaryContact.customerId);
+    await dispatchPortalResetOrActivationEmail({
+      customerId: primaryContact.customerId,
+      email: primaryContact.email,
+      recipientName: primaryContact.fullName,
+      companyName: customer?.companyName ?? "Quý đơn vị",
+      taxCode: customer?.taxCode ?? "—",
+      rawToken,
+      baseUrl,
+      mode: "reset",
+    });
 
     const env = loadServerEnv();
     if (env.NODE_ENV !== "production") {

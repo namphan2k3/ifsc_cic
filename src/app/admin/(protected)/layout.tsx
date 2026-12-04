@@ -1,18 +1,21 @@
 import { redirect } from "next/navigation";
-import { getServerAdminSession } from "@/lib/auth/server-session";
+import { verifyActiveServerAdminSession } from "@/lib/auth/server-session";
 import { AdminAppShell } from "@/components/admin/admin-app-shell";
 
 export const dynamic = "force-dynamic";
 
-export default function ProtectedAdminLayout({
+export default async function ProtectedAdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = getServerAdminSession();
-  if (!session) {
+  const verified = await verifyActiveServerAdminSession();
+  if (verified.status === "unauthenticated") {
     redirect("/admin/login");
   }
+  if (verified.status === "revoked") {
+    redirect("/api/admin/auth/logout?reason=locked");
+  }
 
-  return <AdminAppShell session={session}>{children}</AdminAppShell>;
+  return <AdminAppShell session={verified.session}>{children}</AdminAppShell>;
 }
