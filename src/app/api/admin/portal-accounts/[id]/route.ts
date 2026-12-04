@@ -4,6 +4,7 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { customerContactsService } from "@/features/customer-contacts/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 interface RouteContext {
   params: { id: string };
@@ -11,12 +12,30 @@ interface RouteContext {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    await requireAdminSession(request, ["super_admin", "license_operator"]);
+    const session = await requireAdminSession(request, [
+      "super_admin",
+      "license_operator",
+    ]);
     const rawBody: unknown = await request.json();
     const updated = await customerContactsService.updatePortalAccount(
       context.params.id,
       rawBody,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "portal_account.update",
+      entityType: "customer_contact",
+      entityId: updated.contact.id,
+      diffSummary: {
+        customerId: updated.contact.customerId,
+        email: updated.contact.email,
+        canLogin: updated.contact.canLogin,
+        isActive: updated.contact.isActive,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: updated });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {
@@ -30,8 +49,23 @@ export async function PATCH(request: Request, context: RouteContext) {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    await requireAdminSession(request, ["super_admin", "license_operator"]);
+    const session = await requireAdminSession(request, [
+      "super_admin",
+      "license_operator",
+    ]);
     const result = await customerContactsService.sendActivationLink(context.params.id);
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "portal_account.send_activation",
+      entityType: "customer_contact",
+      entityId: context.params.id,
+      diffSummary: {
+        message: result.message,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: result });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

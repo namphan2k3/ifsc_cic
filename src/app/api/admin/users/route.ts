@@ -5,6 +5,7 @@ import {
   type AdminRole,
 } from "@/lib/auth/admin-session";
 import { adminUsersService } from "@/features/admin-users/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 export async function GET(request: Request) {
   try {
@@ -38,9 +39,23 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await requireAdminSession(request, ["super_admin"]);
+    const session = await requireAdminSession(request, ["super_admin"]);
     const body: unknown = await request.json();
     const created = await adminUsersService.createUser(body);
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "admin_user.create",
+      entityType: "admin_user",
+      entityId: created.id,
+      diffSummary: {
+        email: created.email,
+        role: created.role,
+        unitCode: created.unitCode,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (err) {
     if (err instanceof UnauthorizedAdminError) {

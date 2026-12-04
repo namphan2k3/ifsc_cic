@@ -50,6 +50,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   admin_user: "Tài khoản nội bộ",
   customer_contact: "Tài khoản Portal KH",
   customer: "Khách hàng",
+  contract: "Hợp đồng",
   license_key: "Bản quyền / Key",
   handover_document: "Biên bản / Giấy XN (NĐ 30)",
   support_request: "Yêu cầu Hỗ trợ",

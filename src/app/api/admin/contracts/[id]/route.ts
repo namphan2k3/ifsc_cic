@@ -4,6 +4,7 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { contractsService } from "@/features/contracts/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 interface RouteContext {
   params: { id: string };
@@ -11,9 +12,25 @@ interface RouteContext {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    await requireAdminSession(request, ["super_admin", "license_operator"]);
+    const session = await requireAdminSession(request, [
+      "super_admin",
+      "license_operator",
+    ]);
     const rawBody: unknown = await request.json();
     const updated = await contractsService.updateContract(context.params.id, rawBody);
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "contract.update",
+      entityType: "contract",
+      entityId: updated.contract.id,
+      diffSummary: {
+        contractCode: updated.contract.contractCode,
+        contractStatus: updated.contract.contractStatus,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: updated });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 import { getServerAdminSession } from "@/lib/auth/server-session";
+import {
+  filterByCustomerScope,
+  resolveAdminVisibleCustomerIds,
+} from "@/lib/auth/admin-data-scope";
 import { customersService } from "@/features/customers/service";
 import { customerContactsService } from "@/features/customer-contacts/service";
 import { contractsService } from "@/features/contracts/service";
@@ -15,11 +19,24 @@ export default async function AdminCustomersPage() {
     redirect("/admin/login");
   }
 
-  const [customers, allContracts, allKeys] = await Promise.all([
+  const [rawCustomers, rawContracts, rawKeys, visibleIds] = await Promise.all([
     customersService.listCustomers(),
     contractsService.listContracts(),
     licenseKeysService.listCustomerKeys(),
+    resolveAdminVisibleCustomerIds(session),
   ]);
+
+  const customers = filterByCustomerScope(rawCustomers, visibleIds, (c) => c.id);
+  const allContracts = filterByCustomerScope(
+    rawContracts,
+    visibleIds,
+    (row) => row.contract.customerId,
+  );
+  const allKeys = filterByCustomerScope(
+    rawKeys,
+    visibleIds,
+    (row) => row.key.customerId,
+  );
 
   const contactEntries = await Promise.all(
     customers.map(

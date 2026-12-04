@@ -3,12 +3,17 @@ import {
   requireAdminSession,
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
+import {
+  filterByCustomerScope,
+  resolveAdminVisibleCustomerIds,
+} from "@/lib/auth/admin-data-scope";
 import { EntityTypeEnum, type EntityType } from "@/features/customers/schema";
 import { customersService } from "@/features/customers/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 export async function GET(request: Request) {
   try {
-    await requireAdminSession(request, [
+    const session = await requireAdminSession(request, [
       "super_admin",
       "license_operator",
       "sales_viewer",
@@ -23,12 +28,17 @@ export async function GET(request: Request) {
       ? parsedType.data
       : "all";
 
-    const items = await customersService.listCustomers({
-      search,
-      province,
-      entityType,
+    const [items, visibleIds] = await Promise.all([
+      customersService.listCustomers({
+        search,
+        province,
+        entityType,
+      }),
+      resolveAdminVisibleCustomerIds(session),
+    ]);
+    return NextResponse.json({
+      data: filterByCustomerScope(items, visibleIds, (item) => item.id),
     });
-    return NextResponse.json({ data: items });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
@@ -42,9 +52,26 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await requireAdminSession(request, ["super_admin", "license_operator"]);
+    const session = await requireAdminSession(request, [
+      "super_admin",
+      "license_operator",
+    ]);
     const rawBody: unknown = await request.json();
     const created = await customersService.createCustomer(rawBody);
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "customer.create",
+      entityType: "customer",
+      entityId: created.id,
+      diffSummary: {
+        taxCode: created.taxCode,
+        companyName: created.companyName,
+        entityType: created.entityType,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

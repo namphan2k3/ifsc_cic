@@ -151,6 +151,19 @@ export async function withDbTransaction<T>(
 }
 
 /**
+ * Runs `fn` inside a PostgreSQL transaction when `DATA_SOURCE === "db"`,
+ * or executes `fn` directly in `mock` mode without opening a database pool.
+ */
+export async function withOptionalDbTransaction<T>(
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (loadServerEnv().DATA_SOURCE !== "db") {
+    return fn();
+  }
+  return withDbTransaction(() => fn());
+}
+
+/**
  * Lightweight readiness probe for `GET /api/health` when `DATA_SOURCE=db`.
  * Never exposes connection strings, credentials, or raw stack traces.
  */

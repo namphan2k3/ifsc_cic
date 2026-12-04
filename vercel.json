@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/internal/jobs/sync-vendor-keys",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/internal/jobs/send-alert-emails",
+      "schedule": "30 0 * * *"
+    }
+  ]
+}

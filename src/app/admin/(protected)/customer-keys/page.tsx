@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 import { getServerAdminSession } from "@/lib/auth/server-session";
+import {
+  filterByCustomerScope,
+  resolveAdminVisibleCustomerIds,
+} from "@/lib/auth/admin-data-scope";
 import { licenseKeysService } from "@/features/license-keys/service";
 import { customersService } from "@/features/customers/service";
 import { contractsService } from "@/features/contracts/service";
@@ -41,14 +45,15 @@ export default async function AdminCustomerKeysPage({
   const initialSearch = searchParams?.search?.trim() ?? "";
 
   const [
-    initialKeys,
-    customers,
-    contracts,
+    rawKeys,
+    rawCustomers,
+    rawContracts,
     products,
     inStockPool,
     licenseTypes,
-    portalAccounts,
+    rawPortalAccounts,
     vendorConfig,
+    visibleIds,
   ] = await Promise.all([
     licenseKeysService.listCustomerKeys(),
     customersService.listCustomers(),
@@ -58,7 +63,21 @@ export default async function AdminCustomerKeysPage({
     catalogsService.listCatalogs({ catalogType: "license_type" }),
     customerContactsService.listPortalAccounts(),
     systemSettingsService.getPublicVendorApiConfig(),
+    resolveAdminVisibleCustomerIds(session),
   ]);
+
+  const initialKeys = filterByCustomerScope(rawKeys, visibleIds, (r) => r.key.customerId);
+  const customers = filterByCustomerScope(rawCustomers, visibleIds, (c) => c.id);
+  const contracts = filterByCustomerScope(
+    rawContracts,
+    visibleIds,
+    (r) => r.contract.customerId,
+  );
+  const portalAccounts = filterByCustomerScope(
+    rawPortalAccounts,
+    visibleIds,
+    (r) => r.contact.customerId,
+  );
 
   return (
     <AdminCustomerKeysClient

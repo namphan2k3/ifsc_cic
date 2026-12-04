@@ -4,14 +4,19 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import {
+  filterByCustomerScope,
+  resolveAdminVisibleCustomerIds,
+} from "@/lib/auth/admin-data-scope";
+import {
   LicenseVendorStatusEnum,
   type LicenseVendorStatus,
 } from "@/features/license-keys/schema";
 import { licenseKeysService } from "@/features/license-keys/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 export async function GET(request: Request) {
   try {
-    await requireAdminSession(request, [
+    const session = await requireAdminSession(request, [
       "super_admin",
       "license_operator",
       "sales_viewer",
@@ -29,14 +34,19 @@ export async function GET(request: Request) {
       ? parsedStatus.data
       : "all";
 
-    const items = await licenseKeysService.listCustomerKeys({
-      search,
-      customerId,
-      contractId,
-      productId,
-      vendorStatus,
+    const [items, visibleIds] = await Promise.all([
+      licenseKeysService.listCustomerKeys({
+        search,
+        customerId,
+        contractId,
+        productId,
+        vendorStatus,
+      }),
+      resolveAdminVisibleCustomerIds(session),
+    ]);
+    return NextResponse.json({
+      data: filterByCustomerScope(items, visibleIds, (row) => row.key.customerId),
     });
-    return NextResponse.json({ data: items });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
@@ -59,6 +69,21 @@ export async function POST(request: Request) {
       rawBody,
       session.fullName,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "license_key.issue",
+      entityType: "license_key",
+      entityId: created[0]?.key.id ?? null,
+      diffSummary: {
+        count: created.length,
+        customerId: created[0]?.key.customerId ?? null,
+        contractId: created[0]?.key.contractId ?? null,
+        productId: created[0]?.key.productId ?? null,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

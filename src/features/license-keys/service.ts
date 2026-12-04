@@ -1,4 +1,6 @@
 import "server-only";
+import { withOptionalDbTransaction } from "@/lib/db/pool";
+import { loadServerEnv } from "@/lib/env";
 import {
   getContractRepository,
   getCustomerRepository,
@@ -102,20 +104,18 @@ function normalizeDateInputToIso(raw: string | null): string | null {
 export const licenseKeysService = {
   async listCustomerKeys(filter?: LicenseKeyFilter): Promise<LicenseKeyListItem[]> {
     const repo = getLicenseKeyRepository();
-    const rawKeys = await repo.findAll({ ...filter, isCicProvided: true });
+    // Single-pass load + enrich (avoids double full-table reads when searching by company/contract/product)
+    const rawKeys = await repo.findAll({
+      ...filter,
+      search: undefined,
+      isCicProvided: true,
+    });
     const enriched = await enrichKeys(rawKeys);
 
     const q = filter?.search?.trim().toLowerCase();
     if (!q) return enriched;
 
-    // Also allow searching by companyName, taxCode, contractCode, or productName
-    const allCic = await repo.findAll({
-      ...filter,
-      search: undefined,
-      isCicProvided: true,
-    });
-    const allEnriched = await enrichKeys(allCic);
-    return allEnriched.filter((item) => {
+    return enriched.filter((item) => {
       return (
         item.key.keyCode.toLowerCase().includes(q) ||
         item.companyName.toLowerCase().includes(q) ||
@@ -247,114 +247,120 @@ export const licenseKeysService = {
     const licenseKeyRepo = getLicenseKeyRepository();
     const keyPoolRepo = getKeyPoolRepository();
 
-    let createdKeys: LicenseKey[] = [];
+    const createdKeys = await withOptionalDbTransaction(async () => {
+      let inserted: LicenseKey[] = [];
 
-    if (input.sourceMode === "fifo_pool") {
-      const pickedFromPool = await keyPoolRepo.withdrawFifo({
-        productId: input.productId,
-        quantity: issueCount,
-        version,
-        licenseTypeLabel,
-      });
+      if (input.sourceMode === "fifo_pool") {
+        const pickedFromPool = await keyPoolRepo.withdrawFifo({
+          productId: input.productId,
+          quantity: issueCount,
+          version,
+          licenseTypeLabel,
+        });
 
-      try {
-        createdKeys = await licenseKeyRepo.createBatch(
-          pickedFromPool.map((poolRow) => {
-            const finalExpiredAt = resolvedExpiredAt ?? poolRow.expiredAt;
-            // `BD-16`: Only `vendor_api` keys with NO expiry date start as `initialized`
-            const initialVendorStatus =
-              product.expiryMode === "vendor_api" && !finalExpiredAt
-                ? "initialized"
-                : computeEffectiveVendorStatus("activated", finalExpiredAt);
-            return {
-              customerId: input.customerId,
-              contractId: selectedContract?.id ?? null,
-              contractItemId: selectedContractItem?.id ?? null,
-              isCicProvided: true,
-              productId: input.productId,
-              keyCode: poolRow.keyCode,
-              deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
-              licenseTypeLabel: poolRow.licenseTypeLabel ?? licenseTypeLabel,
-              version: poolRow.version ?? version,
-              warrantyInfo,
-              vendorStatus: initialVendorStatus,
-              issuedAt: issuedIso,
-              expiredAt: finalExpiredAt,
-              saleOwnerEmail,
-              adminNote: input.adminNote,
-              updatedByActor: actorName,
-            };
-          }),
-        );
+        try {
+          inserted = await licenseKeyRepo.createBatch(
+            pickedFromPool.map((poolRow) => {
+              const finalExpiredAt = resolvedExpiredAt ?? poolRow.expiredAt;
+              // `BD-16`: Only `vendor_api` keys with NO expiry date start as `initialized`
+              const initialVendorStatus =
+                product.expiryMode === "vendor_api" && !finalExpiredAt
+                  ? "initialized"
+                  : computeEffectiveVendorStatus("activated", finalExpiredAt);
+              return {
+                customerId: input.customerId,
+                contractId: selectedContract?.id ?? null,
+                contractItemId: selectedContractItem?.id ?? null,
+                isCicProvided: true,
+                productId: input.productId,
+                keyCode: poolRow.keyCode,
+                deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
+                licenseTypeLabel: poolRow.licenseTypeLabel ?? licenseTypeLabel,
+                version: poolRow.version ?? version,
+                warrantyInfo,
+                vendorStatus: initialVendorStatus,
+                issuedAt: issuedIso,
+                expiredAt: finalExpiredAt,
+                saleOwnerEmail,
+                adminNote: input.adminNote,
+                updatedByActor: actorName,
+              };
+            }),
+          );
 
-        for (let i = 0; i < pickedFromPool.length; i += 1) {
-          const poolRow = pickedFromPool[i];
-          const created = createdKeys[i];
-          if (poolRow && created) {
-            await keyPoolRepo.markAllocated(poolRow.id, created.id);
+          for (let i = 0; i < pickedFromPool.length; i += 1) {
+            const poolRow = pickedFromPool[i];
+            const created = inserted[i];
+            if (poolRow && created) {
+              await keyPoolRepo.markAllocated(poolRow.id, created.id);
+            }
+          }
+        } catch (err) {
+          // Manual rollback only needed in mock mode (PostgreSQL rolls back transaction automatically)
+          if (loadServerEnv().DATA_SOURCE !== "db") {
+            for (const poolRow of pickedFromPool) {
+              await keyPoolRepo.markAllocated(poolRow.id, poolRow.id);
+              await keyPoolRepo.returnToPoolByLicenseKeyId(poolRow.id);
+            }
+          }
+          throw err;
+        }
+      } else {
+        // Cross-check active pool codes so manual paste never conflicts with active stock
+        const canonicals = parsedManualCodes.map((c) => c.toUpperCase());
+        const [activeInPool, activeInKeys] = await Promise.all([
+          keyPoolRepo.findActiveCanonicalCodes(canonicals),
+          licenseKeyRepo.findActiveCicCanonicalCodes(canonicals),
+        ]);
+        for (const code of parsedManualCodes) {
+          const canon = code.toUpperCase();
+          if (activeInKeys.has(canon)) {
+            throw new Error(`Mã License Key "${code}" đang được cấp cho một khách hàng khác.`);
+          }
+          if (activeInPool.has(canon)) {
+            throw new Error(
+              `Mã License Key "${code}" đang nằm trong Kho dữ liệu Keys — vui lòng chọn nguồn "Rút FIFO từ Kho".`,
+            );
           }
         }
-      } catch (err) {
-        // Rollback mock pool allocation if createBatch failed
-        for (const poolRow of pickedFromPool) {
-          await keyPoolRepo.markAllocated(poolRow.id, poolRow.id);
-          await keyPoolRepo.returnToPoolByLicenseKeyId(poolRow.id);
-        }
-        throw err;
+
+        const initialManualVendorStatus =
+          product.expiryMode === "vendor_api" && !resolvedExpiredAt
+            ? "initialized"
+            : computeEffectiveVendorStatus("activated", resolvedExpiredAt);
+
+        inserted = await licenseKeyRepo.createBatch(
+          parsedManualCodes.map((code) => ({
+            customerId: input.customerId,
+            contractId: selectedContract?.id ?? null,
+            contractItemId: selectedContractItem?.id ?? null,
+            isCicProvided: true,
+            productId: input.productId,
+            keyCode: code,
+            deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
+            licenseTypeLabel,
+            version,
+            warrantyInfo,
+            vendorStatus: initialManualVendorStatus,
+            issuedAt: issuedIso,
+            expiredAt: resolvedExpiredAt,
+            saleOwnerEmail,
+            adminNote: input.adminNote,
+            updatedByActor: actorName,
+          })),
+        );
       }
-    } else {
-      // Cross-check active pool codes so manual paste never conflicts with active stock
-      const canonicals = parsedManualCodes.map((c) => c.toUpperCase());
-      const [activeInPool, activeInKeys] = await Promise.all([
-        keyPoolRepo.findActiveCanonicalCodes(canonicals),
-        licenseKeyRepo.findActiveCicCanonicalCodes(canonicals),
-      ]);
-      for (const code of parsedManualCodes) {
-        const canon = code.toUpperCase();
-        if (activeInKeys.has(canon)) {
-          throw new Error(`Mã License Key "${code}" đang được cấp cho một khách hàng khác.`);
-        }
-        if (activeInPool.has(canon)) {
-          throw new Error(
-            `Mã License Key "${code}" đang nằm trong Kho dữ liệu Keys — vui lòng chọn nguồn "Rút FIFO từ Kho".`,
-          );
-        }
+
+      if (selectedContract && selectedContractItem) {
+        await getContractRepository().adjustItemIssuedCount(
+          selectedContract.id,
+          selectedContractItem.id,
+          inserted.length,
+        );
       }
 
-      const initialManualVendorStatus =
-        product.expiryMode === "vendor_api" && !resolvedExpiredAt
-          ? "initialized"
-          : computeEffectiveVendorStatus("activated", resolvedExpiredAt);
-
-      createdKeys = await licenseKeyRepo.createBatch(
-        parsedManualCodes.map((code) => ({
-          customerId: input.customerId,
-          contractId: selectedContract?.id ?? null,
-          contractItemId: selectedContractItem?.id ?? null,
-          isCicProvided: true,
-          productId: input.productId,
-          keyCode: code,
-          deliveryMethod: selectedContractItem?.deliveryMethod ?? product.deliveryMethod,
-          licenseTypeLabel,
-          version,
-          warrantyInfo,
-          vendorStatus: initialManualVendorStatus,
-          issuedAt: issuedIso,
-          expiredAt: resolvedExpiredAt,
-          saleOwnerEmail,
-          adminNote: input.adminNote,
-          updatedByActor: actorName,
-        })),
-      );
-    }
-
-    if (selectedContract && selectedContractItem) {
-      await getContractRepository().adjustItemIssuedCount(
-        selectedContract.id,
-        selectedContractItem.id,
-        createdKeys.length,
-      );
-    }
+      return inserted;
+    });
 
     return enrichKeys(createdKeys);
   },
@@ -425,21 +431,25 @@ export const licenseKeysService = {
       }
     }
 
-    const revoked = await repo.revoke(id, parsed.data.reason, actorName);
+    const { revoked, returnedToPool } = await withOptionalDbTransaction(async () => {
+      const revokedKey = await repo.revoke(id, parsed.data.reason, actorName);
 
-    let returnedToPool = false;
-    if (parsed.data.returnToPool && linkedPool) {
-      const returned = await poolRepo.returnToPoolByLicenseKeyId(id);
-      returnedToPool = returned !== null;
-    }
+      let didReturnToPool = false;
+      if (parsed.data.returnToPool && linkedPool) {
+        const returned = await poolRepo.returnToPoolByLicenseKeyId(id);
+        didReturnToPool = returned !== null;
+      }
 
-    if (existing.contractId && existing.contractItemId) {
-      await getContractRepository().adjustItemIssuedCount(
-        existing.contractId,
-        existing.contractItemId,
-        -1,
-      );
-    }
+      if (existing.contractId && existing.contractItemId) {
+        await getContractRepository().adjustItemIssuedCount(
+          existing.contractId,
+          existing.contractItemId,
+          -1,
+        );
+      }
+
+      return { revoked: revokedKey, returnedToPool: didReturnToPool };
+    });
 
     const enriched = await enrichKeys([revoked]);
     const first = enriched[0];

@@ -1,4 +1,5 @@
 import "server-only";
+import { withOptionalDbTransaction } from "@/lib/db/pool";
 import { getCustomerContactRepository } from "@/lib/repo-factory";
 import { siteConfig } from "@/config/site";
 import { customersService } from "@/features/customers/service";
@@ -19,11 +20,12 @@ import {
 
 /**
  * Transaction seam (`BD-08` / `BR-3.3.1`):
- * - In `DATA_SOURCE=mock`, executes after strict pre-flight validation so partial failures never occur.
- * - In Phase 5 (`DATA_SOURCE=db`), wrap `work()` inside a PostgreSQL client `BEGIN ... COMMIT` transaction.
+ * - In `DATA_SOURCE=db`, wraps all customer/contract/pool/key/portal/NĐ30 mutations
+ *   inside a single PostgreSQL `BEGIN ... COMMIT` transaction via `AsyncLocalStorage`.
+ * - In `DATA_SOURCE=mock`, executes after strict pre-flight validation.
  */
 async function runQuickHandoverTransaction<T>(work: () => Promise<T>): Promise<T> {
-  return work();
+  return withOptionalDbTransaction(work);
 }
 
 export const quickHandoverService = {

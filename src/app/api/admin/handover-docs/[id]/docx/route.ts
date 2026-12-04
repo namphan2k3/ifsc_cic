@@ -3,6 +3,7 @@ import {
   requireAdminSession,
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
+import { isCustomerIdVisibleForAdmin } from "@/lib/auth/admin-data-scope";
 import { handoverDocumentsService } from "@/features/handover-documents/service";
 import { buildNd30DocxBuffer } from "@/lib/nd30-docx";
 
@@ -11,7 +12,7 @@ export async function GET(
   context: { params: { id: string } },
 ) {
   try {
-    await requireAdminSession(request, [
+    const session = await requireAdminSession(request, [
       "super_admin",
       "license_operator",
       "sales_viewer",
@@ -20,6 +21,14 @@ export async function GET(
     const item = await handoverDocumentsService.findDocumentById(context.params.id);
     if (!item) {
       return NextResponse.json({ error: "Không tìm thấy văn bản." }, { status: 404 });
+    }
+
+    const allowed = await isCustomerIdVisibleForAdmin(session, item.doc.customerId);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Bạn không có quyền tải văn bản của khách hàng ngoài phạm vi phụ trách." },
+        { status: 403 },
+      );
     }
 
     const origin = new URL(request.url).origin;

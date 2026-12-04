@@ -30,6 +30,17 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Gia cố Production (Transaction nguyên tử đa bảng, Siết Data Scope `BD-04`, Bổ sung Audit Log toàn diện & Cấu hình Vercel Cron)
+- **Phạm vi thay đổi:**
+  - **Transaction nguyên tử đa bảng (`withOptionalDbTransaction`)**: Bổ sung `withOptionalDbTransaction()` trong `src/lib/db/pool.ts` và bọc nguyên tử toàn bộ giao dịch ghi nhiều bảng trong `quickHandoverService.execute()` (`customer → contract → keys → key_pool FIFO → handover_documents → customer_contacts`), `licenseKeysService.issueCustomerKeys()`, và `licenseKeysService.revokeCustomerKey()` khi chạy `DATA_SOURCE=db` (tự động `ROLLBACK` toàn phần nếu bất kỳ bước con nào lỗi, không để lại dữ liệu nửa vời).
+  - **Siết phân quyền dữ liệu `BD-04` (`all` / `unit` / `own`)**: Bổ sung helper `src/lib/auth/admin-data-scope.ts` (`resolveAdminVisibleCustomerIds`, `isCustomerIdVisibleForAdmin`, `filterByCustomerScope`) và áp dụng đồng nhất tại cả API (`/api/admin/customers{,/[id]}`, `/api/admin/customer-keys`, `/api/admin/contracts`, `/api/admin/handover-docs{,/[id]/docx}`, `/api/admin/portal-accounts`) lẫn 5 Server Pages Admin tương ứng — đảm bảo `sales_viewer` (`dataScope: "own"`) không thể xem hoặc tải tài liệu của khách hàng ngoài phạm vi phụ trách.
+  - **Nhật ký Audit bất biến toàn diện**: Bổ sung `auditLogsService.recordAuditSafe()` kèm `extractRequestIp()` trên toàn bộ API ghi trọng yếu còn lại (`quick-handover`, `customer-keys` cấp/sửa, `customers` tạo/sửa, `contracts` tạo/sửa, `handover-docs` phát hành, `portal-accounts` tạo/sửa/gửi kích hoạt, `users` tạo/sửa).
+  - **Tối ưu hiệu năng `listCustomerKeys`**: Gộp lọc tìm kiếm thành 1 lượt tải duy nhất thay vì đọc & enrich 2 lần toàn bảng khi có tham số `search`.
+  - **Cấu hình lịch Cron Production (`vercel.json`)**: Mở hỗ trợ `GET` (dùng chung chốt chặn `verifyCronBearerToken` `timingSafeEqual` và vẫn bị chặn `404` trên `PORTAL_HOSTNAME`) tại `/api/internal/jobs/sync-vendor-keys` & `/api/internal/jobs/send-alert-emails`, đồng thời bổ sung `vercel.json` hẹn giờ tự động chạy hàng ngày (`0 19 * * *` UTC = `02:00 VN` và `30 0 * * *` UTC = `07:30 VN`).
+- **Biến môi trường (`.env.production` / Vercel):** Không thêm biến mới — đảm bảo đã cấu hình `CRON_SECRET` (`>= 32` ký tự) trên Vercel Production để Vercel Cron tự đính kèm `Authorization: Bearer <CRON_SECRET>` khi gọi 2 endpoint trên.
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Đăng nhập bằng `sales_viewer` (`tuan.lm@cic.com.vn`) xác nhận chỉ thấy khách hàng phụ trách trên mọi màn hình Admin và nhận `403` khi gọi trực tiếp `/api/admin/customers/<id_khach_khac>`; kiểm tra `/admin/audit-logs` ghi đủ bản ghi khi tạo khách hàng / cấp Key / bàn giao nhanh; kiểm tra tab **Cron Jobs** trên Vercel Dashboard hiển thị đủ 2 lịch chạy.
+
 ## [2026-12-04] – Nâng cấp tầng Tra cứu MST tự động sang kiến trúc Pluggable Adapter (`Casso Open Platform IDKit` + fallback `VietQR v2`)
 - **Phạm vi thay đổi:**
   - Xây dựng module kiến trúc Adapter có thể thay thế nhà cung cấp dễ dàng tại `src/lib/integrations/tax-lookup/` (`types.ts`, `casso-idkit.adapter.ts`, `vietqr-legacy.adapter.ts`, `index.ts`):

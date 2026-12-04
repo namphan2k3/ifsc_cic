@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 import { getServerAdminSession } from "@/lib/auth/server-session";
+import {
+  filterByCustomerScope,
+  resolveAdminVisibleCustomerIds,
+} from "@/lib/auth/admin-data-scope";
 import { handoverDocumentsService } from "@/features/handover-documents/service";
 import { customersService } from "@/features/customers/service";
 import { contractsService } from "@/features/contracts/service";
@@ -25,13 +29,14 @@ export default async function AdminHandoverDocsPage({
   const currentYear = new Date().getFullYear();
 
   const [
-    initialDocs,
-    customers,
-    contracts,
-    customerKeys,
+    rawDocs,
+    rawCustomers,
+    rawContracts,
+    rawCustomerKeys,
     activeBbbgKeyIds,
     nextBbbgPreview,
     nextGxnPreview,
+    visibleIds,
   ] = await Promise.all([
     handoverDocumentsService.listDocuments(),
     customersService.listCustomers(),
@@ -40,7 +45,21 @@ export default async function AdminHandoverDocsPage({
     handoverDocumentsService.getKeyIdsInActiveBbbg(),
     handoverDocumentsService.getNextDocNumberPreview("handover_minute", currentYear),
     handoverDocumentsService.getNextDocNumberPreview("usage_certificate", currentYear),
+    resolveAdminVisibleCustomerIds(session),
   ]);
+
+  const initialDocs = filterByCustomerScope(rawDocs, visibleIds, (d) => d.doc.customerId);
+  const customers = filterByCustomerScope(rawCustomers, visibleIds, (c) => c.id);
+  const contracts = filterByCustomerScope(
+    rawContracts,
+    visibleIds,
+    (r) => r.contract.customerId,
+  );
+  const customerKeys = filterByCustomerScope(
+    rawCustomerKeys,
+    visibleIds,
+    (r) => r.key.customerId,
+  );
 
   return (
     <AdminHandoverDocsClient

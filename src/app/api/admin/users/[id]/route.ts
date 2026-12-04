@@ -4,6 +4,7 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { adminUsersService } from "@/features/admin-users/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 export async function PATCH(
   request: Request,
@@ -17,6 +18,21 @@ export async function PATCH(
       body,
       session.sub,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "admin_user.update",
+      entityType: "admin_user",
+      entityId: updated.id,
+      diffSummary: {
+        email: updated.email,
+        role: updated.role,
+        isActive: updated.isActive,
+        unitCode: updated.unitCode,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: updated });
   } catch (err) {
     if (err instanceof UnauthorizedAdminError) {

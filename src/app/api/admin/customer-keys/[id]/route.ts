@@ -4,6 +4,7 @@ import {
   UnauthorizedAdminError,
 } from "@/lib/auth/admin-session";
 import { licenseKeysService } from "@/features/license-keys/service";
+import { auditLogsService, extractRequestIp } from "@/features/audit-logs/service";
 
 export async function PATCH(
   request: Request,
@@ -20,6 +21,21 @@ export async function PATCH(
       rawBody,
       session.fullName,
     );
+    await auditLogsService.recordAuditSafe({
+      actorType: "admin",
+      actorId: session.sub,
+      actorName: session.fullName,
+      action: "license_key.update",
+      entityType: "license_key",
+      entityId: updated.key.id,
+      diffSummary: {
+        customerId: updated.key.customerId,
+        vendorStatus: updated.key.vendorStatus,
+        usageStatus: updated.key.usageStatus,
+        expiredAt: updated.key.expiredAt,
+      },
+      ipAddress: extractRequestIp(request),
+    });
     return NextResponse.json({ data: updated });
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {

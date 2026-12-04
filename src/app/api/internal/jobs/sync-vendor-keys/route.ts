@@ -7,8 +7,9 @@ import { integrationSyncLogsService } from "@/features/integration-sync-logs/ser
  * Internal scheduled worker endpoint (`Mốc 5.2`, `Chốt chặn 10`).
  * - Strictly authenticated via `Authorization: Bearer <CRON_SECRET>` (`timingSafeEqual`).
  * - Blocked with 404 JSON on `PORTAL_HOSTNAME` (`qlkh.cic.com.vn`) by `src/middleware.ts`.
+ * - Supports both `GET` (Vercel Cron native invocation) and `POST` (external scheduler/manual trigger).
  */
-export async function POST(request: Request) {
+async function handleVendorSync(request: Request) {
   if (!verifyCronBearerToken(request)) {
     return NextResponse.json(
       { error: "Unauthorized: Invalid or missing Cron Bearer token." },
@@ -36,4 +37,12 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+}
+
+export async function GET(request: Request) {
+  return handleVendorSync(request);
+}
+
+export async function POST(request: Request) {
+  return handleVendorSync(request);
 }
