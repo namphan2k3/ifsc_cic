@@ -6,6 +6,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: siteConfig.adminTitle,
   description: siteConfig.companyFullName,
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({
