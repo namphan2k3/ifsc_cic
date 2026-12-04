@@ -4,8 +4,6 @@
  * for Software License Handover Minutes (`BBBG-CIC`) and Usage Certificates (`GXN-CIC`).
  */
 
-import { siteConfig } from "@/config/site";
-
 export type LegalDocSuffix = "BBBG-CIC" | "GXN-CIC";
 
 /**
@@ -52,39 +50,4 @@ export function maskLicenseKeyForDocument(keyCode: string): string {
   const head = clean.slice(0, 4);
   const tail = clean.slice(-4);
   return `${head}-••••-••••-${tail}`;
-}
-
-function formatDateShortVn(iso: string): string {
-  const parts = iso.slice(0, 10).split("-");
-  if (parts.length !== 3) return iso;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
-
-/**
- * Generates standard Decree 30/2020/NĐ-CP legal basis lines for prefill & fallback.
- */
-export function buildDefaultNd30LegalBases(params: {
-  docType: "handover_minute" | "usage_certificate";
-  companyName: string;
-  contractCode?: string | null;
-  signedDate?: string | null;
-}): string[] {
-  const bases: string[] = [];
-  if (params.docType === "handover_minute") {
-    bases.push(
-      "Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24 tháng 11 năm 2015 và Luật Sở hữu trí tuệ hiện hành;",
-    );
-  }
-  const targetName = params.companyName.trim() || "Đơn vị thụ hưởng";
-  if (params.contractCode) {
-    const datePart = params.signedDate ? ` ký ngày ${formatDateShortVn(params.signedDate)}` : "";
-    bases.push(
-      `Căn cứ Hợp đồng kinh tế số ${params.contractCode}${datePart} giữa ${siteConfig.companyFullName} và ${targetName} về việc cung cấp bản quyền phần mềm.`,
-    );
-  } else {
-    bases.push(
-      `Căn cứ nhu cầu bàn giao và xác nhận bản quyền phần mềm chính hãng giữa ${siteConfig.companyFullName} và ${targetName}.`,
-    );
-  }
-  return bases;
 }

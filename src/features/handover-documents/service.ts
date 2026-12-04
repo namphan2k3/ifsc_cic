@@ -8,11 +8,11 @@ import {
   getProductRepository,
 } from "@/lib/repo-factory";
 import {
-  buildDefaultNd30LegalBases,
   formatNd30DocNumber,
   maskLicenseKeyForDocument,
 } from "@/lib/nd30-format";
 import { formatLicenseValidityForDocument } from "@/lib/license-status";
+import { siteConfig } from "@/config/site";
 import {
   CreateHandoverDocInputSchema,
   PublicVerifyResponseSchema,
@@ -35,6 +35,37 @@ function generateVerificationCode(year: number): string {
     suffix += VERIFY_ALPHABET[byte % VERIFY_ALPHABET.length] ?? "A";
   }
   return `CIC-${year}-${suffix}`;
+}
+
+function formatDateShort(iso: string): string {
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function buildDefaultLegalBases(
+  docType: HandoverDocType,
+  companyName: string,
+  contractCode: string | null,
+  signedDate: string | null,
+): string[] {
+  const bases: string[] = [];
+  if (docType === "handover_minute") {
+    bases.push(
+      "Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24 tháng 11 năm 2015 và Luật Sở hữu trí tuệ hiện hành;",
+    );
+  }
+  if (contractCode) {
+    const datePart = signedDate ? ` ký ngày ${formatDateShort(signedDate)}` : "";
+    bases.push(
+      `Căn cứ Hợp đồng kinh tế số ${contractCode}${datePart} giữa ${siteConfig.companyFullName} và ${companyName} về việc cung cấp bản quyền phần mềm.`,
+    );
+  } else {
+    bases.push(
+      `Căn cứ nhu cầu bàn giao và xác nhận bản quyền phần mềm chính hãng giữa ${siteConfig.companyFullName} và ${companyName}.`,
+    );
+  }
+  return bases;
 }
 
 function enrichDocuments(
@@ -271,12 +302,12 @@ export const handoverDocumentsService = {
     const legalBasesJson =
       input.legalBases.length > 0
         ? input.legalBases
-        : buildDefaultNd30LegalBases({
-            docType: input.docType,
-            companyName: customer.companyName,
-            contractCode: contract?.contractCode ?? null,
-            signedDate: contract?.signedDate ?? null,
-          });
+        : buildDefaultLegalBases(
+            input.docType,
+            customer.companyName,
+            contract?.contractCode ?? null,
+            contract?.signedDate ?? null,
+          );
 
     const created = await docRepo.create({
       docType: input.docType,
@@ -297,8 +328,8 @@ export const handoverDocumentsService = {
       customerSnapshot: {
         companyName: customer.companyName,
         taxCode: customer.taxCode,
-        address: input.receiverAddressOverride ?? customer.address,
-        phone: input.receiverPhoneOverride ?? customer.phone,
+        address: customer.address,
+        phone: customer.phone,
       },
       keyDisplayMode: effectiveDisplayMode,
       copiesCount: input.copiesCount,

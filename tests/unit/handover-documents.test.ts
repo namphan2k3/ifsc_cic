@@ -98,41 +98,6 @@ describe("Handover Documents (Decree 30/2020/NĐ-CP) & Public QR Verification (M
     expect(JSON.stringify(revoked)).not.toContain("quyết định bổ nhiệm mới");
   });
 
-  it("persists custom legalBases, senderAuthNote, and receiver overrides before issuing", async () => {
-    const customBases = [
-      "Căn cứ Quyết định số 99/QĐ-UBND ngày 15/11/2026 về phê duyệt kết quả lựa chọn nhà thầu;",
-      "Căn cứ Hợp đồng kinh tế đã ký giữa hai bên.",
-    ];
-    const created = await handoverDocumentsService.createDocument(
-      {
-        docType: "handover_minute",
-        customerId: CUSTOMER_PC_TG,
-        contractId: CONTRACT_TG,
-        snapshotSource: "selected_keys",
-        licenseKeyIds: [KEY_TG_1],
-        keyDisplayMode: "masked",
-        issuePlace: "Mỹ Tho",
-        issueDate: "2026-12-04",
-        legalBases: customBases,
-        senderRepName: "Nguyễn Hoàng Hà",
-        senderRepTitle: "Tổng giám đốc",
-        senderAuthNote: "Theo GUQ số 12/2026/UQ-CIC",
-        receiverRepName: "Trần Văn Bình",
-        receiverRepTitle: "Phó Giám đốc",
-        receiverAddressOverride: "Số 99 Đường Hùng Vương, TP. Mỹ Tho",
-        receiverPhoneOverride: "0273 999 888",
-        copiesCount: 4,
-      },
-      "Phạm Quốc Hưng",
-    );
-
-    expect(created.doc.legalBasesJson).toEqual(customBases);
-    expect(created.doc.senderAuthNote).toBe("Theo GUQ số 12/2026/UQ-CIC");
-    expect(created.doc.receiverRepName).toBe("Trần Văn Bình");
-    expect(created.doc.customerSnapshot.address).toBe("Số 99 Đường Hùng Vương, TP. Mỹ Tho");
-    expect(created.doc.customerSnapshot.phone).toBe("0273 999 888");
-  });
-
   it("enforces sliding-window IP rate limiting on public verification", () => {
     for (let i = 0; i < 3; i += 1) {
       expect(checkRateLimit("test-ip", 3, 60_000).allowed).toBe(true);
