@@ -399,6 +399,7 @@ export function PortalAppShell({
                   <Link
                     key={item.canonicalPath}
                     href={toHref(item.canonicalPath)}
+                    prefetch={false}
                     title={collapsed ? item.label : undefined}
                     onClick={closeMobileDrawer}
                     className={cn(

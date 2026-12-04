@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   closeDbPool,
   dbQueryOne,
+  isTransientPoolSaturationError,
   pingDatabase,
   resolveDatabaseSslConfig,
+  resolvePoolConnectionString,
   withDbTransaction,
 } from "@/lib/db/pool";
 import { GET as getHealth } from "@/app/api/health/route";
@@ -59,6 +61,43 @@ describe("Phase 5.4B Wave 1 — PostgreSQL Pool SSL Resolver & Health Endpoint",
         "postgresql://postgres.demo:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres",
         "false",
       ),
+    ).toBe(false);
+  });
+
+  it("auto-routes Supabase Supavisor :5432 URLs to Transaction Mode :6543 and detects transient pool saturation errors", () => {
+    expect(
+      resolvePoolConnectionString(
+        "postgresql://postgres.demo:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres",
+      ),
+    ).toBe(
+      "postgresql://postgres.demo:pass@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres",
+    );
+
+    expect(
+      resolvePoolConnectionString(
+        "postgresql://postgres.demo:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres",
+        "session",
+      ),
+    ).toBe(
+      "postgresql://postgres.demo:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres",
+    );
+
+    expect(
+      resolvePoolConnectionString("postgresql://postgres:pass@localhost:5432/cic"),
+    ).toBe("postgresql://postgres:pass@localhost:5432/cic");
+
+    expect(
+      isTransientPoolSaturationError({
+        code: "XX000",
+        message: "(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15",
+      }),
+    ).toBe(true);
+
+    expect(
+      isTransientPoolSaturationError({
+        code: "23505",
+        message: "duplicate key value violates unique constraint",
+      }),
     ).toBe(false);
   });
 

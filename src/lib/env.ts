@@ -7,6 +7,7 @@ const EnvSchema = z.object({
   ALLOW_PREVIEW_MOCK: z.enum(["true", "false"]).default("false"),
   DATABASE_URL: z.string().optional(),
   DATABASE_SSL: z.enum(["true", "false"]).optional(),
+  DATABASE_POOL_MODE: z.enum(["auto", "transaction", "session"]).default("auto"),
   DB_SCHEMA: z.string().default("cic_license"),
   ADMIN_SESSION_SECRET: z
     .string()

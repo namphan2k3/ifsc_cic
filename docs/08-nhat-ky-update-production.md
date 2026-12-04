@@ -30,6 +30,16 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Khắc phục triệt để lỗi `(EMAXCONNSESSION)` trên Vercel Serverless (`Transaction Pooler :6543`, `max=2`, Retry & Tắt prefetch Sidebar)
+- **Phạm vi thay đổi:**
+  - Nâng cấp `src/lib/db/pool.ts`:
+    - Bổ sung `resolvePoolConnectionString()`: tự động chuyển URL Supabase Supavisor `*.pooler.supabase.com:5432` (Session Mode giới hạn 15 kết nối toàn dự án) sang **Transaction Mode `:6543`** (chịu tải hàng trăm kết nối Serverless song song; giữ nguyên `pg_advisory_xact_lock` an toàn ở phạm vi transaction).
+    - Tinh chỉnh pool theo môi trường: trên Vercel/Serverless hạ xuống `max: 2`, `idleTimeoutMillis: 5_000` (tránh giữ kết nối rỗi suốt 30s), gắn `pool.on("error")` và cơ chế tự thử lại 2 lần (`120ms / 280ms + jitter`) khi gặp lỗi nghẽn kết nối nhất thời (`EMAXCONNSESSION` / `53300`).
+  - Gắn `prefetch={false}` cho các link điều hướng trong Sidebar Admin ([admin-app-shell.tsx](file:///d:/Workspace/IFSC-CIC/src/components/admin/admin-app-shell.tsx)) và Portal ([portal-app-shell.tsx](file:///d:/Workspace/IFSC-CIC/src/components/portal/portal-app-shell.tsx)) để tránh Next.js bắn đồng loạt 12+ request `force-dynamic` SSR DB mỗi khi vừa vào trang.
+- **Biến môi trường (`.env.production` / `.env.local` / Vercel):** Bổ sung biến tùy chọn `DATABASE_POOL_MODE` (`auto` | `transaction` | `session`, mặc định `auto` tự dùng cổng `:6543` cho `*.pooler.supabase.com`). Khuyến nghị đặt sẵn cổng `:6543` trong `DATABASE_URL` trên Vercel Production (chừa cổng `:5432` cho máy local chạy `npm run db:migrate`).
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Điều hướng nhanh liên tục giữa `/admin/customer-keys`, `/admin/contracts`, `/admin/customers`, `/admin/handover-docs` và mở nhiều tab cùng lúc, xác nhận không còn lỗi `EMAXCONNSESSION` trong Vercel Logs.
+
 ## [2026-12-04] – Gia cố Production (Transaction nguyên tử đa bảng, Siết Data Scope `BD-04`, Bổ sung Audit Log toàn diện & Cấu hình Vercel Cron)
 - **Phạm vi thay đổi:**
   - **Transaction nguyên tử đa bảng (`withOptionalDbTransaction`)**: Bổ sung `withOptionalDbTransaction()` trong `src/lib/db/pool.ts` và bọc nguyên tử toàn bộ giao dịch ghi nhiều bảng trong `quickHandoverService.execute()` (`customer → contract → keys → key_pool FIFO → handover_documents → customer_contacts`), `licenseKeysService.issueCustomerKeys()`, và `licenseKeysService.revokeCustomerKey()` khi chạy `DATA_SOURCE=db` (tự động `ROLLBACK` toàn phần nếu bất kỳ bước con nào lỗi, không để lại dữ liệu nửa vời).

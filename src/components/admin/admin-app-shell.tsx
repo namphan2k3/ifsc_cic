@@ -259,6 +259,7 @@ export function AdminAppShell({ session, children }: AdminAppShellProps) {
                               <Link
                                 key={item.href}
                                 href={item.href}
+                                prefetch={false}
                                 title={collapsed ? item.label : undefined}
                                 onClick={closeMobileDrawer}
                                 className={cn(
