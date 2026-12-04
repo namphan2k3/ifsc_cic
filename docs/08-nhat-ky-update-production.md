@@ -30,6 +30,14 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Hỗ trợ biến môi trường Supabase Integration trên Vercel (`POSTGRES_URL`) & bổ sung Favicon nhận diện thương hiệu CIC
+- **Phạm vi thay đổi:**
+  - Nâng cấp `loadServerEnv()` trong `src/lib/env.ts` để tự động nhận fallback `DATABASE_URL || POSTGRES_URL || POSTGRES_PRISMA_URL || POSTGRES_URL_NON_POOLING` (tương thích trực tiếp với Vercel Supabase Integration), vẫn giữ nghiêm luật bắt buộc đặt tường minh `DATA_SOURCE=db` và tắt `ALLOW_PREVIEW_MOCK` trên môi trường Production/Cloud DB.
+  - Bổ sung bộ favicon chính thức của CIC (`src/app/icon.png` 256×256 và `src/app/apple-icon.png` 180×180 cắt gọn từ logo CIC nền trắng bo góc).
+- **Biến môi trường (`.env.production` / Vercel):** Để bật DB thật trên Vercel (`https://ifsccic.vercel.app/`), bắt buộc đặt `DATA_SOURCE=db`, `ALLOW_PREVIEW_MOCK=false`, `DATABASE_SSL=true`, `DB_SCHEMA=cic_license`, có `DATABASE_URL` (hoặc `POSTGRES_URL` từ Supabase Integration) và 4 khóa bí mật >= 32 ký tự (`ADMIN_SESSION_SECRET`, `PORTAL_SESSION_SECRET` khác nhau, `SETTINGS_ENCRYPTION_KEY`, `CRON_SECRET`), sau đó **Redeploy**.
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Gọi `GET /api/health` xác nhận trả về `"dataSource": "db"`, `"connected": true`, `"tableCount": 20` và tab trình duyệt hiển thị icon CIC.
+
 ## [2026-12-04] – Triển khai Mốc 5.4B Đợt 1 (Tầng PostgreSQL Pool `src/lib/db/pool.ts`, Migration `0005`, Health DB Check & Script Migrate/Seed Demo Supabase Cloud)
 - **Phạm vi thay đổi:**
   - Xây dựng tầng kết nối PostgreSQL cô lập `src/lib/db/pool.ts` (singleton `pg.Pool`, tự bật TLS cho Supabase Cloud qua `DATABASE_SSL`, hỗ trợ transaction lồng nhau tự động qua `AsyncLocalStorage` với `withDbTransaction`, `dbQuery`, `dbQueryOne`, `dbExec` và hàm kiểm tra sẵn sàng `pingDatabase()`).

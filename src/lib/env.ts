@@ -41,26 +41,35 @@ export function loadServerEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
   }
 
   const parsed = EnvSchema.parse(normalizedEnv);
+  const resolvedDatabaseUrl =
+    parsed.DATABASE_URL ||
+    normalizedEnv.POSTGRES_URL ||
+    normalizedEnv.POSTGRES_PRISMA_URL ||
+    normalizedEnv.POSTGRES_URL_NON_POOLING;
+  const resolvedEnv: AppEnv = {
+    ...parsed,
+    DATABASE_URL: resolvedDatabaseUrl || undefined,
+  };
   const isBuildPhase = normalizedEnv.NEXT_PHASE === "phase-production-build";
-  const isExplicitPreviewMock = parsed.ALLOW_PREVIEW_MOCK === "true";
+  const isExplicitPreviewMock = resolvedEnv.ALLOW_PREVIEW_MOCK === "true";
 
-  if (parsed.NODE_ENV === "production" && !isBuildPhase && !isExplicitPreviewMock) {
-    if (parsed.DATA_SOURCE !== "db") {
+  if (resolvedEnv.NODE_ENV === "production" && !isBuildPhase && !isExplicitPreviewMock) {
+    if (resolvedEnv.DATA_SOURCE !== "db") {
       throw new Error("[FATAL ENV] Production environment strictly requires DATA_SOURCE=db.");
     }
-    if (!parsed.DATABASE_URL) {
+    if (!resolvedEnv.DATABASE_URL) {
       throw new Error("[FATAL ENV] Production environment requires DATABASE_URL.");
     }
     if (
-      parsed.ADMIN_SESSION_SECRET.startsWith("dev-only-") ||
-      parsed.ADMIN_SESSION_SECRET.length < 32
+      resolvedEnv.ADMIN_SESSION_SECRET.startsWith("dev-only-") ||
+      resolvedEnv.ADMIN_SESSION_SECRET.length < 32
     ) {
       throw new Error("[FATAL ENV] ADMIN_SESSION_SECRET must be >= 32 secure characters in production.");
     }
     if (
-      parsed.PORTAL_SESSION_SECRET.startsWith("dev-only-") ||
-      parsed.PORTAL_SESSION_SECRET.length < 32 ||
-      parsed.PORTAL_SESSION_SECRET === parsed.ADMIN_SESSION_SECRET
+      resolvedEnv.PORTAL_SESSION_SECRET.startsWith("dev-only-") ||
+      resolvedEnv.PORTAL_SESSION_SECRET.length < 32 ||
+      resolvedEnv.PORTAL_SESSION_SECRET === resolvedEnv.ADMIN_SESSION_SECRET
     ) {
       throw new Error(
         "[FATAL ENV] PORTAL_SESSION_SECRET must be >= 32 secure characters and distinct from ADMIN_SESSION_SECRET.",
@@ -68,5 +77,5 @@ export function loadServerEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
     }
   }
 
-  return parsed;
+  return resolvedEnv;
 }
