@@ -30,6 +30,14 @@
 
 ## 3. Nhật Ký Cập Nhật Theo Ngày (Mới Nhất Ở Trên)
 
+## [2026-12-04] – Tự động kích hoạt SMTP thật theo biến `.env` (tương thích chuẩn `cic-web`) & chặn rò gửi thật khi chạy `vitest`
+- **Phạm vi thay đổi:**
+  - Nâng cấp `systemSettingsService.getPublicSmtpConfig()` và `getRuntimeSmtpConfig()` trong `src/features/system-settings/service.ts`: khi bảng `cic_license.system_settings` (`smtp_config`) chưa lưu tài khoản SMTP riêng nhưng môi trường đã cấu hình đủ `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (giống chuẩn `cic-web`), hệ thống tự kích hoạt `mode: "smtp"` cùng đúng `SMTP_PORT` (`587`/`465`), `SMTP_SECURE`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `ADMIN_NOTIFICATION_EMAIL` và `EMAIL_TEST_REDIRECT`.
+  - Khóa cứng `env.NODE_ENV !== "test"` để các bộ test tự động (`vitest`) luôn chạy `SimulatedMailer`, không bao giờ gửi email thật ra ngoài ngay cả khi `.env.local` có cấu hình SMTP thật.
+- **Biến môi trường (`.env.production` / `.env.local`):** Khi muốn bật gửi mail thật ngay qua env (không cần nhập tay trên `/admin/integrations`), khai báo `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `ADMIN_NOTIFICATION_EMAIL` (kèm `EMAIL_TEST_REDIRECT` trong giai đoạn Demo/UAT để chống gửi nhầm khách thật; xóa trống trước khi Go-Live Production).
+- **Database (`cic_license`):** Không đổi.
+- **Kiểm tra sau deploy:** Đăng nhập `super_admin`, gọi `POST /api/admin/integrations/smtp/test` xác nhận `verify.ok = true, simulated = false` và hộp thư nhận được email thương hiệu CIC kèm banner đính kèm CID.
+
 ## [2026-12-04] – Hỗ trợ biến môi trường Supabase Integration trên Vercel (`POSTGRES_URL`) & bổ sung Favicon nhận diện thương hiệu CIC
 - **Phạm vi thay đổi:**
   - Nâng cấp `loadServerEnv()` trong `src/lib/env.ts` để tự động nhận fallback `DATABASE_URL || POSTGRES_URL || POSTGRES_PRISMA_URL || POSTGRES_URL_NON_POOLING` (tương thích trực tiếp với Vercel Supabase Integration), vẫn giữ nghiêm luật bắt buộc đặt tường minh `DATA_SOURCE=db` và tắt `ALLOW_PREVIEW_MOCK` trên môi trường Production/Cloud DB.

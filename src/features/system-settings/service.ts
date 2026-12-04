@@ -136,22 +136,44 @@ export const systemSettingsService = {
     const stored = parsed.success ? parsed.data : SmtpStoredConfigSchema.parse({});
     const env = loadServerEnv();
 
-    const effectiveUser = stored.user || env.SMTP_USER || "";
-    const effectivePassSource = stored.passEncrypted || env.SMTP_PASS || "";
+    const hasDbCredentials = Boolean(stored.user && stored.passEncrypted);
+    const hasEnvCredentials =
+      env.NODE_ENV !== "test" &&
+      Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+    const useEnvDefaults = !hasDbCredentials && hasEnvCredentials;
+    const envPort = env.SMTP_PORT ? Number(env.SMTP_PORT) : 587;
+    const validEnvPort = Number.isNaN(envPort) ? 587 : envPort;
+    const envSecure = env.SMTP_SECURE === "true" || validEnvPort === 465;
+
+    const effectiveUser = useEnvDefaults
+      ? env.SMTP_USER || ""
+      : stored.user || (env.NODE_ENV !== "test" ? env.SMTP_USER || "" : "");
+    const effectivePassSource = useEnvDefaults
+      ? env.SMTP_PASS || ""
+      : stored.passEncrypted || (env.NODE_ENV !== "test" ? env.SMTP_PASS || "" : "");
 
     return {
-      mode: stored.mode,
-      host: stored.host || env.SMTP_HOST || "smtp.gmail.com",
-      port: stored.port || Number(env.SMTP_PORT || 465),
-      secure: stored.secure,
+      mode: useEnvDefaults ? "smtp" : stored.mode,
+      host: useEnvDefaults
+        ? env.SMTP_HOST || "smtp.gmail.com"
+        : stored.host || env.SMTP_HOST || "smtp.gmail.com",
+      port: useEnvDefaults ? validEnvPort : stored.port || validEnvPort,
+      secure: useEnvDefaults ? envSecure : stored.secure,
       user: effectiveUser,
       passMasked: maskSecret(effectivePassSource),
       hasPassConfigured: Boolean(effectivePassSource),
-      fromName: stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
-      fromAddress: stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
-      adminNotificationEmail:
-        stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
-      testRedirectEmail: stored.testRedirectEmail || env.EMAIL_TEST_REDIRECT || "",
+      fromName: useEnvDefaults
+        ? env.MAIL_FROM_NAME || stored.fromName || "CIC Technology & Consultancy"
+        : stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
+      fromAddress: useEnvDefaults
+        ? env.MAIL_FROM_ADDRESS || stored.fromAddress || "noreply@cic.com.vn"
+        : stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
+      adminNotificationEmail: useEnvDefaults
+        ? env.ADMIN_NOTIFICATION_EMAIL || stored.adminNotificationEmail || ""
+        : stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
+      testRedirectEmail:
+        stored.testRedirectEmail ||
+        (env.NODE_ENV !== "test" ? env.EMAIL_TEST_REDIRECT || "" : ""),
       updatedBy: row?.updatedBy ?? null,
       updatedAt: row?.updatedAt ?? null,
     };
@@ -163,23 +185,44 @@ export const systemSettingsService = {
     const stored = parsed.success ? parsed.data : SmtpStoredConfigSchema.parse({});
     const env = loadServerEnv();
 
+    const hasDbCredentials = Boolean(stored.user && stored.passEncrypted);
+    const hasEnvCredentials =
+      env.NODE_ENV !== "test" &&
+      Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+    const useEnvDefaults = !hasDbCredentials && hasEnvCredentials;
+    const envPort = env.SMTP_PORT ? Number(env.SMTP_PORT) : 587;
+    const validEnvPort = Number.isNaN(envPort) ? 587 : envPort;
+    const envSecure = env.SMTP_SECURE === "true" || validEnvPort === 465;
+
     const decryptedPass = stored.passEncrypted
       ? decryptSecret(stored.passEncrypted)
-      : env.SMTP_PASS || "";
-    const envPort = env.SMTP_PORT ? Number(env.SMTP_PORT) : 465;
+      : env.NODE_ENV !== "test"
+        ? env.SMTP_PASS || ""
+        : "";
 
     return {
-      mode: stored.mode,
-      host: stored.host || env.SMTP_HOST || "smtp.gmail.com",
-      port: stored.port || (Number.isNaN(envPort) ? 465 : envPort),
-      secure: stored.secure,
-      user: stored.user || env.SMTP_USER || "",
+      mode: useEnvDefaults ? "smtp" : stored.mode,
+      host: useEnvDefaults
+        ? env.SMTP_HOST || "smtp.gmail.com"
+        : stored.host || env.SMTP_HOST || "smtp.gmail.com",
+      port: useEnvDefaults ? validEnvPort : stored.port || validEnvPort,
+      secure: useEnvDefaults ? envSecure : stored.secure,
+      user: useEnvDefaults
+        ? env.SMTP_USER || ""
+        : stored.user || (env.NODE_ENV !== "test" ? env.SMTP_USER || "" : ""),
       pass: decryptedPass,
-      fromName: stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
-      fromAddress: stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
-      adminNotificationEmail:
-        stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
-      testRedirectEmail: stored.testRedirectEmail || env.EMAIL_TEST_REDIRECT || "",
+      fromName: useEnvDefaults
+        ? env.MAIL_FROM_NAME || stored.fromName || "CIC Technology & Consultancy"
+        : stored.fromName || env.MAIL_FROM_NAME || "CIC Technology & Consultancy",
+      fromAddress: useEnvDefaults
+        ? env.MAIL_FROM_ADDRESS || stored.fromAddress || "noreply@cic.com.vn"
+        : stored.fromAddress || env.MAIL_FROM_ADDRESS || "noreply@cic.com.vn",
+      adminNotificationEmail: useEnvDefaults
+        ? env.ADMIN_NOTIFICATION_EMAIL || stored.adminNotificationEmail || ""
+        : stored.adminNotificationEmail || env.ADMIN_NOTIFICATION_EMAIL || "",
+      testRedirectEmail:
+        stored.testRedirectEmail ||
+        (env.NODE_ENV !== "test" ? env.EMAIL_TEST_REDIRECT || "" : ""),
     };
   },
 
