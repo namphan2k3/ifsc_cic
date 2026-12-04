@@ -7,6 +7,8 @@ import {
 import { sanitizeLicenseKey } from "@/lib/erp-seam";
 import { maskLicenseKeyForDocument } from "@/lib/nd30-format";
 import {
+  BulkRetireKeyPoolSchema,
+  BulkUpdateKeyPoolSchema,
   KeyPoolPreviewResultSchema,
   KeyPoolSmartPasteInputSchema,
   UpdateKeyPoolItemSchema,
@@ -300,6 +302,79 @@ export const keyPoolService = {
       expiryMode: product?.expiryMode ?? "fixed_months",
       isMasked: false,
     };
+  },
+
+  async bulkUpdateKeyPoolItems(rawInput: unknown): Promise<{
+    updatedCount: number;
+    items: KeyPoolListItem[];
+  }> {
+    const parsed = BulkUpdateKeyPoolSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? "Dữ liệu cập nhật hàng loạt không hợp lệ.");
+    }
+
+    const productRepo = getProductRepository();
+    if (parsed.data.productId !== undefined) {
+      const targetProduct = await productRepo.findById(parsed.data.productId);
+      if (!targetProduct) {
+        throw new Error("Sản phẩm phần mềm được chọn không tồn tại.");
+      }
+    }
+
+    const updatedItems = await getKeyPoolRepository().bulkUpdateInStock(parsed.data.ids, {
+      productId: parsed.data.productId,
+      version: parsed.data.version,
+      licenseTypeLabel: parsed.data.licenseTypeLabel,
+      expiredAt: parsed.data.expiredAt,
+      note: parsed.data.note,
+    });
+
+    const products = await productRepo.findAll();
+    const productMap = new Map(products.map((p) => [p.id, p]));
+    const enriched: KeyPoolListItem[] = updatedItems.map((item) => {
+      const product = productMap.get(item.productId);
+      return {
+        item,
+        productCode: product?.code ?? "UNKNOWN",
+        productName: product?.name ?? "Sản phẩm không xác định",
+        vendorName: product?.vendorName ?? "—",
+        expiryMode: product?.expiryMode ?? "fixed_months",
+        isMasked: false,
+      };
+    });
+
+    return { updatedCount: enriched.length, items: enriched };
+  },
+
+  async bulkRetireKeyPoolItems(rawInput: unknown): Promise<{
+    retiredCount: number;
+    items: KeyPoolListItem[];
+  }> {
+    const parsed = BulkRetireKeyPoolSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? "Dữ liệu hủy hàng loạt không hợp lệ.");
+    }
+
+    const retiredItems = await getKeyPoolRepository().bulkRetireInStock(
+      parsed.data.ids,
+      parsed.data.reason,
+    );
+
+    const products = await getProductRepository().findAll();
+    const productMap = new Map(products.map((p) => [p.id, p]));
+    const enriched: KeyPoolListItem[] = retiredItems.map((item) => {
+      const product = productMap.get(item.productId);
+      return {
+        item,
+        productCode: product?.code ?? "UNKNOWN",
+        productName: product?.name ?? "Sản phẩm không xác định",
+        vendorName: product?.vendorName ?? "—",
+        expiryMode: product?.expiryMode ?? "fixed_months",
+        isMasked: false,
+      };
+    });
+
+    return { retiredCount: enriched.length, items: enriched };
   },
 
   async withdrawFifoForAllocation(

@@ -1,31 +1,18 @@
 "use client";
 
 import * as React from "react";
-import {
-  ArchiveX,
-  ClipboardPaste,
-  Copy,
-  Download,
-  Pencil,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+import { ClipboardPaste, Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  KEY_POOL_STATUS_LABELS,
-  type KeyPoolListItem,
-  type KeyPoolStatus,
-} from "@/features/key-pool/schema";
+import type { KeyPoolListItem, KeyPoolStatus } from "@/features/key-pool/schema";
 import type { Product } from "@/features/products/schema";
 import { KeyPoolSmartPasteDrawer } from "./key-pool-smart-paste-drawer";
 import { KeyPoolNoteDrawer } from "./key-pool-note-drawer";
-import {
-  downloadKeyPoolCsv,
-  formatPoolDate,
-  KeyPoolKpiStrip,
-} from "./key-pool-kpi-strip";
+import { KeyPoolBulkBar } from "./key-pool-bulk-bar";
+import { KeyPoolBulkUpdateDrawer } from "./key-pool-bulk-update-drawer";
+import { KeyPoolTable } from "./key-pool-table";
+import { downloadKeyPoolCsv, KeyPoolKpiStrip } from "./key-pool-kpi-strip";
 
 interface AdminKeyPoolClientProps {
   initialItems: KeyPoolListItem[];
@@ -35,12 +22,6 @@ interface AdminKeyPoolClientProps {
   vendorApiEnabled?: boolean;
   initialStatusFilter?: KeyPoolStatus | "all";
 }
-
-const STATUS_BADGE_CLASS: Record<KeyPoolStatus, string> = {
-  in_stock: "bg-emerald-50 text-emerald-700",
-  allocated: "bg-slate-100 text-slate-600",
-  retired: "bg-rose-50 text-rose-700",
-};
 
 export function AdminKeyPoolClient({
   initialItems,
@@ -56,11 +37,69 @@ export function AdminKeyPoolClient({
   const [statusFilter, setStatusFilter] = React.useState<KeyPoolStatus | "all">(
     initialStatusFilter,
   );
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(() => new Set());
   const [pasteOpen, setPasteOpen] = React.useState(false);
+  const [bulkUpdateOpen, setBulkUpdateOpen] = React.useState(false);
+  const [bulkRetiring, setBulkRetiring] = React.useState(false);
   const [noteTarget, setNoteTarget] = React.useState<KeyPoolListItem | null>(null);
   const [retireTarget, setRetireTarget] = React.useState<KeyPoolListItem | null>(null);
   const [retiring, setRetiring] = React.useState(false);
   const [checkingPoolId, setCheckingPoolId] = React.useState<string | null>(null);
+
+  const filteredItems = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((row) => {
+      if (productFilter !== "all" && row.item.productId !== productFilter) return false;
+      if (statusFilter !== "all" && row.item.poolStatus !== statusFilter) return false;
+      if (q) {
+        const hit =
+          row.item.keyCode.toLowerCase().includes(q) ||
+          row.productCode.toLowerCase().includes(q) ||
+          row.productName.toLowerCase().includes(q) ||
+          (row.item.version?.toLowerCase().includes(q) ?? false) ||
+          (row.item.importedBy?.toLowerCase().includes(q) ?? false) ||
+          (row.item.note?.toLowerCase().includes(q) ?? false);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [items, search, productFilter, statusFilter]);
+
+  const filteredInStockIds = React.useMemo(
+    () => filteredItems.filter((r) => r.item.poolStatus === "in_stock").map((r) => r.item.id),
+    [filteredItems],
+  );
+
+  // Drop selections that are no longer visible or no longer in_stock
+  const activeSelectedIds = React.useMemo(() => {
+    const allowed = new Set(filteredInStockIds);
+    const next = new Set<string>();
+    for (const id of Array.from(selectedIds)) {
+      if (allowed.has(id)) next.add(id);
+    }
+    return next;
+  }, [selectedIds, filteredInStockIds]);
+
+  const allInStockSelected =
+    filteredInStockIds.length > 0 && activeSelectedIds.size === filteredInStockIds.length;
+  const someInStockSelected = activeSelectedIds.size > 0;
+
+  function handleToggleSelectAll() {
+    if (allInStockSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredInStockIds));
+    }
+  }
+
+  function handleToggleSelectRow(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   async function handleCheckPoolVendor(row: KeyPoolListItem) {
     if (checkingPoolId) return;
@@ -100,29 +139,6 @@ export function AdminKeyPoolClient({
     }
   }
 
-  const filteredItems = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((row) => {
-      if (productFilter !== "all" && row.item.productId !== productFilter) {
-        return false;
-      }
-      if (statusFilter !== "all" && row.item.poolStatus !== statusFilter) {
-        return false;
-      }
-      if (q) {
-        const hit =
-          row.item.keyCode.toLowerCase().includes(q) ||
-          row.productCode.toLowerCase().includes(q) ||
-          row.productName.toLowerCase().includes(q) ||
-          (row.item.version?.toLowerCase().includes(q) ?? false) ||
-          (row.item.importedBy?.toLowerCase().includes(q) ?? false) ||
-          (row.item.note?.toLowerCase().includes(q) ?? false);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [items, search, productFilter, statusFilter]);
-
   function handleExportCsv() {
     downloadKeyPoolCsv(filteredItems);
     toast.success(`Đã xuất ${filteredItems.length} dòng Kho Key ra Excel/CSV.`);
@@ -153,6 +169,11 @@ export function AdminKeyPoolClient({
       }
       const updated = json.data;
       setItems((prev) => prev.map((r) => (r.item.id === updated.item.id ? updated : r)));
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(updated.item.id);
+        return next;
+      });
       toast.success("Đã chuyển Key sang trạng thái Đã hủy kho.");
       setRetireTarget(null);
     } catch {
@@ -162,12 +183,47 @@ export function AdminKeyPoolClient({
     }
   }
 
+  async function handleConfirmBulkRetire(reason: string) {
+    const ids = Array.from(activeSelectedIds);
+    if (ids.length === 0) return;
+    setBulkRetiring(true);
+    try {
+      const res = await fetch("/api/admin/key-pool/bulk-retire", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, reason: reason || null }),
+      });
+      const json = (await res.json()) as {
+        data?: { retiredCount: number; items: KeyPoolListItem[] };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        toast.error(json.error ?? "Không thể hủy hàng loạt Key khỏi kho.");
+        return;
+      }
+      const updatedMap = new Map(json.data.items.map((r) => [r.item.id, r]));
+      setItems((prev) => prev.map((r) => updatedMap.get(r.item.id) ?? r));
+      setSelectedIds(new Set());
+      toast.success(`Đã hủy ${json.data.retiredCount} Key khỏi Kho dự trữ.`);
+    } catch {
+      toast.error("Lỗi kết nối khi hủy hàng loạt Key khỏi kho.");
+    } finally {
+      setBulkRetiring(false);
+    }
+  }
+
+  function handleBulkUpdated(updatedItems: KeyPoolListItem[]) {
+    const updatedMap = new Map(updatedItems.map((r) => [r.item.id, r]));
+    setItems((prev) => prev.map((r) => updatedMap.get(r.item.id) ?? r));
+    setSelectedIds(new Set());
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="inline-flex items-center gap-1.5 text-[22px] font-bold tracking-tight text-slate-900">
           <span>Kho dữ liệu Keys</span>
-          <InfoTooltip content="Nhập dự trữ mã License Key theo sản phẩm/phiên bản qua Smart Paste 2 bước và sẵn sàng xuất cấp tự động theo thứ tự FIFO." />
+          <InfoTooltip content="Nhập dự trữ mã License Key theo sản phẩm/phiên bản qua Smart Paste hoặc tệp Excel/CSV 2 bước, hỗ trợ sửa/hủy hàng loạt và xuất cấp tự động FIFO." />
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -234,195 +290,32 @@ export function AdminKeyPoolClient({
           </select>
         </div>
 
-        {filteredItems.length === 0 ? (
-          <div className="px-6 py-12 text-center text-[13px] text-slate-500">
-            Không có mã License Key nào khớp bộ lọc hiện tại.
-          </div>
-        ) : (
-          <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left">
-                <thead className="cic-grid-head">
-                  <tr>
-                    <th className="cic-grid-th">Mã License Key</th>
-                    <th className="cic-grid-th">Sản phẩm / Phiên bản</th>
-                    <th className="cic-grid-th">Trạng thái Kho</th>
-                    <th className="cic-grid-th">Nhập kho &amp; Ghi chú</th>
-                    <th className="cic-grid-th w-[110px] text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="cic-grid-body tabular-nums">
-                  {filteredItems.map((row) => (
-                    <tr key={row.item.id} className="hover:bg-slate-50/70">
-                      <td className="cic-grid-cell">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-slate-900">
-                            {row.item.keyCode}
-                          </span>
-                          {!row.isMasked ? (
-                            <button
-                              type="button"
-                              onClick={() => handleCopyKey(row.item.keyCode)}
-                              aria-label="Sao chép mã Key"
-                              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-600"
-                            >
-                              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            </button>
-                          ) : null}
-                        </div>
-                        {row.item.expiredAt ? (
-                          <div className="text-[11px] text-slate-500">
-                            Hạn dự trữ: {formatPoolDate(row.item.expiredAt)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="cic-grid-cell">
-                        <div className="font-medium text-slate-900">{row.productName}</div>
-                        <div className="text-[12px] text-slate-500">
-                          {row.productCode}
-                          {row.item.version ? ` · v${row.item.version}` : ""}
-                          {row.item.licenseTypeLabel ? ` · ${row.item.licenseTypeLabel}` : ""}
-                        </div>
-                      </td>
-                      <td className="cic-grid-cell">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${STATUS_BADGE_CLASS[row.item.poolStatus]}`}
-                        >
-                          {KEY_POOL_STATUS_LABELS[row.item.poolStatus]}
-                        </span>
-                        {row.item.allocatedAt ? (
-                          <div className="mt-0.5 text-[11px] text-slate-400">
-                            Xuất: {formatPoolDate(row.item.allocatedAt)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="cic-grid-cell">
-                        <div className="text-[12px] text-slate-700">
-                          {formatPoolDate(row.item.createdAt)} · {row.item.importedBy ?? "Hệ thống"}
-                        </div>
-                        {row.item.note ? (
-                          <div className="max-w-[260px] truncate text-[12px] text-slate-500">
-                            {row.item.note}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="cic-grid-cell text-right">
-                        {canManage ? (
-                          <div className="inline-flex items-center gap-1">
-                            {vendorApiEnabled &&
-                            row.item.poolStatus === "in_stock" &&
-                            row.expiryMode === "vendor_api" ? (
-                              <button
-                                type="button"
-                                onClick={() => void handleCheckPoolVendor(row)}
-                                disabled={checkingPoolId !== null}
-                                aria-label="Kiểm tra hãng"
-                                title="Kiểm tra trạng thái OpenAPI hãng"
-                                data-testid={`pool-check-vendor-${row.item.id}`}
-                                className="rounded-lg p-1.5 text-slate-500 hover:bg-brand-50 hover:text-brand-600 disabled:opacity-40"
-                              >
-                                <RefreshCw
-                                  className={`h-4 w-4 ${checkingPoolId === row.item.id ? "animate-spin text-brand-600" : ""}`}
-                                  strokeWidth={1.75}
-                                />
-                              </button>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => setNoteTarget(row)}
-                              aria-label="Sửa ghi chú"
-                              title="Sửa ghi chú"
-                              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600"
-                            >
-                              <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                            </button>
-                            {row.item.poolStatus === "in_stock" ? (
-                              <button
-                                type="button"
-                                onClick={() => setRetireTarget(row)}
-                                aria-label="Hủy khỏi kho"
-                                title="Hủy khỏi kho"
-                                className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                              >
-                                <ArchiveX className="h-4 w-4" strokeWidth={1.75} />
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Chỉ xem</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        {canManage ? (
+          <KeyPoolBulkBar
+            selectedCount={activeSelectedIds.size}
+            retiring={bulkRetiring}
+            onOpenBulkUpdate={() => setBulkUpdateOpen(true)}
+            onConfirmBulkRetire={handleConfirmBulkRetire}
+            onClearSelection={() => setSelectedIds(new Set())}
+          />
+        ) : null}
 
-            <div className="divide-y divide-slate-100 md:hidden">
-              {filteredItems.map((row) => (
-                <div key={row.item.id} className="space-y-2 p-3.5 tabular-nums">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="break-all text-[13px] font-semibold text-slate-900">
-                        {row.item.keyCode}
-                      </div>
-                      <div className="text-[12px] text-slate-600">{row.productName}</div>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_BADGE_CLASS[row.item.poolStatus]}`}
-                    >
-                      {KEY_POOL_STATUS_LABELS[row.item.poolStatus]}
-                    </span>
-                  </div>
-                  <div className="text-[12px] text-slate-500">
-                    {row.item.version ? `v${row.item.version}` : "—"}
-                    {row.item.licenseTypeLabel ? ` · ${row.item.licenseTypeLabel}` : ""} · Nhập{" "}
-                    {formatPoolDate(row.item.createdAt)}
-                  </div>
-                  {row.item.note ? (
-                    <div className="text-[12px] text-slate-500">{row.item.note}</div>
-                  ) : null}
-                  {canManage ? (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {vendorApiEnabled &&
-                      row.item.poolStatus === "in_stock" &&
-                      row.expiryMode === "vendor_api" ? (
-                        <button
-                          type="button"
-                          onClick={() => void handleCheckPoolVendor(row)}
-                          disabled={checkingPoolId !== null}
-                          className="btn-secondary-cic h-8 px-2.5 text-[12px]"
-                        >
-                          <RefreshCw
-                            className={`h-3.5 w-3.5 ${checkingPoolId === row.item.id ? "animate-spin" : ""}`}
-                            strokeWidth={1.75}
-                          />
-                          <span>Kiểm tra hãng</span>
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setNoteTarget(row)}
-                        className="btn-secondary-cic h-8 px-2.5 text-[12px]"
-                      >
-                        Sửa ghi chú
-                      </button>
-                      {row.item.poolStatus === "in_stock" ? (
-                        <button
-                          type="button"
-                          onClick={() => setRetireTarget(row)}
-                          className="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50"
-                        >
-                          Hủy khỏi kho
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+        <KeyPoolTable
+          items={filteredItems}
+          canManage={canManage}
+          vendorApiEnabled={vendorApiEnabled}
+          checkingPoolId={checkingPoolId}
+          selectedIds={activeSelectedIds}
+          allInStockSelected={allInStockSelected}
+          someInStockSelected={someInStockSelected}
+          inStockCount={filteredInStockIds.length}
+          onToggleSelectAll={handleToggleSelectAll}
+          onToggleSelectRow={handleToggleSelectRow}
+          onCopyKey={(code) => void handleCopyKey(code)}
+          onCheckVendor={(row) => void handleCheckPoolVendor(row)}
+          onEditNote={setNoteTarget}
+          onRetireSingle={setRetireTarget}
+        />
       </div>
 
       <KeyPoolSmartPasteDrawer
@@ -431,6 +324,15 @@ export function AdminKeyPoolClient({
         products={products}
         licenseTypeOptions={licenseTypeOptions}
         onCommitted={(inserted) => setItems((prev) => [...inserted, ...prev])}
+      />
+
+      <KeyPoolBulkUpdateDrawer
+        open={bulkUpdateOpen}
+        onOpenChange={setBulkUpdateOpen}
+        selectedIds={Array.from(activeSelectedIds)}
+        products={products}
+        licenseTypeOptions={licenseTypeOptions}
+        onUpdated={handleBulkUpdated}
       />
 
       <KeyPoolNoteDrawer

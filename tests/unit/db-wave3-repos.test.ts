@@ -182,9 +182,21 @@ describe("Phase 5.4B Wave 3 — 5 Core Business PostgreSQL Repositories (Live Su
         expect(returned?.poolStatus).toBe("in_stock");
         expect(returned?.allocatedLicenseKeyId).toBeNull();
 
-        // Retire the unused 2nd key
-        const retired = await poolRepo.retire(batch[1]!.id, "Hủy test");
-        expect(retired.poolStatus).toBe("retired");
+        // Bulk update & bulk retire on in_stock keys (batch[1] + returned batch[0])
+        const bulkUpdated = await poolRepo.bulkUpdateInStock(
+          [batch[0]!.id, batch[1]!.id],
+          { version: "2027-W3-BULK", note: "Cập nhật hàng loạt Wave 3" },
+        );
+        expect(bulkUpdated).toHaveLength(2);
+        expect(bulkUpdated.every((r) => r.version === "2027-W3-BULK")).toBe(true);
+
+        const bulkRetired = await poolRepo.bulkRetireInStock(
+          [batch[0]!.id, batch[1]!.id],
+          "Hủy cả lô test",
+        );
+        expect(bulkRetired).toHaveLength(2);
+        expect(bulkRetired.every((r) => r.poolStatus === "retired")).toBe(true);
+        expect(bulkRetired.every((r) => r.note === "Hủy cả lô test")).toBe(true);
       });
     },
     25_000,

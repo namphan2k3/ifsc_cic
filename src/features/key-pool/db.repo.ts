@@ -4,6 +4,7 @@ import { canonicalKeyCode } from "@/lib/erp-seam";
 import {
   KeyPoolItemSchema,
   type KeyPoolBatchInsertEntry,
+  type KeyPoolBulkUpdatePatch,
   type KeyPoolFifoRequest,
   type KeyPoolItem,
   type KeyPoolVendorStatus,
@@ -212,6 +213,121 @@ export class DbKeyPoolRepository implements KeyPoolRepository {
       throw new Error("Không tìm thấy bản ghi Key trong kho.");
     }
     return toKeyPoolItem(row);
+  }
+
+  async bulkUpdateInStock(
+    ids: string[],
+    patch: KeyPoolBulkUpdatePatch,
+  ): Promise<KeyPoolItem[]> {
+    const uniqueIds = Array.from(new Set(ids));
+    if (uniqueIds.length === 0) return [];
+
+    return withDbTransaction(async () => {
+      const locked = await dbQuery<{ id: string; key_code: string; pool_status: string }>(
+        `SELECT id, key_code, pool_status
+         FROM cic_license.key_pool
+         WHERE id = ANY($1::uuid[])
+         FOR UPDATE`,
+        [uniqueIds],
+      );
+      if (locked.rows.length !== uniqueIds.length) {
+        throw new Error("Một số bản ghi Key được chọn không còn tồn tại trong Kho.");
+      }
+      const nonInStock = locked.rows.find((r) => r.pool_status !== "in_stock");
+      if (nonInStock) {
+        throw new Error(
+          `Key "${nonInStock.key_code}" không ở trạng thái Trong kho — chỉ được sửa hàng loạt các Key chưa xuất cấp.`,
+        );
+      }
+
+      const sets: string[] = [];
+      const params: unknown[] = [];
+
+      if (patch.productId !== undefined) {
+        params.push(patch.productId);
+        sets.push(`product_id = $${params.length}`);
+      }
+      if (patch.version !== undefined) {
+        params.push(patch.version);
+        sets.push(`version = $${params.length}`);
+      }
+      if (patch.licenseTypeLabel !== undefined) {
+        params.push(patch.licenseTypeLabel);
+        sets.push(`license_type_label = $${params.length}`);
+      }
+      if (patch.expiredAt !== undefined) {
+        params.push(patch.expiredAt);
+        sets.push(`expired_at = $${params.length}::timestamptz`);
+      }
+      if (patch.note !== undefined) {
+        params.push(patch.note);
+        sets.push(`note = $${params.length}`);
+      }
+
+      sets.push("updated_at = NOW()");
+      params.push(uniqueIds);
+
+      const res = await dbQuery<KeyPoolDbRow>(
+        `UPDATE cic_license.key_pool
+         SET ${sets.join(", ")}
+         WHERE id = ANY($${params.length}::uuid[])
+           AND pool_status = 'in_stock'
+         RETURNING *`,
+        params,
+      );
+      return res.rows.map(toKeyPoolItem);
+    });
+  }
+
+  async bulkRetireInStock(ids: string[], note?: string | null): Promise<KeyPoolItem[]> {
+    const uniqueIds = Array.from(new Set(ids));
+    if (uniqueIds.length === 0) return [];
+
+    return withDbTransaction(async () => {
+      const locked = await dbQuery<{ id: string; key_code: string; pool_status: string }>(
+        `SELECT id, key_code, pool_status
+         FROM cic_license.key_pool
+         WHERE id = ANY($1::uuid[])
+         FOR UPDATE`,
+        [uniqueIds],
+      );
+      if (locked.rows.length !== uniqueIds.length) {
+        throw new Error("Một số bản ghi Key được chọn không còn tồn tại trong Kho.");
+      }
+      const allocated = locked.rows.find((r) => r.pool_status === "allocated");
+      if (allocated) {
+        throw new Error(
+          `Key "${allocated.key_code}" đã xuất cấp cho khách hàng — không thể hủy từ màn Kho.`,
+        );
+      }
+      const retired = locked.rows.find((r) => r.pool_status === "retired");
+      if (retired) {
+        throw new Error(`Key "${retired.key_code}" đã ở trạng thái hủy khỏi kho.`);
+      }
+
+      const hasReason = note !== undefined && note !== null && note.length > 0;
+      const res = hasReason
+        ? await dbQuery<KeyPoolDbRow>(
+            `UPDATE cic_license.key_pool
+             SET pool_status = 'retired',
+                 note = $1,
+                 updated_at = NOW()
+             WHERE id = ANY($2::uuid[])
+               AND pool_status = 'in_stock'
+             RETURNING *`,
+            [note, uniqueIds],
+          )
+        : await dbQuery<KeyPoolDbRow>(
+            `UPDATE cic_license.key_pool
+             SET pool_status = 'retired',
+                 updated_at = NOW()
+             WHERE id = ANY($1::uuid[])
+               AND pool_status = 'in_stock'
+             RETURNING *`,
+            [uniqueIds],
+          );
+      return res.rows.map(toKeyPoolItem);
+    });
   }
 
   async withdrawFifo(

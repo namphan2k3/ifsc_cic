@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ClipboardPaste,
+  FileSpreadsheet,
   Loader2,
   XCircle,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import {
   isSubscriptionProduct,
   pickPreferredPoolProduct,
 } from "@/lib/key-source-policy";
+import { extractLicenseKeysFromSpreadsheetFile } from "@/lib/spreadsheet-key-extract";
 import type { Product } from "@/features/products/schema";
 import type {
   KeyPoolListItem,
@@ -61,6 +63,27 @@ export function KeyPoolSmartPasteDrawer({
   const [preview, setPreview] = React.useState<KeyPoolPreviewResult | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  async function handleFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setErrorMessage(null);
+    try {
+      const { keys, rawText: extracted } = await extractLicenseKeysFromSpreadsheetFile(file);
+      if (keys.length === 0) {
+        setErrorMessage(`Không tìm thấy dòng mã Key nào trong tệp "${file.name}".`);
+        return;
+      }
+      setRawText((prev) => (prev.trim().length > 0 ? `${prev.trimEnd()}\n${extracted}` : extracted));
+      toast.success(`Đã đọc ${keys.length} dòng mã Key từ tệp "${file.name}".`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Không thể đọc tệp Excel/CSV vừa chọn.",
+      );
+    }
+  }
 
   const selectedProduct = React.useMemo(
     () => activeProducts.find((p) => p.id === productId) ?? null,
@@ -351,13 +374,33 @@ export function KeyPoolSmartPasteDrawer({
           </div>
 
           <div>
-            <label
-              htmlFor="kp-raw-text"
-              className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-            >
-              <span>Danh sách mã License Key (mỗi dòng 1 mã) *</span>
-              <InfoTooltip content="Copy trực tiếp từ Excel, Zalo hoặc PDF rồi dán (Ctrl+V). Hệ thống tự khử ký tự tàng hình, bỏ dòng trống và phát hiện trùng cả trong lô lẫn trong Kho." />
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="kp-raw-text"
+                className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+              >
+                <span>Danh sách mã License Key (mỗi dòng 1 mã) *</span>
+                <InfoTooltip content="Copy trực tiếp từ Excel, Zalo, PDF rồi dán (Ctrl+V) hoặc chọn tệp .xlsx / .csv. Hệ thống tự khử ký tự tàng hình, bỏ dòng trống và phát hiện trùng cả trong lô lẫn trong Kho." />
+              </label>
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.csv,.tsv,.txt"
+                  onChange={(e) => void handleFileSelected(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  data-testid="key-pool-upload-file-btn"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-700"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-brand-600" strokeWidth={1.75} />
+                  <span>Chọn file .xlsx / .csv</span>
+                </button>
+              </div>
+            </div>
             <textarea
               id="kp-raw-text"
               required

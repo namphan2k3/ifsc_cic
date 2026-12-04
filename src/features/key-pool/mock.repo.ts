@@ -5,6 +5,7 @@ import { canonicalKeyCode } from "@/lib/erp-seam";
 import {
   KeyPoolItemSchema,
   type KeyPoolBatchInsertEntry,
+  type KeyPoolBulkUpdatePatch,
   type KeyPoolFifoRequest,
   type KeyPoolItem,
 } from "./schema";
@@ -159,6 +160,86 @@ export class MockKeyPoolRepository implements KeyPoolRepository {
     };
     store[index] = updated;
     return updated;
+  }
+
+  async bulkUpdateInStock(
+    ids: string[],
+    patch: KeyPoolBulkUpdatePatch,
+  ): Promise<KeyPoolItem[]> {
+    const uniqueIds = Array.from(new Set(ids));
+    const store = loadStore();
+    const indices: number[] = [];
+
+    for (const id of uniqueIds) {
+      const idx = store.findIndex((item) => item.id === id);
+      if (idx < 0) {
+        throw new Error("Một số bản ghi Key được chọn không còn tồn tại trong Kho.");
+      }
+      if (store[idx]!.poolStatus !== "in_stock") {
+        throw new Error(
+          `Key "${store[idx]!.keyCode}" không ở trạng thái Trong kho — chỉ được sửa hàng loạt các Key chưa xuất cấp.`,
+        );
+      }
+      indices.push(idx);
+    }
+
+    const now = new Date().toISOString();
+    const updatedList: KeyPoolItem[] = [];
+    for (const idx of indices) {
+      const prev = store[idx]!;
+      const next: KeyPoolItem = {
+        ...prev,
+        productId: patch.productId !== undefined ? patch.productId : prev.productId,
+        version: patch.version !== undefined ? patch.version : prev.version,
+        licenseTypeLabel:
+          patch.licenseTypeLabel !== undefined
+            ? patch.licenseTypeLabel
+            : prev.licenseTypeLabel,
+        expiredAt: patch.expiredAt !== undefined ? patch.expiredAt : prev.expiredAt,
+        note: patch.note !== undefined ? patch.note : prev.note,
+        updatedAt: now,
+      };
+      store[idx] = next;
+      updatedList.push(next);
+    }
+    return updatedList;
+  }
+
+  async bulkRetireInStock(ids: string[], note?: string | null): Promise<KeyPoolItem[]> {
+    const uniqueIds = Array.from(new Set(ids));
+    const store = loadStore();
+    const indices: number[] = [];
+
+    for (const id of uniqueIds) {
+      const idx = store.findIndex((item) => item.id === id);
+      if (idx < 0) {
+        throw new Error("Một số bản ghi Key được chọn không còn tồn tại trong Kho.");
+      }
+      if (store[idx]!.poolStatus === "allocated") {
+        throw new Error(
+          `Key "${store[idx]!.keyCode}" đã xuất cấp cho khách hàng — không thể hủy từ màn Kho.`,
+        );
+      }
+      if (store[idx]!.poolStatus === "retired") {
+        throw new Error(`Key "${store[idx]!.keyCode}" đã ở trạng thái hủy khỏi kho.`);
+      }
+      indices.push(idx);
+    }
+
+    const now = new Date().toISOString();
+    const updatedList: KeyPoolItem[] = [];
+    for (const idx of indices) {
+      const prev = store[idx]!;
+      const next: KeyPoolItem = {
+        ...prev,
+        poolStatus: "retired",
+        note: note !== undefined && note !== null ? note : prev.note,
+        updatedAt: now,
+      };
+      store[idx] = next;
+      updatedList.push(next);
+    }
+    return updatedList;
   }
 
   async withdrawFifo(

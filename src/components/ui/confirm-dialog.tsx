@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 
 export interface ConfirmDialogProps {
@@ -7,6 +8,7 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  children?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "brand" | "danger";
@@ -19,6 +21,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  children,
   confirmLabel = "Xác nhận",
   cancelLabel = "Hủy",
   variant = "brand",
@@ -36,6 +39,7 @@ export function ConfirmDialog({
           <AlertDialog.Description className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
             {description}
           </AlertDialog.Description>
+          {children ? <div className="mt-4">{children}</div> : null}
 
           <div className="mt-6 flex items-center justify-end gap-2.5">
             <AlertDialog.Cancel asChild>

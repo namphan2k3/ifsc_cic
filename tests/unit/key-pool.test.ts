@@ -120,4 +120,69 @@ describe("Key Pool service & Smart Paste rules (Mốc 3.1)", () => {
       expect(row.item.keyCode).toContain("••••");
     }
   });
+
+  it("supports atomic bulk update and bulk retire for in_stock keys while rejecting allocated keys", async () => {
+    const committed = await keyPoolService.commitSmartPaste(
+      {
+        productId: PRODUCT_ENJICAD,
+        version: "2025",
+        licenseTypeLabel: "Standalone (Đơn máy)",
+        rawText: "BULK-KEY-0001\nBULK-KEY-0002",
+        note: "Nhập nhầm bản 2025",
+      },
+      "QA Operator",
+    );
+    const ids = committed.items.map((r) => r.item.id);
+    const allocatedId = "55555555-5555-4555-8555-555555555505";
+
+    // Reject if no field selected
+    await expect(
+      keyPoolService.bulkUpdateKeyPoolItems({ ids }),
+    ).rejects.toThrow("ít nhất 1 thông tin");
+
+    // Reject atomically if batch includes an allocated key
+    await expect(
+      keyPoolService.bulkUpdateKeyPoolItems({
+        ids: [...ids, allocatedId],
+        version: "2027",
+      }),
+    ).rejects.toThrow("không ở trạng thái Trong kho");
+
+    // Bulk update SKU + version + note across both keys
+    const bulkUpdated = await keyPoolService.bulkUpdateKeyPoolItems({
+      ids,
+      productId: PRODUCT_PLAXIS,
+      version: "2027",
+      note: "Đã chuyển sang đúng SKU Plaxis 2027",
+    });
+    expect(bulkUpdated.updatedCount).toBe(2);
+    expect(bulkUpdated.items.every((r) => r.item.productId === PRODUCT_PLAXIS)).toBe(true);
+    expect(bulkUpdated.items.every((r) => r.item.version === "2027")).toBe(true);
+    expect(bulkUpdated.items.every((r) => r.item.note === "Đã chuyển sang đúng SKU Plaxis 2027")).toBe(true);
+
+    // Reject bulk retire if batch includes an allocated key
+    await expect(
+      keyPoolService.bulkRetireKeyPoolItems({
+        ids: [...ids, allocatedId],
+        reason: "Hủy thử",
+      }),
+    ).rejects.toThrow("đã xuất cấp cho khách hàng");
+
+    // Bulk retire both in_stock keys atomically with shared reason
+    const bulkRetired = await keyPoolService.bulkRetireKeyPoolItems({
+      ids,
+      reason: "Hủy cả lô do đối tác cấp lại dải mới",
+    });
+    expect(bulkRetired.retiredCount).toBe(2);
+    expect(bulkRetired.items.every((r) => r.item.poolStatus === "retired")).toBe(true);
+    expect(bulkRetired.items.every((r) => r.item.note === "Hủy cả lô do đối tác cấp lại dải mới")).toBe(true);
+
+    // Retired keys can immediately be re-imported cleanly (`BR-3.1.2`)
+    const rePreview = await keyPoolService.previewSmartPaste({
+      productId: PRODUCT_ENJICAD,
+      version: "2027",
+      rawText: "BULK-KEY-0001\nBULK-KEY-0002",
+    });
+    expect(rePreview.validCount).toBe(2);
+  });
 });

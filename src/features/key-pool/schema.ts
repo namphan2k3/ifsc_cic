@@ -122,6 +122,62 @@ export const UpdateKeyPoolItemSchema = z.object({
 });
 export type UpdateKeyPoolItemInput = z.infer<typeof UpdateKeyPoolItemSchema>;
 
+const OptionalNullableTrimmed = (maxLen: number, label: string) =>
+  z
+    .union([z.string().trim().max(maxLen, `${label} tối đa ${maxLen} ký tự.`), z.null()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      if (v === null || v.length === 0) return null;
+      return v;
+    });
+
+export const BulkUpdateKeyPoolSchema = z
+  .object({
+    ids: z
+      .array(z.string().uuid("ID bản ghi Kho Key không hợp lệ."))
+      .min(1, "Vui lòng chọn ít nhất 1 Key trong kho.")
+      .max(500, "Mỗi lần cập nhật hàng loạt tối đa 500 Key."),
+    productId: z.string().uuid("Sản phẩm phần mềm không hợp lệ.").optional(),
+    version: OptionalNullableTrimmed(80, "Phiên bản"),
+    licenseTypeLabel: OptionalNullableTrimmed(120, "Kiểu bản quyền"),
+    expiredAt: OptionalNullableTrimmed(40, "Hạn dự trữ"),
+    note: OptionalNullableTrimmed(500, "Ghi chú"),
+  })
+  .refine(
+    (data) =>
+      data.productId !== undefined ||
+      data.version !== undefined ||
+      data.licenseTypeLabel !== undefined ||
+      data.expiredAt !== undefined ||
+      data.note !== undefined,
+    { message: "Vui lòng chọn ít nhất 1 thông tin cần cập nhật hàng loạt." },
+  );
+export type BulkUpdateKeyPoolInput = z.infer<typeof BulkUpdateKeyPoolSchema>;
+
+export interface KeyPoolBulkUpdatePatch {
+  productId?: string;
+  version?: string | null;
+  licenseTypeLabel?: string | null;
+  expiredAt?: string | null;
+  note?: string | null;
+}
+
+export const BulkRetireKeyPoolSchema = z.object({
+  ids: z
+    .array(z.string().uuid("ID bản ghi Kho Key không hợp lệ."))
+    .min(1, "Vui lòng chọn ít nhất 1 Key trong kho để hủy.")
+    .max(500, "Mỗi lần hủy hàng loạt tối đa 500 Key."),
+  reason: z
+    .string()
+    .trim()
+    .max(500, "Lý do hủy tối đa 500 ký tự.")
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+export type BulkRetireKeyPoolInput = z.infer<typeof BulkRetireKeyPoolSchema>;
+
 export interface KeyPoolBatchInsertEntry {
   productId: string;
   keyCode: string;

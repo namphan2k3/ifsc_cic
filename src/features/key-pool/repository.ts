@@ -1,5 +1,6 @@
 import type {
   KeyPoolBatchInsertEntry,
+  KeyPoolBulkUpdatePatch,
   KeyPoolFifoRequest,
   KeyPoolItem,
   KeyPoolStatus,
@@ -27,6 +28,18 @@ export interface KeyPoolRepository {
   createBatch(entries: KeyPoolBatchInsertEntry[]): Promise<KeyPoolItem[]>;
   updateNote(id: string, note: string | null): Promise<KeyPoolItem>;
   retire(id: string, note?: string | null): Promise<KeyPoolItem>;
+  /**
+   * Atomically updates metadata (SKU, version, license type, expiry, note) for multiple `in_stock` rows.
+   * Rejects the entire batch if any selected row is missing or not `in_stock`.
+   */
+  bulkUpdateInStock(
+    ids: string[],
+    patch: KeyPoolBulkUpdatePatch,
+  ): Promise<KeyPoolItem[]>;
+  /**
+   * Atomically retires multiple `in_stock` rows inside 1 transaction (`BR-3.1.2` allows re-import afterward).
+   */
+  bulkRetireInStock(ids: string[], note?: string | null): Promise<KeyPoolItem[]>;
   /**
    * Atomically reserves `quantity` in-stock keys matching `(productId, version?, licenseTypeLabel?)`
    * ordered by `created_at ASC` (`FIFO` with `FOR UPDATE SKIP LOCKED` in PostgreSQL).
