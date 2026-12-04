@@ -54,7 +54,8 @@ Các màn hình được **tách riêng biệt, rõ trách nhiệm** (không nh�
 - [x] **T5.4A**: Màn hình **Kết nối & Tích hợp** (`/admin/integrations` – AES-256-GCM cho bí mật SMTP/OpenAPI/CIC ERP, băng rôn cảnh báo `Test Redirect Email`, kiểm tra kết nối, chạy đồng bộ hạn bất đồng bộ `202` + bảng `integration_sync_logs`) & **Nhật ký Audit** (`/admin/audit-logs` – bất biến, tự động ẩn secret/password/token/OTP `BR-5.4.1`, Xuất CSV chống Formula Injection `BR-5.4.2`) + Migration `0004_phase5_automation_and_audit.sql` (hoàn thiện 100% Mock Demo cho khách duyệt).
 - [ ] **T5.4B**: *(Đang triển khai theo 5 Đợt trên Supabase Cloud Demo)*:
   - [x] **Đợt 1**: Tầng PostgreSQL Pool `src/lib/db/pool.ts` (`AsyncLocalStorage` transaction + Supabase TLS), Migration `0005_align_db_schema_for_phase5.sql` (cô lập `cic_license`, 20 bảng, 0 chạm `public`), nâng cấp `GET /api/health`, `npm run db:migrate` & `npm run db:seed:demo` (kèm dữ liệu mẫu đối chiếu `CIC ERP`, đã verify live trên Supabase Cloud).
-  - [ ] **Đợt 2 → 5**: Hoàn thiện 17 `db.repo.ts` (`FOR UPDATE SKIP LOCKED`, `One-Time Burn`, đánh số NĐ 30 nguyên tử), kiểm thử Integration + E2E trên `DATA_SOURCE=db` (Vercel + Supabase Cloud Demo) & công cụ Migrate `:8080`.
+  - [x] **Đợt 2**: Hoàn thiện 6 `db.repo.ts` nền tảng (`admin-users`, `catalogs`, `products`, `customers`, `customer-contacts` kèm đồng bộ mật khẩu đa công ty `BD-07` & khóa OTP 5 lần nguyên tử, `system-settings` mã hóa AES-256-GCM) — đã test live 100% trên Supabase Cloud.
+  - [ ] **Đợt 3 → 5**: Hoàn thiện 11 `db.repo.ts` còn lại (`contracts`, `key-pool` `FOR UPDATE SKIP LOCKED`, `license-keys` `One-Time Burn`, `handover-documents`, `support-requests`, Email/Sync/Audit), kiểm thử E2E trên `DATA_SOURCE=db` (Vercel + Supabase Cloud Demo) & công cụ Migrate `:8080`.
 
 ---
 

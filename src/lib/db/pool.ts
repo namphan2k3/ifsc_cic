@@ -67,7 +67,7 @@ export function getDbPool(): Pool {
     ssl,
     max: 5,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
     allowExitOnIdle: true,
   });
 

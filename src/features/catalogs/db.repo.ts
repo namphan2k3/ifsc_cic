@@ -1,4 +1,5 @@
 import "server-only";
+import { dbQuery, dbQueryOne } from "@/lib/db/pool";
 import {
   CatalogItemSchema,
   type CatalogItem,
@@ -35,26 +36,115 @@ export function toCatalogItem(row: CatalogDbRow): CatalogItem {
 }
 
 export class DbCatalogRepository implements CatalogRepository {
-  async findAll(_filter?: CatalogFilter): Promise<CatalogItem[]> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findAll(filter?: CatalogFilter): Promise<CatalogItem[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter?.catalogType && filter.catalogType !== "all") {
+      params.push(filter.catalogType);
+      conditions.push(`catalog_type = $${params.length}`);
+    }
+    if (filter?.status === "active") {
+      conditions.push("is_active = TRUE");
+    } else if (filter?.status === "inactive") {
+      conditions.push("is_active = FALSE");
+    }
+    if (filter?.search && filter.search.trim().length > 0) {
+      params.push(`%${filter.search.trim()}%`);
+      const p = `$${params.length}`;
+      conditions.push(
+        `(code ILIKE ${p} OR name ILIKE ${p} OR COALESCE(meta_json->>'note', '') ILIKE ${p})`,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const res = await dbQuery<CatalogDbRow>(
+      `SELECT *
+       FROM cic_license.license_catalogs
+       ${whereClause}
+       ORDER BY sort_order ASC, name ASC`,
+      params,
+    );
+    return res.rows.map(toCatalogItem);
   }
 
-  async findById(_id: string): Promise<CatalogItem | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findById(id: string): Promise<CatalogItem | null> {
+    const row = await dbQueryOne<CatalogDbRow>(
+      "SELECT * FROM cic_license.license_catalogs WHERE id = $1",
+      [id],
+    );
+    return row ? toCatalogItem(row) : null;
   }
 
   async findByTypeAndCode(
-    _catalogType: CatalogType,
-    _code: string,
+    catalogType: CatalogType,
+    code: string,
   ): Promise<CatalogItem | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+    const normalized = code.trim().toUpperCase();
+    const row = await dbQueryOne<CatalogDbRow>(
+      `SELECT *
+       FROM cic_license.license_catalogs
+       WHERE catalog_type = $1 AND UPPER(code) = $2
+       LIMIT 1`,
+      [catalogType, normalized],
+    );
+    return row ? toCatalogItem(row) : null;
   }
 
-  async create(_input: CreateCatalogItemInput): Promise<CatalogItem> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async create(input: CreateCatalogItemInput): Promise<CatalogItem> {
+    const row = await dbQueryOne<CatalogDbRow>(
+      `INSERT INTO cic_license.license_catalogs
+        (catalog_type, code, name, meta_json, sort_order, is_active)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+       RETURNING *`,
+      [
+        input.catalogType,
+        input.code,
+        input.name,
+        JSON.stringify(input.metaJson ?? {}),
+        input.sortOrder ?? 0,
+        input.isActive ?? true,
+      ],
+    );
+    if (!row) {
+      throw new Error("Không thể tạo mục danh mục mới.");
+    }
+    return toCatalogItem(row);
   }
 
-  async update(_id: string, _input: UpdateCatalogItemInput): Promise<CatalogItem> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async update(id: string, input: UpdateCatalogItemInput): Promise<CatalogItem> {
+    const existing = await this.findById(id);
+    if (!existing) {
+      throw new Error("Không tìm thấy mục danh mục cần cập nhật.");
+    }
+
+    const mergedMeta =
+      input.metaJson !== undefined
+        ? { ...existing.metaJson, ...input.metaJson }
+        : existing.metaJson;
+
+    const row = await dbQueryOne<CatalogDbRow>(
+      `UPDATE cic_license.license_catalogs
+       SET code = $1,
+           name = $2,
+           meta_json = $3::jsonb,
+           sort_order = $4,
+           is_active = $5,
+           updated_at = NOW()
+       WHERE id = $6
+       RETURNING *`,
+      [
+        input.code ?? existing.code,
+        input.name ?? existing.name,
+        JSON.stringify(mergedMeta),
+        input.sortOrder ?? existing.sortOrder,
+        input.isActive ?? existing.isActive,
+        id,
+      ],
+    );
+    if (!row) {
+      throw new Error("Không tìm thấy mục danh mục cần cập nhật.");
+    }
+    return toCatalogItem(row);
   }
 }

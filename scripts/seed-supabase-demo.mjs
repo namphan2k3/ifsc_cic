@@ -590,7 +590,7 @@ async function seedAll(client) {
   }
   counts.audit_logs = auditLogs.length;
 
-  // 17. system_settings (BD-18: vendor OpenAPI OFF by default)
+  // 17. system_settings (BD-18: vendor OpenAPI OFF by default; exact keys matching systemSettingsService)
   const defaultSettings = [
     {
       key: "vendor_api_config",
@@ -598,21 +598,25 @@ async function seedAll(client) {
         enabled: false,
         mode: "sandbox",
         baseUrl: "",
-        accessKeyIdEnc: null,
-        accessKeySecretEnc: null,
+        accessKeyIdEncrypted: "",
+        accessKeySecretEncrypted: "",
+        timeoutMs: 8000,
+        batchLimit: 200,
+        concurrency: 5,
       },
     },
     {
       key: "smtp_config",
       valueJson: {
-        enabled: false,
-        host: "",
-        port: 587,
-        secure: false,
-        username: "",
-        passwordEnc: null,
-        fromName: "CIC License Management",
-        fromAddress: "license@cic.com.vn",
+        mode: "simulated",
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        user: "",
+        passEncrypted: "",
+        fromName: "CIC Technology & Consultancy",
+        fromAddress: "noreply@cic.com.vn",
+        adminNotificationEmail: "info@cic.com.vn",
         testRedirectEmail: "",
       },
     },
@@ -621,7 +625,8 @@ async function seedAll(client) {
       valueJson: {
         enabled: false,
         apiUrl: "https://erp.cic.com.vn/api/v1/software-contracts",
-        readOnlyTokenEnc: null,
+        readOnlyTokenEncrypted: "",
+        timeoutMs: 10000,
         syncIntervalMinutes: 60,
       },
     },

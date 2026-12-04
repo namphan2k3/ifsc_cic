@@ -1,4 +1,5 @@
 import "server-only";
+import { dbExec, dbQuery, dbQueryOne } from "@/lib/db/pool";
 import { AdminUserSchema, type AdminUser } from "./schema";
 import type {
   AdminUserAuthRecord,
@@ -42,27 +43,130 @@ export function toAdminUser(row: AdminUserDbRow): AdminUser {
 }
 
 export class DbAdminUserRepository implements AdminUserRepository {
-  async findAll(_filter?: AdminUserFilter): Promise<AdminUser[]> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findAll(filter?: AdminUserFilter): Promise<AdminUser[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter?.role && filter.role !== "all") {
+      params.push(filter.role);
+      conditions.push(`role = $${params.length}`);
+    }
+    if (filter?.status === "active") {
+      conditions.push("is_active = TRUE");
+    } else if (filter?.status === "inactive") {
+      conditions.push("is_active = FALSE");
+    }
+    if (filter?.search && filter.search.trim().length > 0) {
+      params.push(`%${filter.search.trim()}%`);
+      const p = `$${params.length}`;
+      conditions.push(
+        `(username ILIKE ${p} OR email ILIKE ${p} OR full_name ILIKE ${p} OR COALESCE(unit_code, '') ILIKE ${p})`,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const res = await dbQuery<AdminUserDbRow>(
+      `SELECT *
+       FROM cic_license.admin_users
+       ${whereClause}
+       ORDER BY created_at DESC`,
+      params,
+    );
+    return res.rows.map(toAdminUser);
   }
 
-  async findById(_id: string): Promise<AdminUser | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findById(id: string): Promise<AdminUser | null> {
+    const row = await dbQueryOne<AdminUserDbRow>(
+      "SELECT * FROM cic_license.admin_users WHERE id = $1",
+      [id],
+    );
+    return row ? toAdminUser(row) : null;
   }
 
-  async findAuthByIdentifier(_identifier: string): Promise<AdminUserAuthRecord | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async findAuthByIdentifier(identifier: string): Promise<AdminUserAuthRecord | null> {
+    const norm = identifier.trim().toLowerCase();
+    const row = await dbQueryOne<AdminUserDbRow>(
+      `SELECT *
+       FROM cic_license.admin_users
+       WHERE LOWER(username) = $1 OR LOWER(email) = $1
+       LIMIT 1`,
+      [norm],
+    );
+    if (!row) return null;
+    return {
+      user: toAdminUser(row),
+      passwordHash: row.password_hash,
+    };
   }
 
-  async create(_record: CreateAdminUserRepoRecord): Promise<AdminUser> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async create(record: CreateAdminUserRepoRecord): Promise<AdminUser> {
+    const row = await dbQueryOne<AdminUserDbRow>(
+      `INSERT INTO cic_license.admin_users
+        (username, email, full_name, password_hash, role, unit_code, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [
+        record.username,
+        record.email,
+        record.fullName,
+        record.passwordHash,
+        record.role,
+        record.unitCode,
+        record.isActive,
+      ],
+    );
+    if (!row) {
+      throw new Error("Không thể tạo tài khoản quản trị mới.");
+    }
+    return toAdminUser(row);
   }
 
-  async update(_id: string, _patch: UpdateAdminUserRepoPatch): Promise<AdminUser | null> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async update(id: string, patch: UpdateAdminUserRepoPatch): Promise<AdminUser | null> {
+    const sets: string[] = [];
+    const params: unknown[] = [];
+
+    if (patch.email !== undefined) {
+      params.push(patch.email);
+      sets.push(`email = $${params.length}`);
+    }
+    if (patch.fullName !== undefined) {
+      params.push(patch.fullName);
+      sets.push(`full_name = $${params.length}`);
+    }
+    if (patch.passwordHash !== undefined) {
+      params.push(patch.passwordHash);
+      sets.push(`password_hash = $${params.length}`);
+    }
+    if (patch.role !== undefined) {
+      params.push(patch.role);
+      sets.push(`role = $${params.length}`);
+    }
+    if (patch.unitCode !== undefined) {
+      params.push(patch.unitCode);
+      sets.push(`unit_code = $${params.length}`);
+    }
+    if (patch.isActive !== undefined) {
+      params.push(patch.isActive);
+      sets.push(`is_active = $${params.length}`);
+    }
+
+    sets.push("updated_at = NOW()");
+    params.push(id);
+
+    const row = await dbQueryOne<AdminUserDbRow>(
+      `UPDATE cic_license.admin_users
+       SET ${sets.join(", ")}
+       WHERE id = $${params.length}
+       RETURNING *`,
+      params,
+    );
+    return row ? toAdminUser(row) : null;
   }
 
-  async touchLastLogin(_id: string): Promise<void> {
-    throw new Error("NOT_IMPLEMENTED_YET: Connect PostgreSQL pool in Phase 5 (T5.4).");
+  async touchLastLogin(id: string): Promise<void> {
+    await dbExec(
+      "UPDATE cic_license.admin_users SET last_login_at = NOW() WHERE id = $1",
+      [id],
+    );
   }
 }
